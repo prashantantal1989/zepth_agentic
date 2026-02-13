@@ -1,0 +1,377 @@
+
+PRODUCT REQUIREMENTS DOCUMENT
+Zepth AI Agent Network
+LangGraph-Based Multi-Agent System for Construction Intelligence
+
+
+Table of Contents
+
+1. Project Overview
+This document defines the architecture, agent specifications, and MVP scope for the Zepth AI Agent Network — a LangGraph-based multi-agent system that provides real-time construction intelligence to portfolio-level leadership.
+1.1 Problem Statement
+C-suite stakeholders at construction firms lack real-time visibility into project operations. Critical information is scattered across Zepth modules — document registers, RFIs, submittals, transmittals, authority approvals, and correspondence. Extracting actionable status requires manual effort, chasing team members, and cross-referencing multiple data sources. This creates decision latency and risk blind spots.
+1.2 Solution
+Deploy 7 specialized AI agents (6 domain agents + 1 Risk Supervisor) powered by GPT-4 and orchestrated via LangGraph. Each domain agent owns a specific Zepth module, queries data through a clean API middleware layer, and operates in three modes:
+Scheduled Daily Reports: Each agent computes 3 fixed KPIs and generates dynamic insights, published to a unified dashboard.
+On-Demand Q&A: Users select an agent and ask natural language questions about its module. The agent queries Zepth APIs and responds conversationally.
+Risk Sweep: A Risk Supervisor agent queries all 6 domain agents for structured risk assessments, can drill down with follow-up questions, and produces a consolidated risk register.
+1.3 Design Principles
+Read-only in V1. Agents retrieve and analyze data. No write actions to Zepth. Write actions scoped for V2.
+Three separate graphs. Q&A, Daily Reporting, and Risk Sweep are independent LangGraph graphs sharing a common agent registry.
+LLM-friendly API layer. Existing Zepth APIs are wrapped in a middleware that produces clean, flat, minimal JSON for efficient LLM consumption.
+Portfolio-first, project-drillable. Agents operate at portfolio level by default. APIs accept optional project_id for project-scoped queries.
+
+2. System Architecture
+2.1 High-Level Architecture
+The system consists of four layers:
+
+2.2 Architecture Diagram (Text)
+┌─────────────────────────────────────────────────────────┐
+│  TRIGGER LAYER                                          │
+│  [Cron Scheduler]  [API Gateway]  [Risk Scheduler]       │
+│       │                  │                │               │
+│       v                  v                v               │
+│  [report_graph]    [qa_graph]       [risk_graph]          │
+│       │                  │                │               │
+│       v                  v                v               │
+│  ┌─────────────────────────────────────────────────┐   │
+│  │  AGENT REGISTRY (shared module)                    │   │
+│  │  DocReg | RFI | Submit | Trans | Auth | Mail | Risk│   │
+│  └─────────────────────────────────────────────────┘   │
+│                          │                                │
+│                          v                                │
+│  ┌─────────────────────────────────────────────────┐   │
+│  │  TOOL LAYER (API Middleware)                        │   │
+│  │  Clean JSON wrappers around Zepth APIs              │   │
+│  └─────────────────────────────────────────────────┘   │
+│                          │                                │
+│                          v                                │
+│                  [Zepth Database]                        │
+└─────────────────────────────────────────────────────────┘
+2.3 Shared State Schema
+All three graphs operate on a shared TypedDict state. Each graph reads/writes specific fields:
+class AgentState(TypedDict):
+    mode: str              # 'qa' | 'report' | 'risk'
+    project_id: Optional[str]  # None = portfolio-level
+    user_query: Optional[str]  # Q&A mode only
+    target_agent: Optional[str]# Q&A: which agent
+    agent_responses: dict      # {agent_name: response}
+    kpi_results: dict          # {agent_name: {kpis, insight}}
+    risk_assessments: dict     # {agent_name: RiskSchema}
+    risk_followups: list       # supervisor follow-up log
+    consolidated_risk: Optional[dict]  # final output
+    messages: list             # conversation history (Q&A)
+
+3. LangGraph Topologies
+The system uses three independent graphs. All graphs import agent node definitions from a shared agent_registry.py module.
+3.1 Q&A Graph (qa_graph)
+Synchronous, user-triggered. The simplest graph — routes the user’s question to the selected agent and returns a response.
+Flow:  [START] → [route_to_agent] → [agent_node] → [format_response] → [END]
+
+route_to_agent: Reads state.target_agent, routes to the correct agent node. No LLM call — pure conditional edge.
+agent_node: One of the 6 domain agents. Receives user_query, invokes its tools (Zepth APIs), generates a natural language response.
+format_response: Light post-processing. Ensures response is clean, structured, and ready for the UI.
+
+Key property: No multi-turn in V1. Each Q&A invocation is stateless. If the user asks a follow-up, the full conversation history is passed in state.messages to maintain context.
+3.2 Report Graph (report_graph)
+Asynchronous, cron-triggered. Runs all 6 agents in parallel, collects KPI + insight outputs, and publishes to the dashboard.
+Flow:  [START] → [fan_out: 6 agent nodes in parallel] → [aggregate_results] → [publish_dashboard] → [END]
+
+fan_out: LangGraph parallel execution. Each of the 6 domain agents runs concurrently with a report-mode system prompt instructing it to compute its 3 KPIs and generate a dynamic insight.
+aggregate_results: Collects all agent outputs into state.kpi_results. Validates completeness (all 6 responded). Handles timeouts and failures gracefully.
+publish_dashboard: Formats the aggregated data and pushes to the dashboard API. Each agent’s output maps to one dashboard card.
+
+Parallel execution: Each agent call involves LLM inference + Zepth API calls. Running in parallel reduces total execution time from ~6x to ~1x the slowest agent. LangGraph’s Send() API or parallel node fan-out handles this natively.
+3.3 Risk Graph (risk_graph)
+Asynchronous, cron-triggered (daily). The most complex graph. The Risk Supervisor orchestrates multi-step risk assessment across all agents.
+Flow:
+  [START]
+    → [fan_out: 6 agents with risk_prompt]
+    → [collect_risk_responses]
+    → [supervisor_evaluate]  ──┐
+    → [needs_followup?]       │
+        ├─ YES → [followup_agent] ─┘  (loop back)
+        └─ NO  → [consolidate_risks] → [publish_risk_dashboard] → [END]
+
+fan_out: All 6 agents receive a structured risk assessment prompt. Each responds with a RiskSchema JSON (defined in Section 4).
+supervisor_evaluate: The Risk Supervisor LLM reviews all 6 risk responses. Identifies gaps, ambiguities, or high-severity items that need clarification.
+needs_followup (conditional edge): If the supervisor determines a response needs drill-down, it routes back to that specific agent with a follow-up question. This loop is capped at 3 iterations to prevent runaway.
+consolidate_risks: Merges all risk assessments (including follow-up context) into a unified risk register ranked by severity.
+publish_risk_dashboard: Pushes the consolidated risk view to the dashboard.
+
+4. Agent Specifications
+Each agent is defined once in the Agent Registry and reused across all three graphs. An agent consists of: a system prompt, a set of tool bindings (LLM-friendly API wrappers), and an LLM configuration.
+4.1 Domain Agents
+
+
+
+
+
+
+
+4.2 Risk Supervisor Agent
+The Risk Supervisor is a meta-agent that does not own any Zepth module directly. Instead, it orchestrates risk assessment across the 6 domain agents.
+
+4.3 Standardized Risk Schema
+Every domain agent responds to risk prompts using this JSON schema:
+{
+  "agent": "rfi_agent",
+  "timestamp": "2025-02-10T06:00:00Z",
+  "risks": [
+    {
+      "risk_type": "rfi_bottleneck",
+      "severity": "high",             // high | medium | low
+      "likelihood": "probable",        // certain | probable | possible | unlikely
+      "affected_projects": ["PRJ-042", "PRJ-019"],
+      "summary": "6 overdue RFIs for MEP coordination...",
+      "data_points": [{ "rfi_id": "RFI-301", ... }],
+      "recommended_action": "Escalate to contractor PM"
+    }
+  ],
+  "no_risk_domains": [],
+  "confidence": 0.85
+}
+
+5. API Middleware Layer (Tool Interface)
+Existing Zepth APIs contain verbose, nested JSON not optimized for LLM consumption. The middleware layer wraps each endpoint into a clean tool function with typed parameters, flat JSON responses, and natural language descriptions for LLM tool-use.
+5.1 Design Principles
+Flat JSON: Max 2 levels of nesting. No deeply nested objects. Arrays of simple objects preferred.
+Minimal fields: Only include fields the agent needs. Strip metadata, internal IDs, audit trails, and system fields.
+Human-readable keys: Use snake_case with descriptive names. E.g., days_since_submission not dSS or field_47.
+Typed parameters: Each tool function has explicit parameter types and descriptions so the LLM knows how to call it.
+Consistent pagination: All list endpoints support limit/offset. Default limit = 50.
+Error handling: Return structured error objects, not raw HTTP errors. E.g., { error: 'project_not_found', message: '...' }.
+5.2 Tool Definition Pattern
+Each tool follows this structure for LangGraph integration:
+@tool
+def get_overdue_rfis(project_id: Optional[str] = None) -> dict:
+    """Get all RFIs past their response deadline.
+    Args:
+        project_id: Optional. Scope to a specific project.
+                   Omit for portfolio-wide results.
+    Returns:
+        { total: int, rfis: [{rfi_id, subject,
+          assigned_to, days_overdue, project_name}] }
+    """
+    raw = zepth_api.get("/rfis", params={...})
+    return transform_rfi_response(raw)  # flatten & filter
+5.3 API Inventory per Agent
+Each domain agent binds 3–5 tool functions. The full inventory:
+
+6. MVP Dashboard Specification
+A single-page dashboard providing portfolio-level visibility. Designed for C-suite consumption. Will be built as a standalone web app (React) in MVP, later integrated into Zepth’s UI.
+6.1 Layout Structure
+The dashboard is divided into two sections:
+
+┌─────────────────────────────────────────────────────────┐
+│  HEADER BAR: Project selector dropdown | Date | Refresh  │
+├─────────────────────────────────────────────────────────┤
+│  RISK BANNER (full width)                                │
+│  [HIGH: 3]  [MEDIUM: 7]  [LOW: 12]  Top Risk Summary     │
+├──────────────────┬──────────────────┬──────────────────┤
+│  Document Reg  │  RFI Agent     │  Submittal     │
+│  • KPI 1       │  • KPI 1       │  • KPI 1       │
+│  • KPI 2       │  • KPI 2       │  • KPI 2       │
+│  • KPI 3       │  • KPI 3       │  • KPI 3       │
+│  💡 Insight     │  💡 Insight     │  💡 Insight     │
+│  [Ask Agent]   │  [Ask Agent]   │  [Ask Agent]   │
+├──────────────────┼──────────────────┼──────────────────┤
+│  Transmittal   │  Auth Approval │  Mail Intel   │
+│  • KPI 1       │  • KPI 1       │  • KPI 1       │
+│  • KPI 2       │  • KPI 2       │  • KPI 2       │
+│  • KPI 3       │  • KPI 3       │  • KPI 3       │
+│  💡 Insight     │  💡 Insight     │  💡 Insight     │
+│  [Ask Agent]   │  [Ask Agent]   │  [Ask Agent]   │
+└──────────────────┴──────────────────┴──────────────────┘
+
+6.2 Dashboard Components
+6.2.1 Header Bar
+Project Selector: Dropdown to switch between portfolio view (default) and individual project view. Selecting a project scopes all agent cards to that project_id.
+Date indicator: Shows the timestamp of the last scheduled report run.
+Refresh button: Triggers an on-demand report_graph run for the current scope.
+6.2.2 Risk Banner
+Full-width banner at the top showing the consolidated risk output from the Risk Supervisor:
+Severity counters: Color-coded badges: HIGH (red), MEDIUM (amber), LOW (green) with counts.
+Top risk summary: One-line summary of the highest-severity risk from the latest sweep.
+Expandable detail: Click to expand into a full risk register table showing all risks with source agent, severity, likelihood, affected projects, and recommended action.
+6.2.3 Agent Cards (6 cards, 3x2 grid)
+Each card represents one domain agent and displays:
+Agent name and status indicator: Green = last report successful, Yellow = stale (>24h), Red = last run failed.
+3 KPI metrics: Displayed as large numbers with labels. Trend arrows (up/down vs. previous day) where applicable.
+Dynamic insight: 1–2 sentence AI-generated insight highlighted in a distinct background.
+"Ask Agent" button: Opens a chat panel (slide-over or modal) connected to the qa_graph for that agent.
+6.2.4 Q&A Chat Panel
+Triggered by clicking "Ask Agent" on any card:
+Slide-over panel: Appears on the right side of the dashboard. Shows the agent name and module context.
+Chat interface: Standard message-based UI. User types a question, agent responds. Conversation history maintained within the session.
+Context-aware: The chat inherits the current project_id scope from the dashboard header. If the user is viewing Project X, the agent answers in that context.
+6.3 Risk Dashboard (Expanded View)
+Clicking the Risk Banner expands into a dedicated risk view:
+
+┌─────────────────────────────────────────────────────────┐
+│  RISK REGISTER                                           │
+├──────┬─────────┬──────┬───────┬──────────┬────────────┤
+│ Sev  │ Source   │ Type │ Proj  │ Summary  │ Action      │
+├──────┼─────────┼──────┼───────┼──────────┼────────────┤
+│ HIGH │ Auth Appr│ Reg  │ Twr-B │ Fire NOC │ Escalate    │
+│ HIGH │ RFI      │ Delay│ PRJ-42│ 6 overdue│ Contact PM  │
+│ MED  │ Submittal│ Qual │ Multi │ 40% reject│ Review spec │
+└──────┴─────────┴──────┴───────┴──────────┴────────────┘
+
+Risk register table columns: Severity (color-coded), Source Agent, Risk Type, Affected Project(s), Summary, Recommended Action. Sortable and filterable. Clicking a row opens the full risk detail including the supervisor’s follow-up conversation with the source agent.
+
+7. Technology Stack
+
+8. Implementation Phases
+Phase 0: API Middleware Layer
+Goal: Build clean, LLM-friendly API wrappers for all 6 modules.
+Audit existing Zepth APIs — document current endpoints, payloads, and bloat
+Design tool schemas for each agent (inputs, outputs, descriptions)
+Implement and test FastAPI middleware service
+Validate: each tool returns correct, minimal JSON for sample queries
+Deliverable: 18 tool functions (3 per agent) deployed and tested.
+Phase 1: Individual Agents + Q&A Graph
+Goal: Each agent works in isolation. User can query any agent via Q&A.
+Define Agent Registry: system prompts, tool bindings, LLM config for each agent
+Build qa_graph in LangGraph with routing logic
+Test each agent against real Zepth data for accuracy and response quality
+Iterate on system prompts and tool descriptions based on test results
+Deliverable: 6 functional agents accessible via API (qa_graph).
+Phase 2: Daily Report Graph + Dashboard MVP
+Goal: Automated daily reports with KPIs and insights. Dashboard live.
+Build report_graph with parallel agent execution
+Define fixed KPI computation logic per agent (using tool responses)
+Implement dynamic insight generation via LLM
+Build React dashboard with agent cards, project selector, and Q&A chat panel
+Set up scheduler for daily report runs
+Deliverable: Live dashboard with daily auto-updating KPIs and insights.
+Phase 3: Risk Supervisor + Risk Dashboard
+Goal: Automated risk assessment with drill-down capability.
+Build risk_graph with supervisor orchestration and conditional follow-up loops
+Define and validate standardized risk schema across all agents
+Implement follow-up loop with 3-iteration cap
+Build risk banner and expanded risk register view in dashboard
+Set up daily risk sweep schedule
+Deliverable: Consolidated daily risk register visible on dashboard.
+Phase 4 (V2 Scope): Write Actions + Extended Capabilities
+Goal: Agents can take actions in Zepth, not just read.
+Add write-capable tools (create RFI, submit document, trigger approval workflow)
+Implement human-in-the-loop confirmation for critical write actions
+Add on-demand Risk Supervisor trigger from dashboard
+KPI trend analysis: week-over-week, month-over-month comparisons
+Deliverable: Agents transition from read-only intelligence to active co-pilots.
+
+9. Risks and Constraints
+
+--- TABLE 1 ---
+
+
+--- TABLE 2 ---
+Version | 1.0 (MVP)
+Status | Draft
+LLM Provider | OpenAI GPT-4
+Framework | LangGraph (Python)
+Target Users | C-Suite / Portfolio Leadership
+
+--- TABLE 3 ---
+Layer | Description
+Trigger Layer | Cron scheduler (daily reports, risk sweep) and API gateway (user Q&A requests)
+Graph Layer | Three LangGraph graphs: qa_graph, report_graph, risk_graph. Each imports agent definitions from the shared Agent Registry.
+Agent Layer | 7 agents, each with a system prompt, tool bindings, and LLM config. Defined once in the Agent Registry module, reused across graphs.
+Tool Layer | API middleware that wraps Zepth’s existing APIs into clean, LLM-optimized tool functions. Each tool has typed inputs/outputs and natural language descriptions.
+
+--- TABLE 4 ---
+Document Register Agent | Document Register Agent
+Scope | Manages awareness of all project documents — drawings, specs, contracts, revisions, and their review status. Tracks version history and acknowledgement workflows.
+Tools / APIs | get_documents(project_id?, status?, date_range?) | get_document_stats(project_id?) | get_pending_reviews(project_id?)
+Fixed KPIs (3) | 1. Documents pending review/acknowledgement
+2. Overdue document reviews
+3. Documents uploaded in last 24 hours
+Risk Schema Output | { risk_type: 'document_delay', items: [{doc_id, title, days_overdue, reviewer, project}], severity: 'high|medium|low', summary: str }
+Dynamic Insight Example | "Project X has 14 unacknowledged structural drawings older than 7 days — 3 are revision-critical."
+
+--- TABLE 5 ---
+RFI Agent | RFI Agent
+Scope | Tracks all Requests for Information across the portfolio. Monitors creation, assignment, response timelines, and identifies bottlenecks.
+Tools / APIs | get_rfis(project_id?, status?, date_range?) | get_rfi_stats(project_id?) | get_overdue_rfis(project_id?)
+Fixed KPIs (3) | 1. Open RFIs count
+2. Overdue RFIs (past response deadline)
+3. Average response time (rolling 30 days)
+Risk Schema Output | { risk_type: 'rfi_bottleneck', items: [{rfi_id, subject, days_overdue, assigned_to, project}], severity, summary }
+Dynamic Insight Example | "Contractor Y has 6 overdue RFIs — longest pending 22 days. MEP coordination at risk."
+
+--- TABLE 6 ---
+Submittal Agent | Submittal Agent
+Scope | Tracks material and product approval workflows — submission, review cycles, approvals, rejections, and resubmissions.
+Tools / APIs | get_submittals(project_id?, status?, date_range?) | get_submittal_stats(project_id?) | get_approaching_deadlines(project_id?)
+Fixed KPIs (3) | 1. Open submittals by status (pending / review / approved / rejected)
+2. Rejection/resubmission rate
+3. Submittals approaching deadline
+Risk Schema Output | { risk_type: 'submittal_delay', items: [{submittal_id, spec_section, status, days_to_deadline, project}], severity, summary }
+Dynamic Insight Example | "MEP submittals have a 40% rejection rate this month — double the portfolio average."
+
+--- TABLE 7 ---
+Transmittal Agent | Transmittal Agent
+Scope | Monitors formal document exchanges between project parties. Tracks sending, receipt, acknowledgement, and response.
+Tools / APIs | get_transmittals(project_id?, status?, date_range?) | get_pending_acknowledgements(project_id?) | get_transmittal_stats(project_id?)
+Fixed KPIs (3) | 1. Transmittals pending acknowledgement
+2. Transmittals sent/received in last 24 hours
+3. Average acknowledgement time
+Risk Schema Output | { risk_type: 'transmittal_gap', items: [{transmittal_id, to_party, days_unacknowledged, project}], severity, summary }
+Dynamic Insight Example | "Design consultant hasn’t acknowledged 3 transmittals sent over 10 days ago on Tower B."
+
+--- TABLE 8 ---
+Authority Approval Agent | Authority Approval Agent
+Scope | Tracks external regulatory approvals — municipal permits, NOCs (fire, environment, structural), and third-party sign-offs. Monitors application status, expiry dates, and renewal timelines.
+Tools / APIs | get_approvals(project_id?, status?, authority_type?) | get_expiring_approvals(project_id?, days_ahead?) | get_approval_stats(project_id?)
+Fixed KPIs (3) | 1. Approvals expiring within 30 days
+2. Blocked projects (awaiting critical approval)
+3. Average approval cycle time
+Risk Schema Output | { risk_type: 'regulatory_risk', items: [{approval_id, authority, status, expiry_date, days_remaining, project}], severity, summary }
+Dynamic Insight Example | "Fire NOC for Tower B expires in 18 days — renewal application not yet submitted."
+
+--- TABLE 9 ---
+Mail Intelligence Agent | Mail Intelligence Agent
+Scope | Analyzes correspondence records logged in Zepth. Tracks communication volume, response times, unanswered items, and topic trends.
+Tools / APIs | get_correspondence(project_id?, status?, date_range?) | get_unanswered(project_id?, days_threshold?) | get_correspondence_stats(project_id?)
+Fixed KPIs (3) | 1. Unanswered correspondence (older than X days)
+2. Correspondence volume (last 24 hours)
+3. Average response time
+Risk Schema Output | { risk_type: 'communication_gap', items: [{mail_id, from, subject, days_unanswered, project}], severity, summary }
+Dynamic Insight Example | "12 unanswered letters from the client on Project Z — oldest is 15 days. Potential escalation risk."
+
+--- TABLE 10 ---
+Risk Supervisor Agent | Risk Supervisor Agent
+Role | Orchestrates risk assessment. Queries all 6 domain agents with a structured risk prompt, evaluates responses, drills down where needed, and produces a consolidated risk register.
+Trigger | Daily scheduled sweep (cron). May also be triggered on-demand in V2.
+Follow-up Logic | If a domain agent’s risk response has severity >= HIGH or the supervisor identifies ambiguity, it sends a targeted follow-up question. Max 3 follow-up loops per sweep to prevent runaway.
+Output | Consolidated Risk Register: list of risks ranked by severity, each tagged with source agent, affected projects, and recommended actions.
+
+--- TABLE 11 ---
+Agent | Tools (LLM-Friendly) | Source Zepth API
+Document Register | get_documents, get_document_stats, get_pending_reviews | /api/documents, /api/documents/stats
+RFI | get_rfis, get_rfi_stats, get_overdue_rfis | /api/rfis, /api/rfis/analytics
+Submittal | get_submittals, get_submittal_stats, get_approaching_deadlines | /api/submittals, /api/submittals/stats
+Transmittal | get_transmittals, get_pending_acks, get_transmittal_stats | /api/transmittals, /api/transmittals/stats
+Authority Approval | get_approvals, get_expiring_approvals, get_approval_stats | /api/approvals, /api/approvals/expiry
+Mail Intelligence | get_correspondence, get_unanswered, get_correspondence_stats | /api/mail, /api/mail/analytics
+
+--- TABLE 12 ---
+Component | Technology
+Agent Orchestration | LangGraph (Python) — StateGraph with typed state, conditional edges, parallel execution
+LLM Provider | OpenAI GPT-4 via API (gpt-4-turbo for cost efficiency on daily reports; gpt-4o for Q&A responsiveness)
+API Middleware | Python (FastAPI) — thin wrapper service that transforms Zepth API responses into LLM-friendly JSON
+Scheduler | Celery + Redis (or APScheduler for MVP) — triggers daily report_graph and risk_graph runs
+Dashboard (MVP) | React + TypeScript — standalone SPA with REST API backend. Later embedded in Zepth via iframe or micro-frontend
+Dashboard API | FastAPI — serves KPI data, risk register, and proxies Q&A requests to qa_graph
+State Persistence | Redis or PostgreSQL for caching agent responses, KPI history, and conversation state
+Monitoring | LangSmith for LLM observability — trace every agent invocation, tool call, and token usage
+
+--- TABLE 13 ---
+Risk | Impact | Mitigation
+LLM hallucination on KPIs | Incorrect metrics shown to C-suite | All KPIs computed from raw API data first; LLM only interprets. Validation layer cross-checks numbers.
+API latency / rate limits | Slow dashboard load, failed report runs | Cache API responses. Implement retry logic. Use GPT-4-turbo for batch runs.
+Token cost at scale | High GPT-4 costs with many projects | Monitor via LangSmith. Use GPT-4-turbo for reports, reserve GPT-4o for Q&A. Consider fine-tuned models in V2.
+Risk Supervisor loops | Endless follow-ups, wasted tokens | Hard cap of 3 follow-up iterations per sweep. Timeout per agent interaction.
+Stale data on dashboard | Decisions based on outdated info | Timestamp all reports. Visual indicators for data freshness. Manual refresh button.
+API middleware scope creep | Phase 0 takes too long | Strict 3 tools per agent. No gold-plating. Ship minimal viable schemas.

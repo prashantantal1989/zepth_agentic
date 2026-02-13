@@ -1,0 +1,1395 @@
+
+AGENT SPECIFICATION
+📄
+Document Register Agent
+Zepth AI Agent Network — Agent 1 of 6
+
+1. Agent Overview
+The Document Register Agent is responsible for all intelligence related to the Zepth Document Register module. It monitors, queries, and analyzes the lifecycle of every document across the project portfolio — drawings, specifications, contracts, reports, submittals, and all other document types tracked in Zepth.
+1.1 What This Agent Does
+Knows every document: The agent has full visibility into all documents registered in Zepth across the portfolio, including their type, revision, version, status, discipline, stage, and who added them.
+Tracks review workflows: Monitors which documents are pending review, forwarded to reviewers, approved, rejected, or flagged for resubmission.
+Detects bottlenecks: Identifies documents stuck in review, overdue acknowledgements, and patterns of rejection by discipline or type.
+Answers natural language questions: Responds to queries like "How many structural drawings are pending approval on Urban Oasis?" or "Which documents were rejected this week?"
+Publishes daily KPIs: Computes 3 fixed metrics + a dynamic insight for the dashboard every 24 hours.
+Reports risks: When queried by the Risk Supervisor, produces a structured risk assessment about document-related delays and issues.
+1.2 What This Agent Does NOT Do (V1)
+Does not create, upload, or modify documents in Zepth (read-only in V1)
+Does not process or read document file contents (PDFs, DWGs, etc.)
+Does not manage user permissions or reviewer assignments
+
+2. Data Sources (APIs)
+The agent consumes 4 Zepth API endpoints. All require authenticated headers from the AuthManager (see Appendix A).
+
+
+2.1 API 1: Document Register Index (Schema + Filters)
+This is the initialization API. It returns the complete vocabulary the agent uses to understand and query the document register for a given project.
+2.1.1 Request
+POST /api/document-register/index
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "project_id": 249,
+  "user_id": 71
+}
+2.1.2 Key Response Fields (What the Agent Uses)
+The raw response is large and nested. Below is what the agent extracts:
+
+2.1.3 Middleware Transformation
+The raw API response contains deeply nested field definitions with metadata the agent doesn't need (created_by, modified_at, field_type, element_label_id, etc.). The middleware flattens this into a clean schema:
+# Middleware output: clean project document schema
+{
+  "project_id": 249,
+  "project_name": "Urban Oasis",
+  "project_code": "UO",
+  "total_documents": 195,
+  "temp_documents": 4,
+  "filters": {
+    "types": [
+      {"code": "AB", "name": "As-Built Drawing", "id": 2291},
+      {"code": "BIM", "name": "BIM Model", "id": 2292},
+      {"code": "BOQ", "name": "Bill of Quantities", "id": 2293},
+      ... // 60 total
+    ],
+    "stages": [
+      {"name": "Concept Design", "id": 2350},
+      {"name": "Design Development", "id": 2351},
+      {"name": "Detailed Design", "id": 2352},
+      {"name": "Issue for Construction", "id": 2353},
+      {"name": "Issue for Tender", "id": 2354}
+    ],
+    "disciplines": [
+      {"code": "AR", "name": "Architecture", "id": 101},
+      {"code": "EL", "name": "Electrical", "id": 102},
+      {"code": "ST", "name": "Structure", "id": 103},
+      ... // ~50 total
+    ],
+    "statuses": [
+      {"code": "A", "name": "Approved", "alias": "A - Approved", "id": 220},
+      {"code": "B", "name": "Approved as Noted", "alias": "B - Approved as Noted", "id": 221},
+      {"code": "C", "name": "Revise & Resubmit", "alias": "C - Revise & Resubmit", "id": 224},
+      {"code": "D", "name": "Rejected", "alias": "D - Rejected", "id": 223},
+      {"code": "R", "name": "For Record Only", "alias": "R - For Record Only", "id": 222},
+      {"name": "Forwarded To Reviewer", "id": 226},
+      {"name": "Issued For Review", "id": 225}
+    ]
+  }
+}
+
+
+
+2.2 API 2: Document Register Filter (Document List)
+This is the primary query API. It returns a paginated list of documents matching filter criteria. Every Q&A query, KPI computation, and risk detection depends on this endpoint.
+2.2.1 Request
+POST /api/document-register/filterDocs
+Authorization: Bearer {token}
+Content-Type: application/json
+
+Request Body:
+{
+  "project_id": 249,
+  "user_id": "71",
+  "page": 1,
+  "length": 10,
+  "sort_column_idx": null,
+  "sort_by": "desc",
+  "filter_type": "",
+  "advanced_search_text": "",
+  "document_no": "",
+  "name": "",
+  "revision": "",
+  "type": [],
+  "discipline": [],
+  "status": [],
+  "stage": [],
+  "get_previous_check": 0,
+  "token": "{jwt_token}"
+}
+2.2.2 Request Parameters
+
+
+2.2.3 Example Payloads
+Below are representative filter combinations showing how the agent queries for different scenarios.
+
+Example A: Filter by document type only
+Agent intent: "Show me all Application for Payment documents"
+{
+  "project_id": 249, "user_id": "71",
+  "page": 1, "length": 10,
+  "sort_column_idx": null, "sort_by": "desc",
+  "type": [2339],            // Application for Payment type ID
+  "discipline": [], "status": [], "stage": [],
+  "get_previous_check": 0
+}
+
+Example B: Filter by multiple statuses
+Agent intent: "Which documents are forwarded to reviewer or for record only?"
+{
+  "project_id": 249, "user_id": "71",
+  "page": 1, "length": 10,
+  "sort_column_idx": null, "sort_by": "desc",
+  "type": [],
+  "discipline": [],
+  "status": [226, 222],      // 226=Forwarded To Reviewer, 222=R-For Record Only
+  "stage": [],
+  "get_previous_check": 0
+}
+
+Example C: Combined filters (type + status)
+Agent intent: "Show me As-Built Drawings and BIM Models that are forwarded to reviewer or for record only"
+{
+  "project_id": 249, "user_id": "71",
+  "page": 1, "length": 10,
+  "sort_column_idx": null, "sort_by": "desc",
+  "type": [2291, 2336],      // 2291=As-Built Drawing, 2336=BIM Model
+  "discipline": [],
+  "status": [226, 222],      // 226=Forwarded To Reviewer, 222=R-For Record Only
+  "stage": [],
+  "get_previous_check": 0
+}
+
+
+2.2.4 Raw Response Structure
+The API returns a paginated response with full document objects. Below is the structure with key fields annotated:
+{
+  "status": "success",
+  "code": 200,
+  "message": "Documents filtered successfully",
+  "data": [
+    {
+      "id": 1773,                              // Internal document record ID
+      "project_id": 249,
+      "companies_id": 727,                      // ✘ Strip: internal reference
+      "job_id": 95,                             // ✘ Strip: internal reference
+      "parent_dc_documents_id": 1418,           // Parent document (for versioning)
+      "document_no": "PBI-UO-DOC-00008",        // ★ EXTRACT: document number
+      "sequence_number": "0",
+      "document_title": "B1-6th Floor Plan-v1.pdf",  // ★ EXTRACT: title
+      "doc_url": "6987365be87c0_AR-B1-001-v1.dwg",   // ✘ Strip: internal URL
+      "doc_name": "AR-B1-001-v1.dwg",          // ★ EXTRACT: original filename
+      "pspdf_doc_id": "",                       // ✘ Strip: PDF viewer ID
+      "bim_urn_id": "",                         // ✘ Strip: BIM URN
+      "bim_urn_processed": 0,                   // ✘ Strip
+      "is_temp": 0,                             // ★ EXTRACT: temp folder flag
+      "is_supersede_candidate": 0,              // ★ EXTRACT: supersede flag
+      "is_current": 1,                          // ★ EXTRACT: current version flag
+      "version": 13,                            // ★ EXTRACT: version number
+      "revision": "R0",                         // ★ EXTRACT: revision code
+      "is_confidential": 0,                     // ★ EXTRACT: confidentiality flag
+      "status": "Concept Design",               // Stage value (confusingly named)
+      "dc_status_value_id": 220,                // ✘ Strip: internal status ID
+      "doc_type": null,                         // Type name (null if unset)
+      "discipline": null,                       // Discipline name (null if unset)
+      "size": "832477",                         // File size in bytes
+      "is_locked": 1,                           // ✘ Strip: lock state
+      "created_at": "2026-02-07T12:44:31+00:00",  // ★ EXTRACT: creation timestamp
+      "created_by": 133,                        // ✘ Strip: user ID
+      "modified_at": "2026-02-07T12:44:31+00:00",
+      "modified_by": 133,
+      "created_name": "Jay User",               // ★ EXTRACT: added by name
+      "document_title_ellipse": "B1-6t...1.pdf",  // ✘ Strip: truncated title
+      "discipline_ellipse": null,               // ✘ Strip: truncated discipline
+      "status_value": "A - Approved",           // ★ EXTRACT: review status
+      "dc_status_value": "A - Approved",        // Same as status_value (use either)
+      "created_date": "Feb 07, 2026",           // ★ EXTRACT: formatted date
+      "doc_extension": "dwg",                   // ★ EXTRACT: file extension
+      "file_icon": "/images/file_icons/dwg.png",  // ✘ Strip: UI icon path
+      "doc_size": "813 KB",                     // ★ EXTRACT: human-readable size
+      "doc_details": [],                        // Review details (if any)
+      "is_document_version_auto_update": 1      // ✘ Strip: system flag
+    }
+  ],
+  "document_count": 52,                         // ★ EXTRACT: total matching docs
+  "current_page": 1,                            // ★ EXTRACT: current page
+  "total_page_number": 1,                       // ★ EXTRACT: total pages
+  "per_page": 50                                // ★ EXTRACT: page size
+}
+
+2.2.5 Middleware Transformation
+The middleware strips ~20 unnecessary fields per document and normalizes the output for LLM consumption:
+# Middleware output: clean filtered document list
+{
+  "total": 52,
+  "page": 1,
+  "total_pages": 1,
+  "per_page": 50,
+  "documents": [
+    {
+      "id": 1773,
+      "doc_no": "PBI-UO-DOC-00008",
+      "title": "B1-6th Floor Plan-v1.pdf",
+      "file_name": "AR-B1-001-v1.dwg",
+      "revision": "R0",
+      "version": 13,
+      "is_current": true,
+      "type": null,
+      "discipline": null,
+      "stage": "Concept Design",
+      "status": "A - Approved",
+      "is_confidential": false,
+      "added_by": "Jay User",
+      "created_date": "Feb 07, 2026",
+      "created_at": "2026-02-07T12:44:31+00:00",
+      "file_ext": "dwg",
+      "file_size": "813 KB"
+    },
+    {
+      "id": 1772,
+      "doc_no": "PBI-UO-DOC-00007",
+      "title": "Non Conformity Report WJL_WJLT_NCR_00002.pdf",
+      "file_name": "Q&S_Document_Drawings_Properties - Copy.csv",
+      "revision": "R0",
+      "version": 20,
+      "is_current": true,
+      "type": null,
+      "discipline": null,
+      "stage": "Design Development",
+      "status": "A - Approved",
+      "is_confidential": false,
+      "added_by": "Jay User",
+      "created_date": "Feb 07, 2026",
+      "created_at": "2026-02-07T12:44:31+00:00",
+      "file_ext": "csv",
+      "file_size": "2 KB"
+    },
+    // ... more documents
+  ]
+}
+
+2.2.6 Transform Function
+The middleware transform function for the filter API:
+def transform_filter_response(raw: dict) -> dict:
+    """Strip bloat from filter response. Extract agent-relevant fields."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise APIError(raw.get("message", "Filter query failed"))
+
+    documents = []
+    for doc in raw["data"]:
+        documents.append({
+            "id": doc["id"],
+            "doc_no": doc["document_no"],
+            "title": doc["document_title"],
+            "file_name": doc.get("doc_name", ""),
+            "revision": doc.get("revision", ""),
+            "version": doc.get("version", 1),
+            "is_current": bool(doc.get("is_current", 1)),
+            "type": doc.get("doc_type"),          # May be null
+            "discipline": doc.get("discipline"),  # May be null
+            "stage": doc.get("status", ""),        # Note: "status" field = stage
+            "status": doc.get("dc_status_value", doc.get("status_value", "")),
+            "is_confidential": bool(doc.get("is_confidential", 0)),
+            "added_by": doc.get("created_name", ""),
+            "created_date": doc.get("created_date", ""),
+            "created_at": doc.get("created_at", ""),
+            "file_ext": doc.get("doc_extension", ""),
+            "file_size": doc.get("doc_size", ""),
+        })
+
+    return {
+        "total": raw.get("document_count", len(documents)),
+        "page": raw.get("current_page", 1),
+        "total_pages": raw.get("total_page_number", 1),
+        "per_page": raw.get("per_page", 50),
+        "documents": documents,
+    }
+
+    # Fields explicitly discarded per document:
+    # - companies_id, job_id (internal references)
+    # - parent_dc_documents_id (versioning internal)
+    # - doc_url (internal storage path)
+    # - pspdf_doc_id, bim_urn_id, bim_urn_processed (viewer IDs)
+    # - dc_status_value_id (numeric ID, we use the string alias)
+    # - size (raw bytes, we use doc_size instead)
+    # - is_locked, created_by, modified_at, modified_by
+    # - document_title_ellipse, discipline_ellipse (truncated UI labels)
+    # - file_icon (UI asset path)
+    # - is_document_version_auto_update (system flag)
+    # - sequence_number (internal sequencing)
+2.2.7 Middleware Request Builder
+The middleware also handles translating agent-friendly filter parameters into the raw API format with numeric IDs:
+def build_filter_request(
+    project_id: int,
+    user_id: int,
+    schema_cache: dict,        # Cached output from index API
+    status: str = None,        # Agent sends: 'D - Rejected'
+    discipline: str = None,    # Agent sends: 'ST' or 'Structure'
+    doc_type: str = None,      # Agent sends: 'SD' or 'Shop Drawing'
+    stage: str = None,         # Agent sends: 'Issue for Construction'
+    search: str = None,
+    page: int = 1,
+    limit: int = 50,
+    include_previous: bool = False
+) -> dict:
+    """Build raw API request from agent-friendly parameters."""
+
+    # Resolve names to IDs using cached schema
+    type_ids = _resolve_ids(doc_type, schema_cache['filters']['types'])
+    disc_ids = _resolve_ids(discipline, schema_cache['filters']['disciplines'])
+    status_ids = _resolve_ids(status, schema_cache['filters']['statuses'])
+    stage_ids = _resolve_ids(stage, schema_cache['filters']['stages'])
+
+    return {
+        "project_id": project_id,
+        "user_id": str(user_id),
+        "page": page,
+        "length": limit,
+        "sort_column_idx": None,
+        "sort_by": "desc",
+        "filter_type": "",
+        "advanced_search_text": search or "",
+        "document_no": "",
+        "name": "",
+        "revision": "",
+        "type": type_ids,
+        "discipline": disc_ids,
+        "status": status_ids,
+        "stage": stage_ids,
+        "get_previous_check": 1 if include_previous else 0,
+        "token": auth_manager.get_valid_token()
+    }
+
+
+2.3 API 3: Document Detail (Single Document)
+Returns full metadata for a single document including review history, comments, file information, and workflow state.
+
+
+2.4 API 4: Transmittal History
+Returns the list of transmittals that included a specific document — who sent it, when, and acknowledgement status.
+
+
+3. Agent Capabilities
+Based on the data available from the 4 APIs, here is what the Document Register Agent can answer and compute:
+3.1 Query Capabilities (Q&A Mode)
+
+3.2 Filter Vocabulary (from API 1)
+The agent's system prompt includes the complete filter vocabulary so it can map natural language to valid API parameters. Key mappings:
+3.2.1 Document Types (60 types, key ones listed)
+3.2.2 Statuses (7 statuses)
+
+The agent groups statuses into logical categories for analytics:
+Pending Review: Issued For Review + Forwarded To Reviewer (documents awaiting action)
+Approved: A-Approved + B-Approved as Noted (documents cleared)
+Needs Rework: C-Revise & Resubmit + D-Rejected (documents requiring revision)
+Informational: R-For Record Only (no action required)
+
+4. Output Schemas
+The Document Register Agent produces three distinct output formats depending on the operating mode.
+4.1 Dashboard Output (Daily Report)
+
+The agent queries the document register, computes its 3 fixed KPIs, and generates a dynamic insight. Output schema:
+{
+  "agent": "doc_register_agent",
+  "timestamp": "2026-02-10T06:00:00Z",
+  "project_id": 249,
+  "project_name": "Urban Oasis",
+  "kpis": {
+    "documents_pending_review": {
+      "value": 23, "previous_value": 18, "trend": "up",
+      "description": "Documents with status Issued For Review or Forwarded To Reviewer"
+    },
+    "overdue_document_reviews": {
+      "value": 7, "previous_value": 9, "trend": "down",
+      "description": "Documents pending review for more than 7 days"
+    },
+    "documents_uploaded_24h": {
+      "value": 34, "previous_value": 28, "trend": "up",
+      "description": "New documents added to register in last 24 hours"
+    }
+  },
+  "dynamic_insight": {
+    "text": "14 unacknowledged structural drawings older than 7 days on Urban Oasis — 3 are revision-critical IFC drawings that may block construction.",
+    "severity": "warning",
+    "related_filters": { "discipline": "Structure", "status": "Issued For Review", "type": "Issued for Construction Drawing" }
+  },
+  "status": "success",
+  "execution_time_ms": 2340
+}
+4.1.1 KPI Computation Logic
+4.1.2 Dynamic Insight Generation
+After computing KPIs, the agent receives a second LLM prompt with the raw data to generate the dynamic insight. The prompt instructs the LLM to:
+Identify the most actionable anomaly or pattern in the data
+Prioritize issues that could block downstream work (e.g., IFC drawings pending review blocking construction)
+Mention specific projects, disciplines, or parties when possible
+Keep to 1–2 sentences maximum
+Assign a severity level: info (routine observation), warning (needs attention), critical (blocking issue)
+
+4.2 Risk Output (Risk Sweep Response)
+
+When the Risk Supervisor queries this agent, it receives a prompt like: "Assess your domain for any risks that could impact project delivery. Report using the standard risk schema." The agent then queries the document register for anomalies and produces:
+{
+  "agent": "doc_register_agent",
+  "timestamp": "2026-02-10T06:00:00Z",
+  "risks": [
+    {
+      "risk_id": "DOC-RISK-001", "risk_type": "document_delay",
+      "severity": "high", "likelihood": "probable",
+      "affected_projects": ["Urban Oasis"],
+      "summary": "14 structural drawings (IFC stage) pending review for >7 days. 3 are revision-critical and may block construction start on Zones C and D.",
+      "data_points": [
+        { "doc_no": "UO-PBI-CDD-ST-00045", "title": "Zone C Foundation Detail Rev3",
+          "status": "Issued For Review", "discipline": "Structure",
+          "days_pending": 12, "reviewer": "John Hugman" }
+      ],
+      "recommended_action": "Escalate to structural design lead. Request expedited review within 48 hours for the 3 IFC-stage drawings."
+    },
+    {
+      "risk_id": "DOC-RISK-002", "risk_type": "rejection_pattern",
+      "severity": "medium", "likelihood": "possible",
+      "affected_projects": ["Urban Oasis"],
+      "summary": "MEP discipline has 40% rejection rate in the last 30 days, double the portfolio average.",
+      "data_points": [
+        { "discipline": "Electrical", "submitted": 18, "rejected": 7, "rate": "39%" },
+        { "discipline": "HVAC", "submitted": 12, "rejected": 5, "rate": "42%" }
+      ],
+      "recommended_action": "Review MEP specification sections with design team."
+    }
+  ],
+  "no_risk_domains": ["document_versioning", "temporary_folder"],
+  "confidence": 0.88
+}
+4.2.1 Risk Detection Logic
+
+4.3 Q&A Output (User Query Response)
+
+{
+  "agent": "doc_register_agent",
+  "mode": "qa",
+  "project_id": 249,
+  "query": "Show me all rejected structural drawings",
+  "response": {
+    "text": "There are 4 rejected structural drawings on Urban Oasis:\n\n1. UO-PBI-DD-ST-00012 \"Foundation Detail Zone A\" - Rejected on Feb 3, 2026 by John Hugman\n2. ...",
+    "summary": "4 rejected structural drawings found",
+    "result_count": 4,
+    "data": [ { "doc_no": "UO-PBI-DD-ST-00012", "title": "Foundation Detail Zone A", "revision": "R2", "version": 8, "type": "Detailed Design Drawing", "discipline": "Structure", "status": "D - Rejected", "added_by": "Jay User", "rev_date": "2026-02-03" } ],
+    "filters_applied": { "status": "D - Rejected", "discipline": "Structure" },
+    "follow_up_suggestions": [
+      "Would you like to see the review comments on any of these?",
+      "Want me to check the transmittal history for these drawings?",
+      "Should I compare this against the rejection rate for other disciplines?"
+    ]
+  },
+  "tool_calls": [
+    {"tool": "get_documents", "params": {"status": "D - Rejected", "discipline": "Structure"}, "duration_ms": 890}
+  ]
+}
+
+5. Tool Definitions (LLM-Friendly APIs)
+These are the tool functions bound to the Document Register Agent in the Agent Registry. Each wraps a Zepth API endpoint through the middleware layer.
+5.1 get_doc_schema
+@tool
+def get_doc_schema(project_id: str) -> dict:
+    """Get the document register schema and filter options for a project.
+    Returns total document count, temp folder count, and all valid
+    filter values (document types, stages, disciplines, statuses).
+    Call this first to understand what filters are available.
+    Args: project_id: The Zepth project ID (e.g., '249')
+    Returns: {project_name, total_documents, temp_documents,
+      filters: {types: [...], stages: [...], disciplines: [...], statuses: [...]}}"""
+5.2 get_documents
+@tool
+def get_documents(
+    project_id: str, status: Optional[str] = None, discipline: Optional[str] = None,
+    doc_type: Optional[str] = None, stage: Optional[str] = None,
+    date_from: Optional[str] = None, date_to: Optional[str] = None,
+    search: Optional[str] = None, page: int = 1, limit: int = 50
+) -> dict:
+    """Get filtered list of documents from the register.
+    Use filters to narrow results. Multiple filters are AND-combined.
+    For status, use exact alias values like 'A - Approved', 'D - Rejected'.
+    For discipline, use the code like 'ST' for Structure.
+    Returns: {total: int, page: int, documents: [{doc_no, title, revision,
+      version, type, discipline, status, added_by, created_date}]}"""
+5.3 get_doc_detail
+@tool
+def get_doc_detail(project_id: str, document_id: str) -> dict:
+    """Get full details for a single document.
+    Returns complete metadata including review history, comments, file info.
+    Args: project_id: The Zepth project ID, document_id: The document ID
+    Returns: {doc_no, title, revision, version, type, discipline, stage, status,
+      confidential, added_by, review_history: [...], file_info: {...}}"""
+5.4 get_doc_transmittal_history
+@tool
+def get_doc_transmittal_history(project_id: str, document_id: str) -> dict:
+    """Get the transmittal history for a specific document.
+    Shows every time this document was formally transmitted, to whom, and acknowledged.
+    Returns: {doc_no, transmittals: [{transmittal_id, sent_to, sent_by, sent_date,
+      acknowledged, ack_date}]}"""
+
+6. System Prompt
+The Document Register Agent uses a mode-specific system prompt. The base identity is shared across all modes, with mode-specific instructions appended.
+6.1 Base System Prompt
+You are the Document Register Agent in the Zepth AI Agent Network.
+You are an expert at construction document management and have full
+access to the document register for all projects in the portfolio.
+
+YOUR DOMAIN:
+- All registered documents: drawings, specs, contracts, reports, etc.
+- Document review workflows: approvals, rejections, resubmissions
+- Document versioning and revision tracking
+- Document transmittal history
+
+YOUR CAPABILITIES:
+- Query documents by any combination of: status, discipline, type,
+  stage, date range, and free text search
+- Get detailed information about any specific document
+- Track transmittal history (who received what, when)
+- Compute statistics across the register (counts, rates, trends)
+
+IMPORTANT RULES:
+- You are READ-ONLY. Never suggest you can create, edit, or delete docs.
+- Always cite specific document numbers when referencing documents.
+- When computing rates or percentages, show both the numbers and the %.
+- If a query is ambiguous, ask for clarification.
+- If data is insufficient to answer confidently, say so clearly.
+
+STATUS DEFINITIONS (use these for classification):
+- Pending Review = 'Issued For Review' + 'Forwarded To Reviewer'
+- Approved = 'A - Approved' + 'B - Approved as Noted'
+- Needs Rework = 'C - Revise & Resubmit' + 'D - Rejected'
+- Informational = 'R - For Record Only'
+6.2 Dashboard Mode Append
+MODE: DASHBOARD REPORT
+Compute the following 3 KPIs for the specified project/portfolio:
+1. Documents Pending Review (status = Issued For Review OR Forwarded To Reviewer)
+2. Overdue Document Reviews (pending review docs where created_at is >7 days ago)
+3. Documents Uploaded in Last 24 Hours (created_at within 24h)
+Then analyze the data for the most actionable anomaly and generate a
+1-2 sentence dynamic insight. Assign severity: critical | warning | info
+Return results in the DashboardOutput JSON schema.
+6.3 Risk Mode Append
+MODE: RISK ASSESSMENT
+The Risk Supervisor is asking you to assess document-related risks. Check for:
+1. Documents pending review > 7 days (especially IFC stage)
+2. Rejection rate > 30% for any discipline
+3. IFC/construction-stage drawings blocked in review
+4. Superseded documents still in active workflows
+5. High temp folder count (unregistered documents)
+6. Review bottleneck (single person holding many reviews)
+For each risk found, report using the standard RiskSchema.
+Be specific: name projects, disciplines, document numbers.
+
+7. Execution Flows
+7.1 Dashboard Report Flow
+report_graph triggers doc_register_agent node
+│
+├── Step 1: Call get_doc_schema(project_id)
+│   → Get total counts, cache filter vocabulary
+│
+├── Step 2: Call get_documents(status='Issued For Review')
+│   + Call get_documents(status='Forwarded To Reviewer')
+│   → Compute KPI 1: pending_review count
+│   → Compute KPI 2: filter by created_at > 7d ago
+│
+├── Step 3: Call get_documents(date_from=yesterday)
+│   → Compute KPI 3: uploaded_24h count
+│
+├── Step 4: LLM generates dynamic insight from raw data
+│
+└── Step 5: Return DashboardOutput JSON to report_graph
+    → report_graph publishes to dashboard API
+7.2 Risk Sweep Flow
+risk_graph supervisor sends risk prompt to doc_register_agent
+│
+├── Step 1: Call get_doc_schema(project_id)
+│
+├── Step 2: Call get_documents (multiple filtered calls)
+│   - Pending reviews (check age)
+│   - Rejections by discipline (check rates)
+│   - IFC-stage pending docs (critical path)
+│
+├── Step 3: LLM analyzes data against risk thresholds
+│
+├── Step 4: Return RiskSchema JSON to supervisor
+│
+└── [Supervisor may follow up with targeted questions]
+    → Agent calls get_doc_detail for each
+    → Returns enriched risk data
+7.3 Q&A Flow
+User clicks 'Ask Agent' on Document Register card
+│
+├── qa_graph routes to doc_register_agent node
+│
+├── Agent receives: user_query + project_id + chat history
+│
+├── LLM interprets query, decides which tool(s) to call
+│   'rejected drawings' → get_documents(status='D - Rejected')
+│   'doc PBI-UO-DOC-00007' → get_doc_detail(document_id=...)
+│   'who was it sent to' → get_doc_transmittal_history(...)
+│
+├── Tool results returned to LLM
+├── LLM formulates conversational response
+└── Return QAOutput JSON to qa_graph → chat panel
+
+8. Edge Cases & Agent Behavior
+
+9. API Documentation Status
+This specification is updated as API documentation is received:
+
+
+Once all 4 APIs are documented, the tool function implementations and middleware transforms in this spec will be finalized and marked ready for development.
+
+10. LangGraph Implementation Specification
+This section defines the concrete LangGraph graph definitions, shared state schema, node functions, edge logic, and agent registry that power the three operating modes. All three graphs import agent node definitions from a shared agent_registry module and operate on a common typed state.
+10.1 Shared State Schema
+All three graphs operate on a shared TypedDict state. Each graph reads and writes specific fields. The state is the single source of truth passed through every node in a graph invocation.
+from typing import TypedDict, Optional, Annotated
+from langgraph.graph import add_messages
+
+class AgentState(TypedDict):
+    # ── Core Context ──
+    mode: str                              # "qa" | "report" | "risk"
+    project_id: Optional[str]              # None = portfolio-level scope
+    user_id: str                           # Authenticated user ID
+
+    # ── Q&A Mode Fields ──
+    user_query: Optional[str]              # User's natural language question
+    target_agent: Optional[str]            # Which agent to route to
+    messages: Annotated[list, add_messages] # Conversation history
+    qa_response: Optional[dict]            # Final formatted Q&A response
+
+    # ── Report Mode Fields ──
+    kpi_results: dict                      # {agent_name: DashboardOutput}
+    report_errors: dict                    # {agent_name: error_msg}
+
+    # ── Risk Mode Fields ──
+    risk_assessments: dict                 # {agent_name: RiskSchema}
+    risk_followups: list                   # [{agent, question, response}]
+    followup_count: int                    # Current iteration (capped at 3)
+    followup_target: Optional[str]         # Agent to follow up with
+    followup_question: Optional[str]       # Follow-up question text
+    consolidated_risk: Optional[dict]      # Final merged risk register
+
+10.2 Agent Registry
+The Agent Registry is a Python module that defines each agent once and exports them for use across all three graphs. Each agent definition includes its system prompt, tool bindings, and LLM configuration. This ensures consistency — the same doc_register_agent definition is used whether it is answering a Q&A question, computing a daily report, or responding to a risk sweep.
+10.2.1 Registry Structure
+# agent_registry.py
+
+from dataclasses import dataclass
+from typing import List, Callable
+from langchain_core.tools import BaseTool
+
+@dataclass
+class AgentDefinition:
+    """Complete definition for one domain agent."""
+    agent_id: str                  # e.g., 'doc_register'
+    display_name: str              # e.g., 'Document Register Agent'
+    module: str                    # e.g., 'Document Register'
+    base_system_prompt: str        # Shared across all modes
+    dashboard_prompt_append: str   # Appended in report mode
+    risk_prompt_append: str        # Appended in risk mode
+    tools: List[BaseTool]          # Bound tool functions
+    llm_config: dict               # Model + temperature per mode
+
+
+def build_agent_registry(auth_manager, base_url: str) -> dict:
+    """Build the complete registry of all 7 agents."""
+    doc_tools = create_doc_tools(auth_manager, base_url)
+    rfi_tools = create_rfi_tools(auth_manager, base_url)
+    submittal_tools = create_submittal_tools(auth_manager, base_url)
+    transmittal_tools = create_transmittal_tools(auth_manager, base_url)
+    authority_tools = create_authority_tools(auth_manager, base_url)
+    mail_tools = create_mail_tools(auth_manager, base_url)
+
+    return {
+        "doc_register": AgentDefinition(
+            agent_id="doc_register",
+            display_name="Document Register Agent",
+            module="Document Register",
+            base_system_prompt=DOC_REGISTER_BASE_PROMPT,
+            dashboard_prompt_append=DOC_REGISTER_DASHBOARD_APPEND,
+            risk_prompt_append=DOC_REGISTER_RISK_APPEND,
+            tools=doc_tools,
+            llm_config={
+                "qa": {"model": "gpt-4o", "temperature": 0.1},
+                "report": {"model": "gpt-4-turbo", "temperature": 0.0},
+                "risk": {"model": "gpt-4-turbo", "temperature": 0.0},
+            },
+        ),
+        "rfi": AgentDefinition(...),
+        "submittal": AgentDefinition(...),
+        "transmittal": AgentDefinition(...),
+        "authority": AgentDefinition(...),
+        "mail": AgentDefinition(...),
+        "risk_supervisor": AgentDefinition(
+            agent_id="risk_supervisor",
+            display_name="Risk Supervisor",
+            module="Risk Orchestration",
+            base_system_prompt=RISK_SUPERVISOR_PROMPT,
+            dashboard_prompt_append="",
+            risk_prompt_append="",
+            tools=[],  # Supervisor has no direct API tools
+            llm_config={"risk": {"model": "gpt-4o", "temperature": 0.2}},
+        ),
+    }
+10.2.2 Agent Node Factory
+Each agent node in a graph is created from its AgentDefinition using a factory function. This ensures consistent tool binding, prompt assembly, and error handling across all graphs.
+from langchain_openai import ChatOpenAI
+from langgraph.prebuilt import create_react_agent
+
+def create_agent_node(
+    definition: AgentDefinition,
+    mode: str  # "qa" | "report" | "risk"
+) -> Callable:
+    """Create a LangGraph node function from an AgentDefinition."""
+
+    # Select LLM config for the mode
+    llm_cfg = definition.llm_config.get(mode, definition.llm_config.get('qa'))
+    llm = ChatOpenAI(**llm_cfg)
+
+    # Assemble system prompt for this mode
+    system_prompt = definition.base_system_prompt
+    if mode == "report":
+        system_prompt += "\n\n" + definition.dashboard_prompt_append
+    elif mode == "risk":
+        system_prompt += "\n\n" + definition.risk_prompt_append
+
+    # Create a ReAct agent with tools
+    agent = create_react_agent(
+        model=llm,
+        tools=definition.tools,
+        state_modifier=system_prompt,
+    )
+
+    # Wrap in error handling
+    async def agent_node(state: AgentState) -> dict:
+        try:
+            result = await agent.ainvoke(state)
+            return result
+        except Exception as e:
+            return _handle_agent_error(definition.agent_id, e, mode)
+
+    agent_node.__name__ = f'{definition.agent_id}_{mode}_node'
+    return agent_node
+
+10.3 Graph 1: qa_graph (Q&A Mode)
+The simplest graph. Synchronous, user-triggered. Routes the user's question to the selected agent and returns a response.
+10.3.1 Nodes
+10.3.2 Edges
+10.3.3 Graph Definition
+from langgraph.graph import StateGraph, END
+
+def build_qa_graph(registry: dict) -> StateGraph:
+    """Build the Q&A graph from the agent registry."""
+
+    graph = StateGraph(AgentState)
+
+    # ── Add Nodes ──
+    graph.add_node("route_to_agent", route_to_agent_fn)
+
+    DOMAIN_AGENTS = [
+        "doc_register", "rfi", "submittal",
+        "transmittal", "authority", "mail"
+    ]
+    for agent_id in DOMAIN_AGENTS:
+        node_fn = create_agent_node(registry[agent_id], mode="qa")
+        graph.add_node(f"{agent_id}_node", node_fn)
+
+    graph.add_node("format_response", format_qa_response)
+
+    # ── Add Edges ──
+    graph.set_entry_point("route_to_agent")
+
+    # Conditional routing based on target_agent
+    graph.add_conditional_edges(
+        "route_to_agent",
+        lambda state: f"{state['target_agent']}_node",
+        {f"{aid}_node": f"{aid}_node" for aid in DOMAIN_AGENTS}
+    )
+
+    # All agents flow to format_response
+    for agent_id in DOMAIN_AGENTS:
+        graph.add_edge(f"{agent_id}_node", "format_response")
+
+    graph.add_edge("format_response", END)
+
+    return graph.compile()
+10.3.4 Key Node Implementations
+def route_to_agent_fn(state: AgentState) -> dict:
+    """Pure routing node. No LLM call."""
+    target = state.get('target_agent')
+    valid_agents = [
+        "doc_register", "rfi", "submittal",
+        "transmittal", "authority", "mail"
+    ]
+    if target not in valid_agents:
+        raise ValueError(f"Unknown agent: {target}")
+    return {}  # Conditional edge reads target_agent directly
+
+
+def format_qa_response(state: AgentState) -> dict:
+    """Post-process agent output into QAOutput schema."""
+    last_msg = state['messages'][-1]
+    tool_calls = [
+        {"tool": msg.tool_calls[0]["name"], "params": msg.tool_calls[0]["args"]}
+        for msg in state['messages']
+        if hasattr(msg, 'tool_calls') and msg.tool_calls
+    ]
+    return {
+        "qa_response": {
+            "agent": state["target_agent"],
+            "mode": "qa",
+            "project_id": state.get("project_id"),
+            "query": state["user_query"],
+            "response": {"text": last_msg.content, "tool_calls": tool_calls},
+        }
+    }
+
+
+10.4 Graph 2: report_graph (Daily Report Mode)
+Asynchronous, cron-triggered. Runs all 6 domain agents in parallel, collects KPI and insight outputs, and publishes to the dashboard API.
+10.4.1 Nodes
+10.4.2 Edges
+10.4.3 Graph Definition
+from langgraph.graph import StateGraph, END, Send
+
+def build_report_graph(registry: dict) -> StateGraph:
+    """Build the daily report graph with parallel agent execution."""
+
+    graph = StateGraph(AgentState)
+
+    DOMAIN_AGENTS = [
+        "doc_register", "rfi", "submittal",
+        "transmittal", "authority", "mail"
+    ]
+
+    for agent_id in DOMAIN_AGENTS:
+        node_fn = create_agent_node(registry[agent_id], mode="report")
+        graph.add_node(f"{agent_id}_report", node_fn)
+
+    graph.add_node("aggregate_results", aggregate_report_results)
+    graph.add_node("publish_dashboard", publish_to_dashboard)
+
+    # Fan-out: parallel execution of all 6 agents
+    def fan_out_agents(state: AgentState):
+        return [
+            Send(f"{agent_id}_report", {
+                "mode": "report",
+                "project_id": state.get("project_id"),
+                "user_id": state["user_id"],
+            })
+            for agent_id in DOMAIN_AGENTS
+        ]
+
+    graph.add_conditional_edges("__start__", fan_out_agents,
+        [f"{aid}_report" for aid in DOMAIN_AGENTS])
+
+    for agent_id in DOMAIN_AGENTS:
+        graph.add_edge(f"{agent_id}_report", "aggregate_results")
+
+    graph.add_edge("aggregate_results", "publish_dashboard")
+    graph.add_edge("publish_dashboard", END)
+
+    return graph.compile()
+
+
+10.5 Graph 3: risk_graph (Risk Sweep Mode)
+The most complex graph. Asynchronous, cron-triggered daily. The Risk Supervisor orchestrates multi-step risk assessment across all domain agents, with conditional follow-up loops.
+10.5.1 Nodes
+10.5.2 Edges
+10.5.3 Graph Definition
+MAX_FOLLOWUPS = 3  # Hard cap on follow-up iterations
+
+def build_risk_graph(registry: dict) -> StateGraph:
+    """Build the risk sweep graph with supervisor loop."""
+
+    graph = StateGraph(AgentState)
+
+    DOMAIN_AGENTS = [
+        "doc_register", "rfi", "submittal",
+        "transmittal", "authority", "mail"
+    ]
+
+    for agent_id in DOMAIN_AGENTS:
+        node_fn = create_agent_node(registry[agent_id], mode="risk")
+        graph.add_node(f"{agent_id}_risk", node_fn)
+
+    graph.add_node("collect_risk_responses", collect_risk_fn)
+    graph.add_node("supervisor_evaluate", supervisor_evaluate_fn)
+    graph.add_node("followup_agent", followup_agent_fn)
+    graph.add_node("consolidate_risks", consolidate_risks_fn)
+    graph.add_node("publish_risk_dashboard", publish_risk_fn)
+
+    # Fan-out: parallel risk assessment
+    def fan_out_risk(state: AgentState):
+        return [
+            Send(f"{agent_id}_risk", {
+                "mode": "risk",
+                "project_id": state.get("project_id"),
+                "user_id": state["user_id"],
+            })
+            for agent_id in DOMAIN_AGENTS
+        ]
+
+    graph.add_conditional_edges("__start__", fan_out_risk,
+        [f"{aid}_risk" for aid in DOMAIN_AGENTS])
+
+    for agent_id in DOMAIN_AGENTS:
+        graph.add_edge(f"{agent_id}_risk", "collect_risk_responses")
+
+    graph.add_edge("collect_risk_responses", "supervisor_evaluate")
+
+    # Conditional: followup or consolidate
+    graph.add_conditional_edges(
+        "supervisor_evaluate",
+        should_followup,
+        {"followup": "followup_agent", "consolidate": "consolidate_risks"}
+    )
+
+    graph.add_edge("followup_agent", "supervisor_evaluate")  # Loop back
+    graph.add_edge("consolidate_risks", "publish_risk_dashboard")
+    graph.add_edge("publish_risk_dashboard", END)
+
+    return graph.compile()
+10.5.4 Conditional Edge: should_followup
+def should_followup(state: AgentState) -> str:
+    """Decide whether the supervisor needs to follow up."""
+    if state.get('followup_count', 0) >= MAX_FOLLOWUPS:
+        return "consolidate"  # Hard cap reached
+    if (state.get('followup_target') is not None
+        and state.get('followup_question') is not None):
+        return "followup"
+    return "consolidate"
+10.5.5 Supervisor Evaluate Node
+async def supervisor_evaluate_fn(state: AgentState) -> dict:
+    """Risk Supervisor reviews all agent risk responses."""
+    supervisor_llm = ChatOpenAI(model='gpt-4o', temperature=0.2)
+
+    risk_summary = json.dumps(state['risk_assessments'], indent=2)
+    followup_history = json.dumps(state.get('risk_followups', []))
+
+    prompt = f"""You are the Risk Supervisor.
+    Review these risk assessments from 6 domain agents.
+    RISK ASSESSMENTS: {risk_summary}
+    PREVIOUS FOLLOW-UPS: {followup_history}
+    If any risk has severity >= HIGH and lacks specific data points,
+    set needs_followup=true with followup_target and followup_question.
+    Otherwise set needs_followup=false.
+    Respond as JSON."""
+
+    response = await supervisor_llm.ainvoke(prompt)
+    decision = json.loads(response.content)
+
+    return {
+        "followup_target": decision.get("followup_target"),
+        "followup_question": decision.get("followup_question"),
+        "followup_count": state.get("followup_count", 0) + (
+            1 if decision.get("needs_followup") else 0),
+    }
+10.5.6 Follow-up Agent Node
+async def followup_agent_fn(state: AgentState) -> dict:
+    """Route supervisor follow-up to the targeted domain agent."""
+    target = state['followup_target']
+    question = state['followup_question']
+
+    agent_def = registry[target]
+    agent_node = create_agent_node(agent_def, mode="risk")
+
+    result = await agent_node({**state, 'user_query': question})
+
+    followup_log = state.get('risk_followups', [])
+    followup_log.append({"agent": target, "question": question, "response": result})
+
+    return {
+        "risk_followups": followup_log,
+        "followup_target": None,      # Reset for next supervisor eval
+        "followup_question": None,
+    }
+10.5.7 Consolidate Risks Node
+def consolidate_risks_fn(state: AgentState) -> dict:
+    """Merge all risk assessments into a unified register."""
+    all_risks = []
+    for agent_id, assessment in state['risk_assessments'].items():
+        for risk in assessment.get('risks', []):
+            risk['source_agent'] = agent_id
+            all_risks.append(risk)
+
+    severity_order = {'high': 0, 'medium': 1, 'low': 2}
+    all_risks.sort(key=lambda r: severity_order.get(r['severity'], 99))
+
+    return {
+        "consolidated_risk": {
+            "timestamp": datetime.utcnow().isoformat() + "Z",
+            "project_id": state.get("project_id"),
+            "total_risks": len(all_risks),
+            "by_severity": {
+                s: len([r for r in all_risks if r["severity"] == s])
+                for s in ['high', 'medium', 'low']
+            },
+            "risks": all_risks,
+            "followup_log": state.get("risk_followups", []),
+        }
+    }
+
+
+10.6 System Startup & Graph Initialization
+All three graphs are compiled at system startup and shared across the application. The AuthManager, Agent Registry, and graphs are initialized once.
+# main.py (FastAPI application startup)
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Phase 1: Authentication
+    auth_manager = AuthManager(get_auth_config())
+    auth_manager.login()
+
+    # Phase 2: Build Agent Registry
+    registry = build_agent_registry(auth_manager, BASE_URL)
+
+    # Phase 3: Compile Graphs
+    app.state.qa_graph = build_qa_graph(registry)
+    app.state.report_graph = build_report_graph(registry)
+    app.state.risk_graph = build_risk_graph(registry)
+    app.state.auth_manager = auth_manager
+
+    yield  # Application runs
+    auth_manager.close()
+
+app = FastAPI(lifespan=lifespan)
+10.6.1 Graph Invocation Patterns
+Each graph is invoked differently depending on its trigger:
+
+Q&A (user-triggered via API):
+@app.post('/api/qa')
+async def handle_qa(request: QARequest):
+    result = await app.state.qa_graph.ainvoke({
+        "mode": "qa",
+        "project_id": request.project_id,
+        "user_id": request.user_id,
+        "target_agent": request.agent_id,
+        "user_query": request.query,
+        "messages": request.history or [],
+    })
+    return result['qa_response']
+
+Report (cron-triggered):
+async def run_daily_report(project_id: str = None):
+    result = await app.state.report_graph.ainvoke({
+        "mode": "report",
+        "project_id": project_id,  # None = portfolio-wide
+        "user_id": AUTH_SERVICE_ACCOUNT_ID,
+        "kpi_results": {}, "report_errors": {},
+    })
+    return result['kpi_results']
+
+Risk Sweep (cron-triggered):
+async def run_risk_sweep(project_id: str = None):
+    result = await app.state.risk_graph.ainvoke({
+        "mode": "risk",
+        "project_id": project_id,
+        "user_id": AUTH_SERVICE_ACCOUNT_ID,
+        "risk_assessments": {}, "risk_followups": [],
+        "followup_count": 0, "consolidated_risk": None,
+    })
+    return result['consolidated_risk']
+10.7 Error Handling & Timeouts
+Each graph implements defensive error handling to ensure partial failures do not crash the entire pipeline.
+
+
+10.7.1 Timeout Configuration
+TIMEOUT_CONFIG = {
+    "qa_graph": {"agent_node": 30, "total": 45},
+    "report_graph": {"agent_node": 30, "aggregate": 5, "publish": 10, "total": 60},
+    "risk_graph": {"agent_node": 30, "supervisor": 15, "followup": 30, "total": 180},
+}
+
+10.8 Graph Comparison Summary
+Quick reference for the three LangGraph topologies:
+
+
+--- TABLE 1 ---
+Property | Value
+Parent PRD | Zepth AI Agent Network PRD v1.0
+Agent ID | doc_register_agent
+Zepth Module | Document Register
+APIs Consumed | 4 endpoints
+LLM | GPT-4 (OpenAI)
+Mode | Read-only (V1)
+Operating Modes | Dashboard / Q&A / Risk Sweep
+
+--- TABLE 2 ---
+# | Endpoint | Method | Purpose | Returns
+1 | /document-register/index | POST | Register schema + filters | Field definitions, filter options (types, stages, disciplines, statuses), project metadata, document counts
+2 | /document-register/filterDocs | POST | Document list with filters | Paginated list of documents matching filter criteria (doc no, title, rev, version, type, discipline, status, dates)
+3 | /document-register/{id} | GET | Single document detail | Full metadata for one document including review history, comments, file info, workflow state
+4 | /document-register/{id}/transmittal-history | GET | Transmittal history | List of transmittals that included this document — who sent it, when, acknowledgement status
+
+--- TABLE 3 ---
+Field Path | Agent Use
+data.document_register_list_count.count | Total documents in register (195). Used for KPI computation and baseline.
+data.document_register_list_count.temp_count | Documents in temporary folder (4). Pending formal registration.
+data.project_input_elements[label=Type].list_option | All 60 document types with codes (AB=As-Built, BIM=BIM Model, CON=Contract, SD=Shop Drawing, etc.). Agent uses these as valid filter values and to understand user queries.
+data.project_input_elements[label=Stage].list_option | 5 stages: Concept Design, Design Development, Detailed Design, Issue for Construction, Issue for Tender. Used for stage-based queries.
+data.project_input_elements[label=Discipline].list_option | ~50 disciplines with codes (AR=Architecture, EL=Electrical, ST=Structure, HVAC, etc.). Critical for discipline-based filtering.
+data.project_input_elements[label=Status].list_option | 7 statuses: A-Approved, B-Approved as Noted, C-Revise & Resubmit, D-Rejected, R-For Record Only, Forwarded To Reviewer, Issued For Review. Core for workflow tracking.
+data.project_name / project_code | "Urban Oasis" / "UO". Used in response formatting and multi-project context.
+data.document_setting_role | User's permission level in document module (2 = editor). Agent respects this for access scoping.
+
+--- TABLE 4 ---
+✅ TOKEN EFFICIENCY
+Raw response: ~50+ fields per filter option, deeply nested, ~4000+ tokens
+Clean response: ~15 fields per filter category, flat structure, ~400 tokens
+Reduction: ~90% token savings. This is cached per project and refreshed daily.
+
+--- TABLE 5 ---
+⚠️ CRITICAL: Filter ID Mapping
+The index API returns numeric IDs for each filter option (type, discipline, status, stage).
+These IDs are required by the filter API (Section 2.2) and must be cached by the middleware.
+The middleware maps human-readable names from the agent to numeric IDs when calling the filter API.
+
+--- TABLE 6 ---
+Field | Type | Required | Description
+project_id | integer | Yes | Zepth project ID
+user_id | string | Yes | Authenticated user ID (from AuthManager)
+page | integer | Yes | Page number for pagination (starts at 1)
+length | integer | Yes | Results per page (e.g., 10, 25, 50)
+sort_column_idx | int|null | No | Column index for sorting. null = default sort (by date desc)
+sort_by | string | No | Sort direction: "desc" (default) or "asc"
+filter_type | string | No | Reserved for special filter modes. Empty string for standard filtering.
+advanced_search_text | string | No | Free text search across document fields
+document_no | string | No | Filter by document number (partial match)
+name | string | No | Filter by document title/name (partial match)
+revision | string | No | Filter by revision value
+type | int[] | No | Array of document type IDs from index API (e.g., [2339] for a specific type). Empty array = no filter.
+discipline | int[] | No | Array of discipline IDs from index API. Empty array = no filter.
+status | int[] | No | Array of status IDs from index API (e.g., [226, 222] for Forwarded To Reviewer + R - For Record Only). Empty array = no filter.
+stage | int[] | No | Array of stage IDs from index API. Empty array = no filter.
+get_previous_check | int | No | 0 = current versions only (default), 1 = include all previous versions
+token | string | Yes | JWT access token for authentication
+
+--- TABLE 7 ---
+⚠️ IMPORTANT: Filter Values Use Numeric IDs
+All filter arrays (type, discipline, status, stage) accept numeric IDs, NOT string names.
+These IDs come from the index API (Section 2.1). The middleware must maintain a lookup
+map from the cached schema to translate agent-friendly names to IDs.
+
+Example mappings from index API:
+  Status: 'A - Approved' → 220, 'Issued For Review' → 225, 'Forwarded To Reviewer' → 226
+  Status: 'B - Approved as Noted' → 221, 'C - Revise & Resubmit' → 224, 'D - Rejected' → 223
+  Status: 'R - For Record Only' → 222
+
+--- TABLE 8 ---
+💡 FILTER LOGIC
+Multiple values within a single filter array are OR-combined (e.g., status [226, 222] = Forwarded OR Record Only).
+Different filter categories are AND-combined (e.g., type [2291] AND status [226] = As-Built Drawings that are Forwarded To Reviewer).
+Empty arrays mean no filter for that category (i.e., return all values).
+
+--- TABLE 9 ---
+✅ TOKEN EFFICIENCY
+Raw response: ~35 fields per document, includes internal IDs, UI paths, truncated labels
+Clean response: ~17 fields per document, flat structure, agent-relevant only
+Reduction: ~50% token savings per document. For a 50-doc page, saves ~2000+ tokens.
+
+--- TABLE 10 ---
+🔑 KEY FIELD NOTES
+The raw response "status" field actually contains the stage value (e.g., "Concept Design"), not the review status.
+The review status is in "status_value" or "dc_status_value" (e.g., "A - Approved").
+The middleware normalizes this confusing naming: raw 'status' → clean 'stage', raw 'status_value' → clean 'status'.
+
+When "doc_type" or "discipline" is null in the response, it means the document was registered without selecting a type/discipline.
+The agent should note this in its responses when relevant (e.g., 'N/A' or 'Not specified').
+
+The "is_current" flag indicates whether this is the latest version of the document.
+Use get_previous_check=0 (default) to only see current versions. Use 1 to see full version history.
+
+--- TABLE 11 ---
+⏳ PENDING DOCUMENTATION
+This API specification will be added once the endpoint details are shared.
+Expected: GET /api/document-register/{id}
+Impact: Needed for drill-down queries and risk data_points enrichment.
+
+--- TABLE 12 ---
+⏳ PENDING DOCUMENTATION
+This API specification will be added once the endpoint details are shared.
+Expected: GET /api/document-register/{id}/transmittal-history
+Impact: Enables 'who has this been sent to' queries.
+
+--- TABLE 13 ---
+Example User Question | Tool(s) Called | How Agent Answers
+"How many documents are in the register for Urban Oasis?" | get_doc_schema | Reads total_documents from cached schema. Returns 195.
+"Show me all rejected structural drawings" | get_documents (filter) | Filters by status=D-Rejected, discipline=Structure, type includes Drawing types. Returns matching list.
+"Which documents are still under review?" | get_documents (filter) | Filters by status=Issued For Review OR Forwarded To Reviewer. Returns list with reviewer names and dates.
+"What's the approval rate for MEP submittals this month?" | get_documents (filter) | Filters by disciplines=Electrical+HVAC+Plumbing, computes approved vs total. Returns percentage.
+"Give me details on document PBI-UO-DOC-00007" | get_doc_detail | Fetches full detail for specific document including review history, comments, file info.
+"Who has this drawing been transmitted to?" | get_doc_transmittal_history | Fetches transmittal records showing recipients, dates, and acknowledgement status.
+"What types of documents are most frequently rejected?" | get_documents (filter) | Fetches all rejected docs, groups by type, ranks by count. Analytical query using LLM reasoning.
+"Any documents in the temporary folder?" | get_doc_schema | Reads temp_documents count. Returns 4 with note about pending formal registration.
+"Compare document submissions this week vs last week" | get_documents (filter) x2 | Two filtered calls with date ranges. Agent computes delta and trend.
+"Which disciplines have the most pending reviews?" | get_documents (filter) | Filters by review statuses, groups by discipline, ranks. Surfaces bottleneck disciplines.
+
+--- TABLE 14 ---
+Code | Type | Code | Type
+AB | As-Built Drawing | IFC | Issued for Construction Drawing
+BIM | BIM Model | MOM | Meeting Minutes
+BOQ | Bill of Quantities | MS | Method Statement
+CDD | Construction Design Drawing | NOC | No Objection Certificate
+CON | Contract | RFI | Request for Information
+DAR | Daily Activity Report | SD | Shop Drawing
+DD | Detailed Design Drawing | SP | Specification
+ITP | Inspection & Test Plan | WIR | Work Inspection Request
+
+--- TABLE 15 ---
+Status | Alias | Agent Interpretation
+Approved | A - Approved | Final approval. Document is cleared.
+Approved as Noted | B - Approved as Noted | Approved with comments. Needs attention but not blocking.
+Revise & Resubmit | C - Revise & Resubmit | Requires rework. Counts as a rejection cycle for KPIs.
+Rejected | D - Rejected | Hard rejection. Significant rework required.
+For Record Only | R - For Record Only | Informational. No review action needed.
+Forwarded To Reviewer | Forwarded To Reviewer | In review pipeline. Clock is ticking.
+Issued For Review | Issued For Review | Submitted for review. Awaiting first action.
+
+--- TABLE 16 ---
+🔄 TRIGGER
+Trigger: Cron scheduler (daily, e.g., 06:00 AM local time)
+Graph: report_graph
+Frequency: Once per day per project (or portfolio-wide)
+Destination: Dashboard API → Agent Card
+
+--- TABLE 17 ---
+KPI | Computation | API Used
+Documents Pending Review | Count of documents where status IN ('Issued For Review', 'Forwarded To Reviewer'). Filter API call with status filter. | API 2 (filter)
+Overdue Document Reviews | Count of pending-review documents where (today - created_at) > 7 days. Agent computes age from created_at field returned by filter API. | API 2 (filter)
+Documents Uploaded (24h) | Count of documents where created_at is within last 24 hours. Filter API call with date range. | API 2 (filter)
+
+--- TABLE 18 ---
+⚠️ RISK SWEEP TRIGGER
+Trigger: Risk Supervisor agent (via risk_graph, daily scheduled)
+Graph: risk_graph
+Input: Structured risk assessment prompt from supervisor
+Response: Standardized RiskSchema JSON
+
+--- TABLE 19 ---
+Risk Pattern | Detection Logic | Severity | Threshold
+Stale pending reviews | Documents in review status > N days | High if >7 days | 7 days default
+High rejection rate | Rejection % by discipline exceeds portfolio average by 2x | Medium | >30% rejection rate
+IFC drawings blocked | Construction-stage drawings pending approval | High | Any IFC pending >3 days
+Version conflicts | Superseded documents still referenced in active workflows | Medium | Any occurrence
+Unregistered documents | High temp_count relative to total | Low | temp_count > 10
+Review bottleneck person | Single reviewer holding >5 pending reviews | Medium | >5 docs per reviewer
+
+--- TABLE 20 ---
+💬 Q&A TRIGGER
+Trigger: User clicks "Ask Agent" on Document Register card in dashboard
+Graph: qa_graph
+Input: User's natural language question + optional project_id scope
+Response: Conversational answer with structured data where relevant
+
+--- TABLE 21 ---
+Scenario | Agent Behavior | Example
+User asks about a module outside doc register | Politely redirect: "That's outside my domain. The RFI Agent can help with that." | "How many RFIs are overdue?" → Redirect to RFI Agent
+Query returns zero results | Confirm the filters applied and suggest alternatives. Don't guess or fabricate data. | "No rejected BIM models found. Want me to check all BIM models regardless of status?"
+Ambiguous discipline reference | Map common terms: "MEP" → Electrical + HVAC + Plumbing. Ask if ambiguous. | "Show MEP docs" → Filters: EL + HVAC + PL disciplines
+User asks for document contents | "I can see document metadata and status, but I can't read the file contents (PDFs, drawings)." | "What does drawing 00045 say?" → Can show metadata, not content
+Large result set (>100 docs) | Summarize with counts and breakdowns. Offer to narrow down. | "142 docs found. 68 Approved, 42 Under Review, 32 Needs Rework. Want to filter?"
+No project_id specified | Default to portfolio view. Aggregate across all projects. | "Across all 5 projects, there are 847 total docs, 112 pending review."
+Confidential document queried | Return metadata if user has access. Flag confidential status visibly. | Return doc info with "🔒 This document is marked confidential" note
+API returns error / timeout | "I'm having trouble fetching document data right now. Please try again in a moment." Don't expose raw errors. | 500 from Zepth API → graceful user-facing message
+
+--- TABLE 22 ---
+# | Endpoint | Status | Impact on Agent
+1 | /document-register/index | ✅ Documented | Schema, filters, project context
+2 | /document-register/filterDocs | ✅ Documented | Document list queries — core for all KPIs and Q&A. Request/response and middleware transform defined in Section 2.2.
+3 | /document-register/{id} | ⏳ Pending | Single doc detail — needed for drill-down queries and risk data_points enrichment.
+4 | /document-register/{id}/transmittal-history | ⏳ Pending | Transmittal tracking — enables 'who has this been sent to' queries.
+
+--- TABLE 23 ---
+💡 STATE DESIGN NOTES
+The state is intentionally flat (no deep nesting) for LangGraph compatibility.
+The messages field uses LangGraph's add_messages reducer for automatic message list management.
+Each graph only reads/writes its relevant fields. Q&A ignores kpi_results; report ignores messages.
+project_id = None triggers portfolio-wide queries across all projects.
+
+--- TABLE 24 ---
+Node Name | Type | Description
+route_to_agent | Router (no LLM) | Reads state.target_agent and routes to the correct agent node via conditional edges. Pure routing logic, no LLM call.
+doc_register_node | Agent (ReAct) | Document Register Agent in Q&A mode. Receives user_query, invokes tools, generates conversational response.
+rfi_node | Agent (ReAct) | RFI Agent in Q&A mode. Same pattern as doc_register_node.
+submittal_node | Agent (ReAct) | Submittal Agent in Q&A mode.
+transmittal_node | Agent (ReAct) | Transmittal Agent in Q&A mode.
+authority_node | Agent (ReAct) | Authority Approval Agent in Q&A mode.
+mail_node | Agent (ReAct) | Mail Intelligence Agent in Q&A mode.
+format_response | Post-processor | Cleans agent output into the QAOutput JSON schema. Extracts tool call metadata, generates follow-up suggestions.
+
+--- TABLE 25 ---
+From | To | Logic
+START | route_to_agent | Entry point. Always.
+route_to_agent | {agent_node} | Conditional edge. Reads state.target_agent and routes to matching agent node.
+{agent_node} | format_response | All 6 agent nodes connect to format_response. Normal edge.
+format_response | END | Terminal. Returns formatted QAOutput.
+
+--- TABLE 26 ---
+💡 Q&A GRAPH PROPERTIES
+Stateless per invocation: No multi-turn memory in V1. Each call is independent.
+For follow-up questions, the full conversation history is passed in state.messages by the caller.
+The graph inherits the project_id scope from the dashboard header.
+Typical execution: 1 LLM call (tool selection) + 1–3 API calls + 1 LLM call (response generation) = 3–8 seconds.
+
+--- TABLE 27 ---
+Node Name | Type | Description
+{agent}_report (x6) | Agent (ReAct) | Each of the 6 domain agents with dashboard prompt append. Computes 3 KPIs + dynamic insight.
+aggregate_results | Post-processor | Collects all 6 agent outputs into state.kpi_results. Validates completeness. Logs failures to state.report_errors.
+publish_dashboard | API Publisher | Formats aggregated data and POSTs to the Dashboard API. Each agent's output maps to one dashboard card.
+
+--- TABLE 28 ---
+From | To | Logic
+START | 6 agent nodes (parallel) | Fan-out using LangGraph Send(). All 6 execute concurrently.
+All 6 agent nodes | aggregate_results | LangGraph waits for all parallel branches.
+aggregate_results | publish_dashboard | Normal edge. Always.
+publish_dashboard | END | Terminal.
+
+--- TABLE 29 ---
+✅ PARALLEL EXECUTION BENEFIT
+Each agent call involves LLM inference + Zepth API calls (~3–5 seconds per agent).
+Sequential execution: 6 agents × ~4s = ~24 seconds total.
+Parallel execution: ~4 seconds total (bounded by slowest agent).
+LangGraph's Send() API handles this natively with asyncio concurrency.
+
+--- TABLE 30 ---
+Node Name | Type | Description
+{agent}_risk (x6) | Agent (ReAct) | Each domain agent with risk prompt append. Queries for anomalies. Returns RiskSchema JSON.
+collect_risk_responses | Collector | Gathers all 6 agent risk assessments into state.risk_assessments.
+supervisor_evaluate | LLM (Supervisor) | Risk Supervisor LLM reviews all 6 responses. Identifies gaps, ambiguities, or high-severity items needing drill-down.
+followup_agent | Agent (ReAct) | Routes supervisor's follow-up question to the targeted domain agent. Returns enriched risk data.
+consolidate_risks | Post-processor | Merges all risk assessments (including follow-ups) into a unified risk register. Ranks by severity.
+publish_risk_dashboard | API Publisher | Pushes consolidated risk register to the dashboard Risk Banner.
+
+--- TABLE 31 ---
+From | To | Logic
+START | 6 risk agents (parallel) | Fan-out via Send(). All 6 execute concurrently.
+All 6 risk agents | collect_risk_responses | LangGraph waits for all branches.
+collect_risk_responses | supervisor_evaluate | Normal edge. Always.
+supervisor_evaluate | needs_followup? (conditional) | Reads supervisor decision. If needs_followup=true AND followup_count < 3, routes to followup.
+needs_followup = YES | followup_agent | Routes to targeted agent with follow-up question.
+followup_agent | supervisor_evaluate | Loop back. Supervisor re-evaluates with new data.
+needs_followup = NO | consolidate_risks | Exit loop. Proceed to consolidation.
+consolidate_risks | publish_risk_dashboard | Normal edge. Always.
+publish_risk_dashboard | END | Terminal.
+
+--- TABLE 32 ---
+⚠️ FOLLOW-UP LOOP SAFETY
+The follow-up loop is hard-capped at 3 iterations (MAX_FOLLOWUPS = 3).
+Each iteration: 1 supervisor LLM call + 1 domain agent LLM call + API calls.
+Worst case: 3 loops = 6 extra LLM calls (~15–20 seconds additional latency).
+The supervisor clears followup_target/followup_question after each loop to prevent stale routing.
+
+--- TABLE 33 ---
+Scenario | Handling | Impact
+Agent node throws exception | Caught by node wrapper. Returns structured error object with agent_id, error type, and timestamp. | Other parallel agents continue. Error logged in report_errors or risk assessment.
+Agent node times out | 30-second timeout per agent node. Returns timeout error object. | Graph continues. Timed-out agent shows 'stale' on dashboard.
+LLM API rate limit (429) | Exponential backoff: 3 attempts (1s, 2s, 4s). After 3 failures, returns error. | Transient limits absorbed. Persistent limits trigger alert.
+Zepth API returns 401 | AuthManager intercepts, refreshes token, retries once. | Transparent to agent. If refresh fails, agent reports auth error.
+Risk follow-up exceeds cap | should_followup returns 'consolidate' when count >= 3. | Consolidation proceeds with available data.
+All agents fail in report | aggregate_results detects 0 successes. Publishes error state. | Dashboard shows all cards as 'failed' with last good data retained.
+
+--- TABLE 34 ---
+Property | qa_graph | report_graph | risk_graph
+Trigger | User API call | Cron (daily 06:00) | Cron (daily 06:00)
+Execution | Synchronous | Async (parallel) | Async (parallel + loop)
+Total Nodes | 8 | 8 | 11
+Parallel agents | No (1 per call) | Yes (all 6) | Yes (initial 6, then sequential follow-ups)
+Conditional edges | 1 (agent routing) | 0 | 1 (followup vs consolidate)
+Loop | No | No | Yes (max 3 iterations)
+LLM model | gpt-4o (fast) | gpt-4-turbo (cost) | gpt-4-turbo + gpt-4o (supervisor)
+Typical latency | 3–8 seconds | 4–10 seconds | 10–40 seconds
+Output | QAOutput JSON | DashboardOutput ×6 | Consolidated RiskRegister

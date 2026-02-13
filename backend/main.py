@@ -1,0 +1,91 @@
+"""FastAPI application with lifespan-managed auth and LangGraph agent."""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from langchain_openai import ChatOpenAI
+
+from backend.agent.graph import build_qa_graph
+from backend.api.routes import router
+from backend.auth.manager import AuthManager
+from backend.auth.schemas import AuthConfig
+from backend.config import get_settings
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+
+    # 1. Build auth config from settings
+    auth_config = AuthConfig(
+        email=settings.zepth_email,
+        password=settings.zepth_password,
+        subdomain=settings.zepth_subdomain,
+        base_url=settings.zepth_base_url,
+        refresh_buffer=settings.refresh_buffer,
+    )
+
+    # 2. Login
+    auth_manager = AuthManager(auth_config)
+    auth_manager.login()
+
+    # 3. Create LLM instance (reusable across requests)
+    llm = ChatOpenAI(
+        model="gpt-4o",
+        temperature=0.1,
+        api_key=settings.openai_api_key,
+    )
+
+    # 4. Build QA graph (uses startup auth for the original /api/chat endpoint)
+    qa_graph = build_qa_graph(
+        auth_manager=auth_manager,
+        base_url=settings.zepth_base_url,
+        openai_api_key=settings.openai_api_key,
+    )
+
+    # 5. Store on app.state
+    app.state.auth_manager = auth_manager
+    app.state.qa_graph = qa_graph
+    app.state.base_url = settings.zepth_base_url
+    app.state.llm = llm
+
+    logger.info("Application started – auth OK, graph compiled")
+    yield
+
+    # Cleanup
+    auth_manager.close()
+    logger.info("Application shutdown – auth closed")
+
+
+app = FastAPI(title="Document Register AI Agent", lifespan=lifespan)
+
+# CORS (allow all for dev)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# API routes
+app.include_router(router)
+
+# Serve frontend static files at /
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

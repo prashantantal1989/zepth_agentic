@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document Register AI Agent</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <h1 class="header__title">Document Register Agent</h1>
+    <div class="header__controls">
+      <label for="project-id">Project ID</label>
+      <input id="project-id" type="number" value="" min="1" placeholder="Loading..." />
+      <button id="btn-refresh" class="btn btn--primary">Refresh</button>
+      <span id="health-indicator" class="health-dot" title="Checking…"></span>
+    </div>
+  </header>
+
+  <!-- Main grid -->
+  <main class="dashboard">
+    <!-- KPI cards -->
+    <section class="kpi-section">
+      <div class="kpi-card" id="kpi-pending">
+        <h3>Documents Pending Review</h3>
+        <p class="kpi-value" id="kpi-pending-value">—</p>
+        <p class="kpi-desc" id="kpi-pending-desc"></p>
+      </div>
+      <div class="kpi-card" id="kpi-overdue">
+        <h3>Overdue Document Reviews</h3>
+        <p class="kpi-value" id="kpi-overdue-value">—</p>
+        <p class="kpi-desc" id="kpi-overdue-desc"></p>
+      </div>
+      <div class="kpi-card" id="kpi-uploaded">
+        <h3>Documents Uploaded (24h)</h3>
+        <p class="kpi-value" id="kpi-uploaded-value">—</p>
+        <p class="kpi-desc" id="kpi-uploaded-desc"></p>
+      </div>
+      <p class="kpi-timestamp" id="kpi-timestamp"></p>
+    </section>
+
+    <!-- Chatbot panel -->
+    <section class="chat-section">
+      <h2 class="chat-section__title">Ask the Agent</h2>
+      <div class="chat-messages" id="chat-messages"></div>
+      <form class="chat-input" id="chat-form">
+        <input
+          type="text"
+          id="chat-text"
+          placeholder="e.g. Show me rejected structural drawings"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn--primary">Send</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/chat.js"></script>
+</body>
+</html>
