@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 # Resolve .env from project root (parent of backend/)
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
     openai_api_key: str
     default_project_id: int = 249
     refresh_buffer: int = 120  # seconds before token expiry to trigger refresh
+
+    @field_validator("zepth_base_url")
+    @classmethod
+    def _strip_trailing_slash(cls, v: str) -> str:
+        return v.rstrip("/")
 
     model_config = {"env_file": str(_ENV_FILE), "env_file_encoding": "utf-8"}
 

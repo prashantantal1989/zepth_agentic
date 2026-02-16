@@ -19,6 +19,7 @@ class AgentChatRequest(BaseModel):
     history: list[dict[str, str]] = Field(default_factory=list)
     token: str
     user_id: str
+    client_id: str = ""
 
 
 class ChatResponse(BaseModel):
@@ -30,6 +31,12 @@ class ChatResponse(BaseModel):
 
 
 class KPIResponse(BaseModel):
+    project_id: int
+    timestamp: str
+    kpis: dict[str, Any]
+
+
+class DailyReportResponse(BaseModel):
     project_id: int
     timestamp: str
     kpis: dict[str, Any]

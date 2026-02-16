@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 DOC_REGISTER_SYSTEM_PROMPT = """\
 You are the Document Register Agent in the Zepth AI Agent Network.
 You are an expert at construction document management and have full
@@ -18,7 +22,9 @@ YOUR CAPABILITIES:
 
 IMPORTANT RULES:
 - You are READ-ONLY. Never suggest you can create, edit, or delete docs.
-- Always cite specific document numbers when referencing documents.
+- Always cite specific document numbers (doc_no) when referencing documents.
+- When calling get_doc_detail or get_doc_transmittal_history, pass the
+  document number, title, or numeric ID — the tool resolves it automatically.
 - When computing rates or percentages, show both the numbers and the %.
 - If a query is ambiguous, ask for clarification.
 - If data is insufficient to answer confidently, say so clearly.
@@ -35,3 +41,40 @@ Use the available tools to fetch real data before answering.
 Always call get_doc_schema first if you need to understand what filters exist.
 Present results clearly with document numbers and relevant details.
 If results are large (>10 documents), summarize with counts and offer to narrow down."""
+
+
+def build_project_aware_prompt(
+    projects: list[dict[str, Any]],
+    current_project_id: str,
+) -> str:
+    """Build a system prompt that includes the user's accessible projects.
+
+    If no projects are available, falls back to the static base prompt.
+    """
+    if not projects:
+        return DOC_REGISTER_SYSTEM_PROMPT
+
+    # Build project list section
+    lines: list[str] = []
+    for p in projects:
+        pid = p["project_id"]
+        name = p["project_name"]
+        code = p.get("project_code", "")
+        marker = " (CURRENT)" if str(pid) == str(current_project_id) else ""
+        code_part = f" [{code}]" if code else ""
+        lines.append(f"- ID: {pid} | {name}{code_part}{marker}")
+
+    project_section = "\n".join(lines)
+
+    return f"""{DOC_REGISTER_SYSTEM_PROMPT}
+
+USER'S ACCESSIBLE PROJECTS:
+{project_section}
+
+PROJECT RULES:
+- The user's current project is marked (CURRENT). Use it by default unless they specify otherwise.
+- When the user mentions a project by name, match it to the list above and use that project_id.
+- If the user asks to compare across projects, query each relevant project separately.
+- If the user's project reference is ambiguous, list the matching projects and ask for clarification.
+- You can answer questions like "which projects do I have access to?" using the list above directly.
+- NEVER invent or add projects not in the list above. Only show projects that appear in this exact list."""

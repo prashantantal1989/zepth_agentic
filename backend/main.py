@@ -6,6 +6,7 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -17,6 +18,7 @@ from backend.api.routes import router
 from backend.auth.manager import AuthManager
 from backend.auth.schemas import AuthConfig
 from backend.config import get_settings
+from backend.services.daily_report import generate_daily_report
 
 logging.basicConfig(
     level=logging.INFO,
@@ -25,6 +27,15 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+
+def _scheduled_daily_report(auth_manager, base_url, project_id, llm):
+    """Wrapper called by APScheduler at 9 AM daily."""
+    try:
+        generate_daily_report(auth_manager, base_url, project_id, llm)
+        logger.info("Scheduled daily report completed for project %s", project_id)
+    except Exception:
+        logger.exception("Scheduled daily report failed for project %s", project_id)
 
 
 @asynccontextmanager
@@ -64,12 +75,27 @@ async def lifespan(app: FastAPI):
     app.state.base_url = settings.zepth_base_url
     app.state.llm = llm
 
-    logger.info("Application started – auth OK, graph compiled")
+    # 6. Schedule daily report at 9:00 AM
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(
+        _scheduled_daily_report,
+        "cron",
+        hour=9,
+        minute=0,
+        args=[auth_manager, settings.zepth_base_url, settings.default_project_id, llm],
+        id="daily_report",
+        replace_existing=True,
+    )
+    scheduler.start()
+    app.state.scheduler = scheduler
+
+    logger.info("Application started – auth OK, graph compiled, scheduler running")
     yield
 
     # Cleanup
+    app.state.scheduler.shutdown(wait=False)
     auth_manager.close()
-    logger.info("Application shutdown – auth closed")
+    logger.info("Application shutdown – scheduler stopped, auth closed")
 
 
 app = FastAPI(title="Document Register AI Agent", lifespan=lifespan)

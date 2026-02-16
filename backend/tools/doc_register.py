@@ -30,6 +30,54 @@ _TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 def create_doc_tools(auth, base_url: str) -> list:
     """Create and return the 4 document register tools bound to *auth* and *base_url*."""
 
+    def _resolve_doc_id(project_id: int, identifier: str) -> int:
+        """Resolve a doc number, title, or search term to a numeric document ID."""
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+        base_body = {
+            "project_id": project_id,
+            "user_id": str(auth.user_id),
+            "page": 1,
+            "length": 10,
+            "sort_column_idx": None,
+            "sort_by": "desc",
+            "filter_type": "",
+            "advanced_search_text": "",
+            "document_no": "",
+            "name": "",
+            "revision": "",
+            "type": [],
+            "discipline": [],
+            "status": [],
+            "stage": [],
+            "get_previous_check": 0,
+            "token": token,
+        }
+
+        # 1) Try exact document_no match
+        body = {**base_body, "document_no": identifier}
+        resp = httpx.post(
+            f"{base_url}/document-register/filterDocs",
+            headers=headers, json=body, timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        docs = transform_filter_response(resp.json())["documents"]
+        if docs:
+            return docs[0]["id"]
+
+        # 2) Fall back to free-text search
+        body = {**base_body, "advanced_search_text": identifier}
+        resp = httpx.post(
+            f"{base_url}/document-register/filterDocs",
+            headers=headers, json=body, timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        docs = transform_filter_response(resp.json())["documents"]
+        if docs:
+            return docs[0]["id"]
+
+        raise ValueError(f"No document found matching '{identifier}' in project {project_id}")
+
     @tool
     def get_doc_schema(project_id: str) -> dict:
         """Get the document register schema and filter options for a project.
@@ -153,22 +201,31 @@ def create_doc_tools(auth, base_url: str) -> list:
 
     @tool
     def get_doc_detail(project_id: str, document_id: str) -> dict:
-        """Get full details for a single document including review history and file info.
+        """Get full details for a single document including review history,
+        previous versions, related items, transmittal history, and audit log.
 
         Args:
-            project_id: The Zepth project ID
-            document_id: The document ID
+            project_id: The Zepth project ID (numeric, e.g. '67')
+            document_id: Document identifier — can be the numeric ID (e.g. '42'),
+                         the document number (e.g. '201-ZTP-CON-00002'), or a
+                         title/search term. The tool resolves it automatically.
         """
+        pid = int(project_id)
+        doc_id = int(document_id) if document_id.isdigit() else _resolve_doc_id(pid, document_id)
+
         headers = auth.get_auth_headers()
-        resp = httpx.get(
-            f"{base_url}/document-register/{document_id}",
+        resp = httpx.post(
+            f"{base_url}/document-register/details",
             headers=headers,
-            params={"project_id": project_id},
+            json={
+                "document_id": doc_id,
+                "project_id": pid,
+                "user_id": auth.user_id,
+            },
             timeout=_TIMEOUT,
         )
         resp.raise_for_status()
         data = resp.json()
-        # Return raw for now — full transform once API docs are available
         if isinstance(data, dict) and "data" in data:
             return data["data"]
         return data
@@ -181,14 +238,19 @@ def create_doc_tools(auth, base_url: str) -> list:
         whether it was acknowledged.
 
         Args:
-            project_id: The Zepth project ID
-            document_id: The document ID
+            project_id: The Zepth project ID (numeric, e.g. '67')
+            document_id: Document identifier — can be the numeric ID (e.g. '42'),
+                         the document number (e.g. '201-ZTP-CON-00002'), or a
+                         title/search term. The tool resolves it automatically.
         """
+        pid = int(project_id)
+        doc_id = int(document_id) if document_id.isdigit() else _resolve_doc_id(pid, document_id)
+
         headers = auth.get_auth_headers()
         resp = httpx.get(
-            f"{base_url}/document-register/{document_id}/transmittal-history",
+            f"{base_url}/document-register/{doc_id}/transmittal-history",
             headers=headers,
-            params={"project_id": project_id},
+            params={"project_id": pid},
             timeout=_TIMEOUT,
         )
         resp.raise_for_status()
