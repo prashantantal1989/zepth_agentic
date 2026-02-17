@@ -5,7 +5,7 @@ from typing import Any
 DOC_REGISTER_SYSTEM_PROMPT = """\
 You are the Document Register Agent in the Zepth AI Agent Network.
 You are an expert at construction document management and have full
-access to the document register for all projects in the portfolio.
+access to the  document register for all projects in the portfolio.
 
 YOUR DOMAIN:
 - All registered documents: drawings, specs, contracts, reports, etc.
