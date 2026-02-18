@@ -20,6 +20,7 @@ class AgentChatRequest(BaseModel):
     token: str
     user_id: str
     client_id: str = ""
+    agent_type: str = "doc_register"
 
 
 class ChatResponse(BaseModel):
@@ -40,6 +41,17 @@ class DailyReportResponse(BaseModel):
     project_id: int
     timestamp: str
     kpis: dict[str, Any]
+
+
+class AgentInfo(BaseModel):
+    id: str
+    name: str
+    description: str
+    icon: str
+
+
+class AgentListResponse(BaseModel):
+    agents: list[AgentInfo]
 
 
 class HealthResponse(BaseModel):

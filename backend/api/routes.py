@@ -4,20 +4,24 @@ import logging
 
 from fastapi import APIRouter, HTTPException, Request
 from langchain_core.messages import AIMessage, HumanMessage
-from langgraph.prebuilt import create_react_agent
 
-from backend.agent.prompt import DOC_REGISTER_SYSTEM_PROMPT, build_project_aware_prompt
-from backend.api.models import AgentChatRequest, ChatRequest, ChatResponse, DailyReportResponse, HealthResponse, KPIResponse
+from backend.agent.registry import build_agent, list_agents
+from backend.api.models import AgentChatRequest, AgentListResponse, ChatRequest, ChatResponse, DailyReportResponse, HealthResponse, KPIResponse
 from backend.auth.user_token import UserTokenAuth
 from backend.config import get_settings
 from backend.services.daily_report import generate_daily_report, get_cached_report
 from backend.services.kpi import compute_dashboard_kpis
 from backend.services.projects import fetch_user_projects
-from backend.tools.doc_register import create_doc_tools
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
+
+
+@router.get("/agents", response_model=AgentListResponse)
+async def get_agents():
+    """Return the list of available agents for the frontend dropdown."""
+    return AgentListResponse(agents=list_agents())
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -106,6 +110,7 @@ async def agent_chat(body: AgentChatRequest, request: Request):
     """
     base_url = request.app.state.base_url
     llm = request.app.state.llm
+    settings = get_settings()
 
     # Build per-request auth from the user's token
     user_auth = UserTokenAuth(
@@ -113,25 +118,32 @@ async def agent_chat(body: AgentChatRequest, request: Request):
         user_id=int(body.user_id),
         base_url=base_url,
         client_id=body.client_id,
+        subdomain=settings.zepth_subdomain,
     )
 
-    # Fetch user's accessible projects and build a project-aware prompt
-    projects = fetch_user_projects(user_auth)
-    logger.info(
-        "Fetched %d projects for agent prompt (user=%s, client=%s)",
-        len(projects), body.user_id, body.client_id,
-    )
-    system_prompt = build_project_aware_prompt(projects, body.project_id)
+    # Validate agent_type
+    try:
+        # Fetch user's accessible projects
+        projects = fetch_user_projects(user_auth)
+        logger.info(
+            "Fetched %d projects for agent prompt (user=%s, client=%s, agent=%s)",
+            len(projects), body.user_id, body.client_id, body.agent_type,
+        )
 
-    # Create tools scoped to this user's auth
-    tools = create_doc_tools(user_auth, base_url)
-
-    # Build a per-request agent (reuses the shared LLM instance)
-    agent = create_react_agent(
-        model=llm,
-        tools=tools,
-        prompt=system_prompt,
-    )
+        # Build agent from registry (tools + prompt + LLM)
+        agent = build_agent(
+            agent_type=body.agent_type,
+            auth=user_auth,
+            base_url=base_url,
+            llm=llm,
+            projects=projects,
+            project_id=body.project_id,
+        )
+    except KeyError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown agent_type: {body.agent_type!r}",
+        )
 
     # Build LangChain messages from history + current query
     messages = []
@@ -166,14 +178,14 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             response_text = last.content if hasattr(last, "content") else str(last)
 
         return ChatResponse(
-            agent="doc_register",
+            agent=body.agent_type,
             mode="qa",
             project_id=body.project_id,
             query=body.query,
             response={"text": response_text, "tool_calls": tool_calls},
         )
     except Exception as exc:
-        logger.exception("Agent chat invocation failed")
+        logger.exception("Agent chat invocation failed (agent=%s)", body.agent_type)
         raise HTTPException(status_code=500, detail=str(exc))
 
 

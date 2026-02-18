@@ -1,0 +1,109 @@
+"""LangChain tool definitions for the Risk Module Agent.
+
+Factory function returns 2 @tool functions that query Zepth Risk Management APIs.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import httpx
+from langchain_core.tools import tool
+
+from backend.tools.risk_module_middleware import (
+    transform_risk_dashboard_response,
+    transform_risk_index_response,
+)
+
+logger = logging.getLogger(__name__)
+
+# Module-level schema cache: {project_id: clean_schema_dict}
+_schema_cache: dict[int, dict] = {}
+
+# Shared httpx timeout for slow Zepth APIs
+_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
+
+
+def _get_subdomain(auth_obj) -> str:
+    """Extract subdomain from auth object (AuthManager or UserTokenAuth)."""
+    if hasattr(auth_obj, "config") and hasattr(auth_obj.config, "subdomain"):
+        return auth_obj.config.subdomain
+    if hasattr(auth_obj, "subdomain") and auth_obj.subdomain:
+        return auth_obj.subdomain
+    return "zepth"
+
+
+def create_risk_module_tools(auth, base_url: str) -> list:
+    """Create and return the 2 risk module tools bound to *auth* and *base_url*."""
+
+    # Resolve subdomain once at tool creation time
+    subdomain = _get_subdomain(auth)
+
+    @tool
+    def get_risk_dashboard(project_id: str) -> dict:
+        """Get risk register summary statistics and filter vocabularies.
+
+        Returns total risk count, assessed count, overdue count, unassessed
+        count, companies, stages, categories, and risk type configuration.
+
+        Call this first to understand the project's risk landscape.
+
+        Args:
+            project_id: The Zepth project ID (e.g., '67')
+        """
+        pid = int(project_id)
+
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+
+        resp = httpx.post(
+            f"{base_url}/risk/dashboard",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": auth.user_id,
+                "subdomain": subdomain,
+                "token": token,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        result = transform_risk_dashboard_response(resp.json())
+        _schema_cache[pid] = result
+        return result
+
+    @tool
+    def get_risk_schema(project_id: str) -> dict:
+        """Get risk scoring definitions (likelihood + 7 consequence scales).
+
+        Returns the complete risk scoring framework used to interpret risk
+        severity. Use this to translate numeric scores to human-readable
+        labels when explaining risk data to users.
+
+        Args:
+            project_id: The Zepth project ID (e.g., '67')
+        """
+        pid = int(project_id)
+
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+
+        resp = httpx.post(
+            f"{base_url}/risk/index",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": auth.user_id,
+                "subdomain": subdomain,
+                "token": token,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        result = transform_risk_index_response(resp.json())
+
+        # Merge with existing cache
+        _schema_cache[pid] = {**_schema_cache.get(pid, {}), **result}
+        return result
+
+    return [get_risk_dashboard, get_risk_schema]

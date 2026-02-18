@@ -46,13 +46,18 @@ If results are large (>10 documents), summarize with counts and offer to narrow 
 def build_project_aware_prompt(
     projects: list[dict[str, Any]],
     current_project_id: str,
+    base_prompt: str | None = None,
 ) -> str:
     """Build a system prompt that includes the user's accessible projects.
 
-    If no projects are available, falls back to the static base prompt.
+    If no projects are available, falls back to the given base prompt
+    (or DOC_REGISTER_SYSTEM_PROMPT if none provided).
     """
+    if base_prompt is None:
+        base_prompt = DOC_REGISTER_SYSTEM_PROMPT
+
     if not projects:
-        return DOC_REGISTER_SYSTEM_PROMPT
+        return base_prompt
 
     # Build project list section
     lines: list[str] = []
@@ -66,7 +71,7 @@ def build_project_aware_prompt(
 
     project_section = "\n".join(lines)
 
-    return f"""{DOC_REGISTER_SYSTEM_PROMPT}
+    return f"""{base_prompt}
 
 USER'S ACCESSIBLE PROJECTS:
 {project_section}
