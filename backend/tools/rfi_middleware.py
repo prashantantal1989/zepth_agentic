@@ -15,9 +15,12 @@ logger = logging.getLogger(__name__)
 
 RFI_STATUS_MAP = {1: "Open", 0: "Closed", 2: "Draft"}
 PRIORITY_MAP = {1: "Normal", 2: "High", 3: "Urgent"}
-REQUEST_TYPE_MAP = {1: "Information", 2: "Clarification", 3: "Approval"}
+REQUEST_TYPE_MAP = {1: "Information", 2: "Clarification", 3: "Approval", 4: "Other"}
 IMPACT_MAP = {1: "Yes", 2: "No", 3: "Unknown"}
 RESPONSE_TYPE_MAP = {0: "Rejected", 1: "Approved", 2: "Approved as Noted", 3: "For Record Only"}
+
+# The list API uses different status codes than the detail API
+RFI_LIST_STATUS_MAP = {1: "Submitted", 3: "Open", 4: "Closed"}
 
 
 # ---------------------------------------------------------------------------
@@ -199,4 +202,56 @@ def transform_rfi_detail_response(raw: dict) -> dict:
         "distribution": distribution,
         "official_response": data.get("official_response") or None,
         "companies_on_project": companies,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Transform: /request-for-information/getRfiList  →  clean RFI list
+# ---------------------------------------------------------------------------
+
+def _transform_rfi_list_item(rfi: dict) -> dict:
+    """Transform a single RFI item from the list API to a clean format."""
+    return {
+        "id": rfi.get("id"),
+        "rfi_number": rfi.get("rfi_number", ""),
+        "title": rfi.get("title", ""),
+        "description": _strip_html(rfi.get("description", "")),
+        "status": RFI_LIST_STATUS_MAP.get(rfi.get("rfi_status"), "Unknown"),
+        "status_code": rfi.get("rfi_status"),
+        "priority": PRIORITY_MAP.get(rfi.get("priority"), "Unknown"),
+        "request_type": REQUEST_TYPE_MAP.get(rfi.get("request_type"), "Unknown"),
+        "responsible_company": rfi.get("responsible_company_name", rfi.get("responsible_company", "")),
+        "location": rfi.get("location", ""),
+        "drawing_number": rfi.get("drawing_number", ""),
+        "due_date": _parse_date(rfi.get("due_date")),
+        "schedule_impact": IMPACT_MAP.get(rfi.get("schedule_impact"), "Unknown"),
+        "cost_impact": IMPACT_MAP.get(rfi.get("cost_impact"), "Unknown"),
+        "cost": rfi.get("cost", 0),
+        "created_by": rfi.get("created_name", ""),
+        "created_on": _parse_date(rfi.get("created_on")),
+        "rfi_manager_name": rfi.get("rfi_manager_name", ""),
+        "ball_in_court": rfi.get("ball_in_court", ""),
+        "over_due": rfi.get("over_due", False),
+        "rfi_closed_date": _parse_date(str(rfi.get("rfi_closed_date", "")))
+        if rfi.get("rfi_closed_date") and rfi.get("rfi_closed_date") != 0
+        else None,
+    }
+
+
+def transform_rfi_list_response(raw: dict) -> dict:
+    """Transform raw getRfiList response to clean agent-friendly format."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "RFI list query failed"))
+
+    data = raw["data"]
+    rfi_list_raw = data.get("rfi_list", [])
+
+    rfi_list = [_transform_rfi_list_item(rfi) for rfi in rfi_list_raw if isinstance(rfi, dict)]
+
+    return {
+        "total_count": len(rfi_list),
+        "rfi_list": rfi_list,
+        "filter_status_options": data.get("filter_list_rfi_status", {}),
+        "filter_responsible_companies": data.get("filter_list_responsible_company", {}),
+        "filter_ball_in_court": data.get("filter_list_ball_in_court", {}),
     }
