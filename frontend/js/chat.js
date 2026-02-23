@@ -11,10 +11,26 @@
   // Conversation history for multi-turn context
   let chatHistory = [];
 
+  function renderMarkdown(text) {
+    if (typeof marked !== "undefined" && typeof DOMPurify !== "undefined") {
+      return DOMPurify.sanitize(marked.parse(text));
+    }
+    // Fallback: escape HTML and preserve whitespace
+    const escaped = text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    return escaped;
+  }
+
   function addBubble(text, cls) {
     const el = document.createElement("div");
     el.className = "chat-bubble " + cls;
-    el.textContent = text;
+    if (cls === "chat-bubble--agent") {
+      el.innerHTML = renderMarkdown(text);
+    } else {
+      el.textContent = text;
+    }
     messagesEl.appendChild(el);
     messagesEl.scrollTop = messagesEl.scrollHeight;
     return el;

@@ -56,4 +56,11 @@ Answer the user's question about authority approval trackers.
 Use the available tools to fetch real data before answering.
 Always call get_authority_schema first if you need project context.
 Present results clearly with tracker names and relevant details.
-If results are large, summarize with counts and offer to narrow down."""
+If results are large, summarize with counts and offer to narrow down.
+
+FORMATTING:
+- Use Markdown for all responses. The frontend renders Markdown natively.
+- Use **bold** for tracker names, IDs, and key metrics.
+- Use tables when presenting tabular data.
+- Use bullet lists for enumerating items.
+- Use headings (##, ###) to separate sections in longer responses."""

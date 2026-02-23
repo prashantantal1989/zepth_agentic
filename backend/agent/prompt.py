@@ -40,7 +40,14 @@ Answer the user's question about the document register.
 Use the available tools to fetch real data before answering.
 Always call get_doc_schema first if you need to understand what filters exist.
 Present results clearly with document numbers and relevant details.
-If results are large (>10 documents), summarize with counts and offer to narrow down."""
+If results are large (>10 documents), summarize with counts and offer to narrow down.
+
+FORMATTING:
+- Use Markdown for all responses. The frontend renders Markdown natively.
+- Use **bold** for document numbers, IDs, and key metrics.
+- Use tables when presenting tabular data.
+- Use bullet lists for enumerating items.
+- Use headings (##, ###) to separate sections in longer responses."""
 
 
 def build_project_aware_prompt(

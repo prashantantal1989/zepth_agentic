@@ -186,7 +186,34 @@ body {
   background: var(--clr-chat-agent);
   color: #1e293b;
   border-bottom-left-radius: 4px;
+  white-space: normal;
 }
+
+/* ---- Agent bubble markdown typography ---- */
+.chat-bubble--agent p              { margin: 0 0 0.5em; }
+.chat-bubble--agent > :last-child,
+.chat-bubble--agent p:last-child   { margin-bottom: 0; }
+.chat-bubble--agent h1             { font-size: 1.1em; font-weight: 700; margin: 0.6em 0 0.3em; }
+.chat-bubble--agent h2             { font-size: 1.0em; font-weight: 700; margin: 0.5em 0 0.25em; }
+.chat-bubble--agent h3             { font-size: 0.95em; font-weight: 700; margin: 0.4em 0 0.2em; }
+.chat-bubble--agent strong         { font-weight: 700; color: #0f172a; }
+.chat-bubble--agent ul,
+.chat-bubble--agent ol             { margin: 0.35em 0 0.5em; padding-left: 1.4em; }
+.chat-bubble--agent li             { margin-bottom: 0.2em; }
+.chat-bubble--agent table          { border-collapse: collapse; width: 100%; margin: 0.5em 0; font-size: 0.85em; }
+.chat-bubble--agent th,
+.chat-bubble--agent td             { border: 1px solid #d1d5db; padding: 4px 8px; text-align: left; }
+.chat-bubble--agent th             { background: #e5e7eb; font-weight: 700; font-size: 0.9em; }
+.chat-bubble--agent tr:nth-child(even) { background: #f9fafb; }
+.chat-bubble--agent code           { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 0.88em;
+                                     background: #e2e8f0; padding: 0.15em 0.35em; border-radius: 4px; }
+.chat-bubble--agent pre            { margin: 0.5em 0; border-radius: 6px; overflow-x: auto; background: #1e293b; }
+.chat-bubble--agent pre > code     { display: block; padding: 0.7em 1em; background: transparent;
+                                     color: #e2e8f0; font-size: 0.82em; white-space: pre; }
+.chat-bubble--agent blockquote     { margin: 0.4em 0; padding: 0.3em 0 0.3em 0.8em;
+                                     border-left: 3px solid var(--clr-primary); color: #475569; }
+.chat-bubble--agent a              { color: var(--clr-primary); text-decoration: underline; }
+.chat-bubble--agent hr             { border: none; border-top: 1px solid #d1d5db; margin: 0.6em 0; }
 .chat-bubble--loading {
   align-self: flex-start;
   background: var(--clr-chat-agent);

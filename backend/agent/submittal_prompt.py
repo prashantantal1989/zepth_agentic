@@ -56,4 +56,11 @@ Use the available tools to fetch real data before answering.
 Always call get_submittal_schema first if you need to understand what
 filters exist (types, statuses, companies).
 Present results clearly with submittal numbers and relevant details.
-If results are large (>10 submittals), summarize with counts and offer to narrow down."""
+If results are large (>10 submittals), summarize with counts and offer to narrow down.
+
+FORMATTING:
+- Use Markdown for all responses. The frontend renders Markdown natively.
+- Use **bold** for submittal numbers, IDs, and key metrics.
+- Use tables when presenting tabular data.
+- Use bullet lists for enumerating items.
+- Use headings (##, ###) to separate sections in longer responses."""

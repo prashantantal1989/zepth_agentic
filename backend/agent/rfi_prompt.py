@@ -64,4 +64,11 @@ Answer the user's question about RFIs.
 Use the available tools to fetch real data before answering.
 Always call get_rfi_schema first if you need project context.
 Present results clearly with RFI numbers and relevant details.
-Suggest follow-up questions to help users explore further."""
+Suggest follow-up questions to help users explore further.
+
+FORMATTING:
+- Use Markdown for all responses. The frontend renders Markdown natively.
+- Use **bold** for RFI numbers, IDs, and key metrics.
+- Use tables when presenting tabular data.
+- Use bullet lists for enumerating items.
+- Use headings (##, ###) to separate sections in longer responses."""
