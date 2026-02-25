@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     openai_api_key: str
     default_project_id: int = 249
     refresh_buffer: int = 120  # seconds before token expiry to trigger refresh
+    qdrant_url: str = ""
+    qdrant_api_key: str = ""
 
     @field_validator("zepth_base_url")
     @classmethod

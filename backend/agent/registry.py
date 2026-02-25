@@ -16,11 +16,19 @@ from backend.agent.submittal_prompt import SUBMITTAL_SYSTEM_PROMPT
 from backend.agent.authority_approval_prompt import AUTHORITY_APPROVAL_SYSTEM_PROMPT
 from backend.agent.rfi_prompt import RFI_SYSTEM_PROMPT
 from backend.agent.risk_module_prompt import RISK_MODULE_SYSTEM_PROMPT
+from backend.agent.fidic_contract_prompt import FIDIC_SYSTEM_PROMPT
+from backend.agent.dubai_building_code_prompt import DUBAI_BUILDING_CODE_SYSTEM_PROMPT
+from backend.agent.green_building_prompt import GREEN_BUILDING_SYSTEM_PROMPT
+from backend.agent.osh_code_prompt import OSH_CODE_SYSTEM_PROMPT
 from backend.tools.doc_register import create_doc_tools
 from backend.tools.submittal import create_submittal_tools
 from backend.tools.authority_approval import create_authority_approval_tools
 from backend.tools.rfi import create_rfi_tools
 from backend.tools.risk_module import create_risk_module_tools
+from backend.tools.fidic_contract import create_fidic_tools
+from backend.tools.dubai_building_code import create_dubai_building_code_tools
+from backend.tools.green_building import create_green_building_tools
+from backend.tools.osh_code import create_osh_code_tools
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +68,38 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
         "create_tools": create_risk_module_tools,
         "base_prompt": RISK_MODULE_SYSTEM_PROMPT,
     },
+    "fidic_contract": {
+        "name": "FIDIC Contract",
+        "description": "Search and interpret FIDIC General Conditions of Contract",
+        "icon": "BookOpen",
+        "create_tools": create_fidic_tools,
+        "base_prompt": FIDIC_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
+    "dubai_building_code": {
+        "name": "Dubai Building Code",
+        "description": "Search and interpret Dubai Building Code 2021 (Al Kode) regulations",
+        "icon": "Building2",
+        "create_tools": create_dubai_building_code_tools,
+        "base_prompt": DUBAI_BUILDING_CODE_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
+    "green_building": {
+        "name": "Green Building",
+        "description": "Search Dubai Green Building Regulations & Specifications",
+        "icon": "Leaf",
+        "create_tools": create_green_building_tools,
+        "base_prompt": GREEN_BUILDING_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
+    "osh_code": {
+        "name": "OSH Code",
+        "description": "Search India's Occupational Safety, Health and Working Conditions Code 2020",
+        "icon": "HardHat",
+        "create_tools": create_osh_code_tools,
+        "base_prompt": OSH_CODE_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
 }
 
 
@@ -86,6 +126,7 @@ def build_agent(
     llm: Any,
     projects: list[dict[str, Any]],
     project_id: str,
+    qdrant_client: Any = None,
 ) -> Any:
     """Look up the registry, create tools, build a project-aware prompt, and return an agent.
 
@@ -96,8 +137,11 @@ def build_agent(
 
     config = AGENT_REGISTRY[agent_type]
 
-    # Create tools scoped to this user's auth
-    tools = config["create_tools"](auth, base_url)
+    # Create tools: RAG agents use qdrant_client, API agents use auth/base_url
+    if config.get("tool_source") == "rag":
+        tools = config["create_tools"](qdrant_client)
+    else:
+        tools = config["create_tools"](auth, base_url)
 
     # Build project-aware prompt using the agent's base prompt
     system_prompt = build_project_aware_prompt(

@@ -138,6 +138,7 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             llm=llm,
             projects=projects,
             project_id=body.project_id,
+            qdrant_client=getattr(request.app.state, "qdrant_client", None),
         )
     except KeyError:
         raise HTTPException(

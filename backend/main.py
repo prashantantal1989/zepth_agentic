@@ -18,6 +18,7 @@ from backend.api.routes import router
 from backend.auth.manager import AuthManager
 from backend.auth.schemas import AuthConfig
 from backend.config import get_settings
+from backend.rag.client import create_qdrant_client
 from backend.services.daily_report import generate_daily_report
 
 logging.basicConfig(
@@ -69,13 +70,21 @@ async def lifespan(app: FastAPI):
         openai_api_key=settings.openai_api_key,
     )
 
-    # 5. Store on app.state
+    # 5. Initialize Qdrant client for RAG agents (optional)
+    if settings.qdrant_url and settings.qdrant_api_key:
+        qdrant_client = create_qdrant_client(settings.qdrant_url, settings.qdrant_api_key)
+    else:
+        qdrant_client = None
+        logger.warning("QDRANT_URL/QDRANT_API_KEY not set — RAG agents will be unavailable")
+
+    # 6. Store on app.state
     app.state.auth_manager = auth_manager
     app.state.qa_graph = qa_graph
     app.state.base_url = settings.zepth_base_url
     app.state.llm = llm
+    app.state.qdrant_client = qdrant_client
 
-    # 6. Schedule daily report at 9:00 AM
+    # 7. Schedule daily report at 9:00 AM
     scheduler = AsyncIOScheduler()
     scheduler.add_job(
         _scheduled_daily_report,
