@@ -143,6 +143,9 @@ def create_osh_code_tools(qdrant_client) -> list:
                    (e.g., "annual leave entitlement for factory workers")
             top_k: Number of results to return (default 10, max 20)
         """
+        print('//////////////////////////////////////////////////////////////////////////')
+        print(f"Running search_osh_code with query={query!r} and top_k={top_k}")
+        print('//////////////////////////////////////////////////////////////////////////')
         top_k = min(top_k, 20)
         query_vector = get_single_embedding(query, settings.openai_api_key)
 
@@ -154,6 +157,24 @@ def create_osh_code_tools(qdrant_client) -> list:
         )
         results = response.points
 
+        print("************************************************8")
+        print(results)
+        print("************************************************8")
+
+
+        logger.info("Query: %s | Found: %d chunks | Scores: %s",
+            query,
+            len(results),
+            [round(r.score, 4) for r in results],
+        )
+        for r in results:
+            logger.info("  Chunk: page %d-%d | score=%.4f | %s...",
+                r.payload.get("page_start"),
+                r.payload.get("page_end"),
+                r.score,
+                r.payload.get("text", "")[:100],
+            )
+
         if not results:
             return {
                 "found": 0,
@@ -163,7 +184,7 @@ def create_osh_code_tools(qdrant_client) -> list:
 
         return {
             "found": len(results),
-            "results": _format_results(results),
+            "results":  (results),
         }
 
     @tool

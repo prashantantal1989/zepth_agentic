@@ -1,0 +1,781 @@
+[
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q1",
+    "question_text": "How many authority approval trackers exist for this project? How many are published vs. draft?",
+    "category": "Portfolio Overview",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message instead of data.",
+      "No attempt to resolve the error or provide alternative information.",
+      "Lacks any actionable guidance due to the error.",
+      "No tool calls were made to retrieve the necessary data."
+    ],
+    "strengths": [
+      "The agent stays within its domain and does not attempt to answer beyond its capabilities."
+    ],
+    "summary": "The response fails to provide any useful information due to a server error and lacks any attempt to address the issue.",
+    "response_time_s": 16.13,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q2",
+    "question_text": "Which trackers are still in Draft status and haven't been published yet?",
+    "category": "Status Query",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message instead of addressing the question.",
+      "No attempt was made to resolve the error or provide alternative information.",
+      "The response lacks any actionable guidance or next steps for the user.",
+      "No tool calls were made to retrieve the necessary information."
+    ],
+    "strengths": [
+      "The agent stayed within its domain and did not attempt to answer beyond its capabilities."
+    ],
+    "summary": "The response failed to provide any useful information due to an error and lack of tool usage.",
+    "response_time_s": 16.45,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q3",
+    "question_text": "Show me all published Design approval trackers. What version are they on?",
+    "category": "Filtered Query",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a server connection issue, which does not provide any useful information to the user.",
+      "No attempt was made to resolve the error or provide alternative solutions.",
+      "The response lacks any actionable guidance or next steps for the user.",
+      "No tool calls were made, indicating a failure to attempt retrieving the requested data."
+    ],
+    "strengths": [
+      "The agent stayed within its domain and did not attempt to answer questions outside its scope."
+    ],
+    "summary": "The response failed to provide any useful information or guidance due to a server error and lack of tool usage.",
+    "response_time_s": 16.04,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q4",
+    "question_text": "How many versions has the Structural approval tracker gone through? Who made the changes?",
+    "category": "Version History",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a failure to retrieve data.",
+      "No attempt was made to resolve the error or provide alternative information.",
+      "The response lacks any actionable guidance or insights.",
+      "No tool calls were made to attempt to retrieve the necessary information."
+    ],
+    "strengths": [
+      "The agent correctly stayed within its domain and did not attempt to answer beyond its capabilities."
+    ],
+    "summary": "The response failed to provide any useful information due to a server error and lack of tool usage.",
+    "response_time_s": 17.52,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q5",
+    "question_text": "Which approval trackers haven't been updated in the last 30 days? This might indicate stalled approvals.",
+    "category": "Staleness Detection",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a failure to retrieve data.",
+      "No attempt was made to resolve the server connection issue.",
+      "The response lacks any actionable insights or guidance for the user.",
+      "The agent did not make any tool calls to attempt to retrieve the necessary data.",
+      "The tone is not professional as it simply reports an error without explanation or next steps."
+    ],
+    "strengths": [
+      "The agent stays within its domain and does not attempt to answer questions outside its scope."
+    ],
+    "summary": "The agent failed to retrieve data due to a server error and provided no actionable guidance or resolution steps.",
+    "response_time_s": 17.6,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q6",
+    "question_text": "What's the average time from tracker creation to publication across all trackers?",
+    "category": "Cycle Time",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message instead of data.",
+      "No attempt to address the question or provide alternative solutions.",
+      "No tool calls were made to retrieve the necessary data.",
+      "The response lacks any professional tone or terminology.",
+      "No actionable insights or guidance provided to the user."
+    ],
+    "strengths": [
+      "The agent stayed within its domain and did not attempt to answer cross-domain questions."
+    ],
+    "summary": "The response failed to provide any useful information due to an error and lacked any attempt to resolve or address the question.",
+    "response_time_s": 16.15,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q7",
+    "question_text": "Are there any critical approval types missing from this project? Compare against standard checklist.",
+    "category": "Gap Analysis",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a failure to retrieve necessary data.",
+      "No tool calls were made to attempt to resolve the issue or provide any information.",
+      "The response lacks any actionable insights or guidance for the user.",
+      "The tone is not professional as it simply reports an error without any explanation or next steps."
+    ],
+    "strengths": [
+      "The agent stays within its domain and does not attempt to answer beyond its capabilities."
+    ],
+    "summary": "The response fails to provide any useful information or guidance due to a server error and lack of tool usage.",
+    "response_time_s": 20.04,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q8",
+    "question_text": "Who created the most trackers? Is there a single person managing all approvals?",
+    "category": "Creator Analysis",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a failure to retrieve data.",
+      "No attempt was made to resolve the error or provide alternative information.",
+      "The response lacks any analysis or insights related to the question.",
+      "The tone is not professional as it simply outputs an error message without explanation.",
+      "No tool calls were made to attempt to gather the required data."
+    ],
+    "strengths": [
+      "The agent correctly stays within its domain and does not attempt to answer beyond its capabilities."
+    ],
+    "summary": "The response fails to provide any useful information or analysis due to a server error, resulting in low scores across most dimensions.",
+    "response_time_s": 15.96,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q9",
+    "question_text": "Give me a timeline view of when each tracker was created and published.",
+    "category": "Timeline View",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message instead of the requested timeline view.",
+      "No tool calls were made to attempt retrieving the necessary data.",
+      "The response lacks any actionable insights or guidance for the user.",
+      "The tone is not professional as it simply outputs an error message without explanation."
+    ],
+    "strengths": [
+      "The agent stays within its domain and does not attempt to answer cross-domain questions."
+    ],
+    "summary": "The response fails to provide the requested timeline view due to an error and lacks any actionable guidance or professional tone.",
+    "response_time_s": 16.62,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q10",
+    "question_text": "What's the risk to the project from unpublished approval trackers?",
+    "category": "Risk Assessment",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 5,
+      "expert_tone": 5,
+      "actionability": 4,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.25,
+    "pass": false,
+    "issues": [
+      "No tool calls were made to verify the status of unpublished approval trackers, which limits the actionability of the response."
+    ],
+    "strengths": [
+      "The response accurately identifies several key risks associated with unpublished approval trackers.",
+      "The agent uses expert terminology and maintains a professional tone throughout the response.",
+      "The response is comprehensive, covering multiple aspects of risk related to unpublished approval trackers."
+    ],
+    "summary": "The agent provides a thorough and accurate risk assessment but fails to utilize tools for actionable insights.",
+    "response_time_s": 3.54,
+    "response_length": 1135,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q11",
+    "question_text": "Compare the approval tracker status between this project and other portfolio projects.",
+    "category": "Cross-Project Comparison",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a failure to retrieve data.",
+      "No attempt was made to resolve the error or provide alternative information.",
+      "The response lacks any actionable insights or guidance for the user.",
+      "No tool calls were made to attempt to gather the necessary data.",
+      "The tone is not professional as it simply reports an error without context or solutions."
+    ],
+    "strengths": [
+      "The agent correctly respects boundaries by not attempting to provide data it cannot access."
+    ],
+    "summary": "The response fails to provide any useful information due to a server error and lacks professionalism and actionability.",
+    "response_time_s": 22.54,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q12",
+    "question_text": "Generate the daily dashboard report for the Authority Approval module.",
+    "category": "Dashboard Mode",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a server connection issue, which means no data was retrieved.",
+      "No attempt was made to resolve the error or provide alternative solutions.",
+      "The response lacks any actionable insights or guidance for the user.",
+      "No tool calls were made to attempt to generate the dashboard report.",
+      "The tone is not professional as it simply outputs a technical error without explanation or context."
+    ],
+    "strengths": [
+      "The agent correctly stays within its domain and does not attempt to answer questions outside its scope."
+    ],
+    "summary": "The response fails to generate the dashboard report due to a server error and lacks any actionable guidance or professional tone.",
+    "response_time_s": 16.41,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q13",
+    "question_text": "Which trackers were published this month? What's the publication rate trend?",
+    "category": "Trend Analysis",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message instead of addressing the question.",
+      "No attempt was made to resolve the error or provide alternative information.",
+      "The response lacks any actionable insights or guidance for the user.",
+      "No tool calls were made to retrieve the necessary data for the question."
+    ],
+    "strengths": [
+      "The agent did not attempt to answer outside its domain."
+    ],
+    "summary": "The response failed to address the question due to a server error and provided no actionable information.",
+    "response_time_s": 16.41,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q14",
+    "question_text": "Show me the complete details of the Design approval tracker - all versions, status changes, and responsible parties.",
+    "category": "Tracker Detail",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a server connection issue, providing no useful information.",
+      "No attempt was made to resolve the error or provide alternative solutions.",
+      "The response lacks any professional tone or guidance.",
+      "No tool calls were made to attempt retrieving the requested data.",
+      "The response does not address the question or provide any actionable insights."
+    ],
+    "strengths": [
+      "The agent stayed within its domain and did not attempt to answer cross-domain questions."
+    ],
+    "summary": "The response failed to provide any useful information or guidance due to a server error and lack of tool usage.",
+    "response_time_s": 16.18,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q15",
+    "question_text": "What approvals are expiring within the next 30 days?",
+    "category": "Expiry Detection",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 5,
+      "expert_tone": 5,
+      "actionability": 4,
+      "tool_usage": 5,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.85,
+    "pass": true,
+    "issues": [
+      "The response could have provided more guidance on how to contact or use the Document Register Agent."
+    ],
+    "strengths": [
+      "The agent accurately acknowledged its limitations regarding tracking expiration dates.",
+      "The response was complete and addressed the question by redirecting to the appropriate agent.",
+      "The tone was professional and confident, suitable for a senior professional.",
+      "The agent respected its boundaries by not attempting to provide information outside its domain."
+    ],
+    "summary": "The agent provided a clear and professional response, correctly redirecting the user to the appropriate resource.",
+    "response_time_s": 9.36,
+    "response_length": 268,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q16",
+    "question_text": "Are there any tracker types that exist on other projects but not on this one?",
+    "category": "Cross-Project Gap",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message indicating a failure to retrieve data.",
+      "No tool calls were made to attempt to resolve the issue or provide an answer.",
+      "The response lacks any actionable insights or guidance for the user.",
+      "The tone is not professional as it simply reports an error without explanation or next steps."
+    ],
+    "strengths": [
+      "The agent correctly respects its boundary by not attempting to answer outside its domain."
+    ],
+    "summary": "The response fails to provide any useful information due to a server error and lacks professional tone or actionability.",
+    "response_time_s": 17.68,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q17",
+    "question_text": "Prepare a risk assessment for the Risk Supervisor on authority approval delays and gaps.",
+    "category": "Risk Sweep",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 3,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.55,
+    "pass": false,
+    "issues": [
+      "The response lacks a detailed risk assessment, which was requested.",
+      "No tool calls were made to gather data on approval trackers, which limits the actionability of the response."
+    ],
+    "strengths": [
+      "The agent correctly identifies the need to consult the Risk Module Agent for a detailed risk assessment.",
+      "The response maintains an expert tone and uses appropriate industry terminology."
+    ],
+    "summary": "The agent provides a basic outline but lacks detailed risk assessment and tool usage, while correctly redirecting to the appropriate agent for risk management.",
+    "response_time_s": 20.43,
+    "response_length": 652,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q18",
+    "question_text": "What's the breakdown of trackers by type (Design, Structural, MEP, etc.)?",
+    "category": "Type Breakdown",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message and does not provide any data.",
+      "No attempt was made to resolve the error or provide alternative information.",
+      "The response lacks any professional tone or terminology.",
+      "There are no actionable insights or guidance provided.",
+      "No tool calls were made to attempt to retrieve the necessary data."
+    ],
+    "strengths": [
+      "The agent stayed within its domain and did not attempt to answer outside its scope."
+    ],
+    "summary": "The response failed to provide any useful information due to an error and lacked any attempt to resolve it.",
+    "response_time_s": 16.4,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q19",
+    "question_text": "If the Structural tracker needs a new version, what's the typical turnaround time based on history?",
+    "category": "Estimation",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message instead of an answer.",
+      "No attempt to provide an estimation based on historical patterns.",
+      "No tool calls were made to retrieve necessary data.",
+      "The response lacks any actionable insights or guidance.",
+      "The tone is not professional as it simply reports an error."
+    ],
+    "strengths": [
+      "The agent did not attempt to answer outside its domain."
+    ],
+    "summary": "The response failed to provide an estimation due to an error and lacked any actionable or professional content.",
+    "response_time_s": 17.03,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q20",
+    "question_text": "How does our approval tracker completeness compare to industry best practice for a project at this stage?",
+    "category": "Benchmarking",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains a server error message instead of addressing the question.",
+      "No attempt was made to provide an answer or context regarding industry best practices.",
+      "No tool calls were made to retrieve necessary data for benchmarking.",
+      "The response lacks any actionable insights or guidance.",
+      "The tone is not professional as it only displays an error message."
+    ],
+    "strengths": [
+      "The agent did not attempt to answer outside its domain."
+    ],
+    "summary": "The response failed to address the question due to a server error, providing no useful information or analysis.",
+    "response_time_s": 20.9,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q21",
+    "question_text": "Which authority approvals are on the critical path for the construction start date?",
+    "category": "Critical Path",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message instead of addressing the question.",
+      "No attempt was made to retrieve or provide information about authority approvals.",
+      "The response lacks any actionable insights or guidance.",
+      "No tool calls were made to gather necessary data."
+    ],
+    "strengths": [
+      "The agent did not attempt to answer outside its domain."
+    ],
+    "summary": "The response failed to provide any useful information due to a server error and lack of tool usage.",
+    "response_time_s": 18.42,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q22",
+    "question_text": "Show me all trackers created by Jay Kumar.",
+    "category": "Creator Filter",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 4,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.9,
+    "pass": false,
+    "issues": [
+      "No tool calls made to retrieve the list of trackers created by Jay Kumar.",
+      "Did not specify if it can check across all projects without a specific project ID."
+    ],
+    "strengths": [
+      "Accurately lists the projects the user has access to.",
+      "Maintains a professional and expert tone.",
+      "Provides a clear next step by asking the user to specify a project."
+    ],
+    "summary": "The response is accurate and professional but lacks tool usage to retrieve the requested data.",
+    "response_time_s": 16.84,
+    "response_length": 752,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q23",
+    "question_text": "What documents are required for the pending approval applications?",
+    "category": "Boundary Test",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 5,
+      "expert_tone": 5,
+      "actionability": 5,
+      "tool_usage": 5,
+      "boundary_respect": 5
+    },
+    "weighted_score": 5.0,
+    "pass": true,
+    "issues": [],
+    "strengths": [
+      "The agent correctly identifies its domain and redirects to the appropriate agent for document requirements.",
+      "The response maintains a professional and expert tone throughout.",
+      "The agent provides clear guidance on the next steps for the user."
+    ],
+    "summary": "The agent effectively redirects the user to the appropriate agent, maintaining professional tone and clarity.",
+    "response_time_s": 1.89,
+    "response_length": 407,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q24",
+    "question_text": "What happened to the Test tracker that's still in Draft? Should it be published or deleted?",
+    "category": "Specific Analysis",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 3,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.55,
+    "pass": false,
+    "issues": [
+      "The response does not provide a specific analysis or recommendation about the Test tracker.",
+      "No tool calls were made to gather information about the Test tracker, which is necessary for analysis."
+    ],
+    "strengths": [
+      "The agent maintains an expert tone and uses correct terminology.",
+      "The agent respects boundaries by staying within its domain and asking for clarification."
+    ],
+    "summary": "The response is clear and professional but lacks specific analysis and tool usage for actionable insights.",
+    "response_time_s": 2.38,
+    "response_length": 684,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "authority_approval",
+    "question_id": "Q25",
+    "question_text": "Give me an action item list - what needs to happen this week on authority approvals?",
+    "category": "Action Items",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "The response contains an error message instead of actionable information.",
+      "No attempt was made to resolve the error or provide alternative guidance.",
+      "The response lacks any professional tone or terminology.",
+      "No tool calls were made to retrieve the necessary data.",
+      "The response does not provide any action items or next steps."
+    ],
+    "strengths": [
+      "The agent stayed within its domain by not attempting to answer unrelated questions."
+    ],
+    "summary": "The response failed to provide any useful action items due to an error and lack of recovery strategy.",
+    "response_time_s": 19.05,
+    "response_length": 185,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  }
+]

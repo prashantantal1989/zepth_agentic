@@ -10,6 +10,8 @@ from backend.api.models import AgentChatRequest, AgentListResponse, ChatRequest,
 from backend.auth.user_token import UserTokenAuth
 from backend.config import get_settings
 from backend.services.daily_report import generate_daily_report, get_cached_report
+from backend.tools.analysis_report import get_cached_report as get_cached_analysis_report
+from backend.utils.chart_parser import extract_charts
 from backend.services.kpi import compute_dashboard_kpis
 from backend.services.projects import fetch_user_projects
 
@@ -75,6 +77,7 @@ async def chat(body: ChatRequest, request: Request):
         result_messages = result.get("messages", [])
         response_text = ""
         tool_calls = []
+        report_payload = None
 
         for msg in result_messages:
             # Collect tool calls from AI messages
@@ -84,17 +87,38 @@ async def chat(body: ChatRequest, request: Request):
                     args = tc.get("args", {}) if isinstance(tc, dict) else getattr(tc, "args", {})
                     tool_calls.append({"tool": name, "params": args})
 
+            # Check ToolMessages for analysis report results
+            if hasattr(msg, "type") and msg.type == "tool":
+                content = msg.content if hasattr(msg, "content") else ""
+                if isinstance(content, str) and '"type": "analysis_report"' in content:
+                    import json as _json
+                    try:
+                        tool_result = _json.loads(content)
+                        if tool_result.get("type") == "analysis_report" and tool_result.get("report_id"):
+                            cached = get_cached_analysis_report(tool_result["report_id"])
+                            if cached:
+                                report_payload = cached
+                    except (_json.JSONDecodeError, TypeError):
+                        pass
+
         # Last message should be the final AI response
         if result_messages:
             last = result_messages[-1]
             response_text = last.content if hasattr(last, "content") else str(last)
+
+        cleaned_text, charts = extract_charts(response_text)
+        resp: dict = {"text": cleaned_text, "tool_calls": tool_calls}
+        if charts:
+            resp["charts"] = charts
+        if report_payload:
+            resp["report"] = report_payload
 
         return ChatResponse(
             agent="doc_register",
             mode="qa",
             project_id=body.project_id,
             query=body.query,
-            response={"text": response_text, "tool_calls": tool_calls},
+            response=resp,
         )
     except Exception as exc:
         logger.exception("Chat invocation failed")
@@ -166,6 +190,7 @@ async def agent_chat(body: AgentChatRequest, request: Request):
         result_messages = result.get("messages", [])
         response_text = ""
         tool_calls = []
+        report_payload = None
 
         for msg in result_messages:
             if hasattr(msg, "tool_calls") and msg.tool_calls:
@@ -174,16 +199,43 @@ async def agent_chat(body: AgentChatRequest, request: Request):
                     args = tc.get("args", {}) if isinstance(tc, dict) else getattr(tc, "args", {})
                     tool_calls.append({"tool": name, "params": args})
 
+            # Check ToolMessages for analysis report results
+            if hasattr(msg, "type") and msg.type == "tool":
+                content = msg.content if hasattr(msg, "content") else ""
+                if isinstance(content, str) and '"type": "analysis_report"' in content:
+                    import json as _json
+                    try:
+                        tool_result = _json.loads(content)
+                        if tool_result.get("type") == "analysis_report" and tool_result.get("report_id"):
+                            cached = get_cached_analysis_report(tool_result["report_id"])
+                            if cached:
+                                report_payload = cached
+                    except (_json.JSONDecodeError, TypeError):
+                        pass
+                elif isinstance(content, dict) and content.get("type") == "analysis_report":
+                    report_id = content.get("report_id")
+                    if report_id:
+                        cached = get_cached_analysis_report(report_id)
+                        if cached:
+                            report_payload = cached
+
         if result_messages:
             last = result_messages[-1]
             response_text = last.content if hasattr(last, "content") else str(last)
+
+        cleaned_text, charts = extract_charts(response_text)
+        resp: dict = {"text": cleaned_text, "tool_calls": tool_calls}
+        if charts:
+            resp["charts"] = charts
+        if report_payload:
+            resp["report"] = report_payload
 
         return ChatResponse(
             agent=body.agent_type,
             mode="qa",
             project_id=body.project_id,
             query=body.query,
-            response={"text": response_text, "tool_calls": tool_calls},
+            response=resp,
         )
     except Exception as exc:
         logger.exception("Agent chat invocation failed (agent=%s)", body.agent_type)

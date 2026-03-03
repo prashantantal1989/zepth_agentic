@@ -21,6 +21,7 @@ class AgentChatRequest(BaseModel):
     user_id: str
     client_id: str = ""
     agent_type: str = "doc_register"
+    analysis_mode: Optional[str] = None
 
 
 class ChatResponse(BaseModel):

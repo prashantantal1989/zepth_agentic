@@ -1,0 +1,203 @@
+{
+  "agent_id": "dubai_building_code",
+  "test_date": "2026-03-02",
+  "questions_tested": 25,
+  "questions_passed": 14,
+  "pass_rate": 56.0,
+  "avg_weighted_score": 4.22,
+  "min_weighted_score": 2.7,
+  "max_weighted_score": 5.0,
+  "dimension_averages": {
+    "accuracy": 3.8,
+    "completeness": 4.32,
+    "expert_tone": 4.92,
+    "actionability": 3.88,
+    "tool_usage": 3.92,
+    "boundary_respect": 5.0
+  },
+  "weakest_dimension": "accuracy",
+  "strongest_dimension": "boundary_respect",
+  "failing_questions": [
+    {
+      "id": "Q1",
+      "category": "Fire Safety",
+      "weighted_score": 3.65,
+      "issues": [
+        "The response does not provide specific fire resistance ratings, only references to standards.",
+        "The clause citation (F.5.7, Pages 342-343) is repeated but not verified for accuracy.",
+        "The response lacks specific actionable steps or quantified data for fire resistance ratings."
+      ]
+    },
+    {
+      "id": "Q2",
+      "category": "Egress Requirements",
+      "weighted_score": 3.85,
+      "issues": [
+        "Some clause references may not be accurate or verifiable without access to the specific pages mentioned.",
+        "The tool usage was limited to a single search query, which may not have been comprehensive enough to verify all details."
+      ]
+    },
+    {
+      "id": "Q3",
+      "category": "Specific Clause",
+      "weighted_score": 2.7,
+      "issues": [
+        "The agent did not verify or provide information about Clause 3.2.",
+        "No tool calls were made to check the specific clause, leading to a lack of completeness.",
+        "The response lacks actionable guidance on how to find the correct clause."
+      ]
+    },
+    {
+      "id": "Q9",
+      "category": "Natural Light",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response includes specific clause numbers and page references that may not be verified without access to the actual Dubai Building Code document.",
+        "The tool usage is limited to a single search query without detailed verification of each clause mentioned."
+      ]
+    },
+    {
+      "id": "Q10",
+      "category": "Construction Safety",
+      "weighted_score": 3.5,
+      "issues": [
+        "The response does not provide specific requirements for construction site safety barriers and signage, instead inferring from general safety clauses.",
+        "Some clauses mentioned may not directly relate to construction site safety barriers and signage, leading to potential misinterpretation.",
+        "The response lacks specific actionable steps or quantifiable data for implementing safety barriers and signage."
+      ]
+    },
+    {
+      "id": "Q12",
+      "category": "Elevators",
+      "weighted_score": 3.85,
+      "issues": [
+        "Some data points, such as specific elevator specifications and handling capacity percentages, are presented without clear verification from the tool call.",
+        "The response lacks specific guidance on the number of elevators required for buildings with more than 4 stories, focusing instead on buildings with more than 10 floors."
+      ]
+    },
+    {
+      "id": "Q16",
+      "category": "Complex Scenario",
+      "weighted_score": 3.85,
+      "issues": [
+        "Some clause references may not directly pertain to fire compartmentation rules for mixed-use podiums.",
+        "The response lacks specific actionable steps for compliance beyond general rule descriptions."
+      ]
+    },
+    {
+      "id": "Q17",
+      "category": "Amenities",
+      "weighted_score": 3.85,
+      "issues": [
+        "Some clause references may not be accurate or verifiable without access to the specific pages mentioned.",
+        "The tool usage was limited to a single search call, which may not have been sufficient to verify all detailed requirements."
+      ]
+    },
+    {
+      "id": "Q18",
+      "category": "Temporary Works",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response contains specific clause references and page numbers that may not be accurate without verification.",
+        "The tool usage is suboptimal as it only shows a generic search without confirming the accuracy of the clause details."
+      ]
+    },
+    {
+      "id": "Q22",
+      "category": "Seismic Design",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response includes specific clause numbers and page references without verification, which could lead to inaccuracies if the document changes.",
+        "The tool usage was limited to a single search query, which may not have been sufficient to verify all detailed claims."
+      ]
+    },
+    {
+      "id": "Q24",
+      "category": "Height Restrictions",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response provides specific clauses and page numbers, but without verification, these could be inaccurate or fabricated.",
+        "The response lacks specific examples of zones with different height restrictions, which would enhance actionability."
+      ]
+    }
+  ],
+  "passing_questions": [
+    {
+      "id": "Q4",
+      "category": "Accessibility",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q5",
+      "category": "Comparison",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q6",
+      "category": "Dimensional Requirements",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q7",
+      "category": "Structural",
+      "weighted_score": 4.6
+    },
+    {
+      "id": "Q8",
+      "category": "Fire Detection",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q11",
+      "category": "Planning Rules",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q13",
+      "category": "Materials",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q14",
+      "category": "Energy Efficiency",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q15",
+      "category": "Waterproofing",
+      "weighted_score": 4.05
+    },
+    {
+      "id": "Q19",
+      "category": "Stair Design",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q20",
+      "category": "Acoustics",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q21",
+      "category": "MEP - Plumbing",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q23",
+      "category": "Boundary Test",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q25",
+      "category": "Checklist Generation",
+      "weighted_score": 4.3
+    }
+  ],
+  "top_issues": [
+    "Some clause references may not be accurate or verifiable without access to the specific pages mentioned.",
+    "The response does not provide specific fire resistance ratings, only references to standards.",
+    "The clause citation (F.5.7, Pages 342-343) is repeated but not verified for accuracy.",
+    "The response lacks specific actionable steps or quantified data for fire resistance ratings.",
+    "The tool usage was limited to a single search query, which may not have been comprehensive enough to verify all details."
+  ]
+}

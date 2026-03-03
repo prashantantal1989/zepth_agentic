@@ -274,6 +274,276 @@ def transform_ball_in_court_response(raw: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Transform: /submittal/getallsubmittalItemDashboard  →  dashboard analytics
+# ---------------------------------------------------------------------------
+
+def transform_dashboard_response(raw: dict) -> dict:
+    """Extract pre-computed stats + timing data from dashboard API."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "Dashboard query failed"))
+
+    data = raw["data"]
+
+    bic_table = data.get("getBICTableData", [])
+    if not isinstance(bic_table, list):
+        bic_table = []
+
+    return {
+        "total_items": data.get("submittal_items_count", 0),
+        "overdue_count": data.get("overdue_submittal_items", 0),
+        "performance_score": data.get("performance", 0),
+        "avg_review_time": data.get("avg_review_time", 0),
+        "status_breakdown": data.get("piechart_data", {}),
+        "bic_by_company": [
+            {
+                "company": c.get("company_name", ""),
+                "bic_count": c.get("total_bic", 0),
+                "overdue_count": c.get("total_overdue", 0),
+            }
+            for c in bic_table
+            if not c.get("istotal")
+        ],
+        "bic_total": next(
+            (c for c in bic_table if c.get("istotal")),
+            {},
+        ),
+        "items": [
+            {
+                "id": i.get("id"),
+                "title": i.get("title", ""),
+                "status": i.get("status", ""),
+                "priority": i.get("priority", ""),
+                "required_date": i.get("required_date", ""),
+                "lead_time": i.get("lead_time", ""),
+                "design_time": i.get("design_time", ""),
+                "internal_review_time": i.get("internal_review_time", ""),
+                "review_metrics": i.get("review_metrics", {}),
+            }
+            for i in data.get("submittal_items", [])
+        ],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Transform: /submittal-response/get-responses & official-responses
+# ---------------------------------------------------------------------------
+
+_RESPONSE_STATUS_MAP = {
+    1: "Approved",
+    2: "Approved as Noted",
+    4: "Rejected",
+    5: "Submitted",
+    6: "Revise & Resubmit",
+}
+
+_STEP_TYPE_MAP = {
+    0: "Submitter",
+    2: "Reviewer/Approver",
+    3: "Manager",
+}
+
+
+def _response_status_name(code: int) -> str:
+    return _RESPONSE_STATUS_MAP.get(code, f"Unknown ({code})")
+
+
+def _step_type_name(code: int) -> str:
+    return _STEP_TYPE_MAP.get(code, f"Unknown ({code})")
+
+
+def transform_responses(raw: dict) -> dict:
+    """Clean response chain, extract reviewer identity + doc links."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "Response query failed"))
+
+    responses = []
+    for r in raw["data"]:
+        if not isinstance(r, dict):
+            continue
+
+        doc_refs = []
+        for d in r.get("docs", []):
+            if not isinstance(d, dict):
+                continue
+            dm = d.get("DMDocDetail")
+            if isinstance(dm, dict):
+                doc_refs.append({
+                    "doc_no": dm.get("document_no", ""),
+                    "title": dm.get("document_title", ""),
+                    "revision": dm.get("revision", ""),
+                })
+
+        responses.append({
+            "reviewer": r.get("name", ""),
+            "company": r.get("user_company", ""),
+            "designation": r.get("designation", ""),
+            "status": _response_status_name(r.get("response_status", 0)),
+            "status_code": r.get("response_status", 0),
+            "comment": r.get("response_details", ""),
+            "is_official": bool(r.get("official_response", 0)),
+            "responded_at": r.get("created_at", ""),
+            "step_type": _step_type_name(r.get("type", 0)),
+            "doc_count": len(r.get("docs", [])),
+            "doc_refs": doc_refs,
+        })
+
+    return {"responses": responses}
+
+
+# ---------------------------------------------------------------------------
+# Transform: /submittal/getAllPackage  →  package index
+# ---------------------------------------------------------------------------
+
+def transform_packages(raw: dict) -> dict:
+    """Extract package list from getAllPackage response."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "Package list query failed"))
+
+    packages = []
+    for p in raw["data"]:
+        if not isinstance(p, dict):
+            continue
+        packages.append({
+            "id": p.get("id"),
+            "title": p.get("title", ""),
+            "description": p.get("description", ""),
+            "created_by": p.get("created_name", p.get("created_by", "")),
+            "created_at": p.get("created_at", ""),
+        })
+
+    return {
+        "total": len(packages),
+        "packages": packages,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Transform: /submittal/view-package  →  package detail
+# ---------------------------------------------------------------------------
+
+def transform_package_detail(raw: dict) -> dict:
+    """Extract package metadata and attached documents."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "Package detail query failed"))
+
+    data = raw["data"]
+    pkg = data if isinstance(data, dict) else {}
+
+    docs = []
+    for d in pkg.get("package_docs", []):
+        if not isinstance(d, dict):
+            continue
+        docs.append({
+            "file_name": d.get("doc_name", d.get("file_name", "")),
+            "size": d.get("doc_size", d.get("size", "")),
+            "url": d.get("doc_url", d.get("url", "")),
+            "created_by": d.get("created_name", ""),
+            "created_at": d.get("created_at", ""),
+        })
+
+    return {
+        "id": pkg.get("id"),
+        "title": pkg.get("title", ""),
+        "description": pkg.get("description", ""),
+        "created_by": pkg.get("created_name", pkg.get("created_by", "")),
+        "created_at": pkg.get("created_at", ""),
+        "documents": docs,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Transform: /submittal/get-exist-items  →  package items
+# ---------------------------------------------------------------------------
+
+def transform_package_items(raw: dict) -> dict:
+    """Extract submittal items within a package."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "Package items query failed"))
+
+    items = []
+    records = raw["data"]
+    if isinstance(records, dict):
+        records = records.get("data", records.get("items", []))
+    if not isinstance(records, list):
+        records = []
+
+    for item in records:
+        if not isinstance(item, dict):
+            continue
+        items.append({
+            "id": item.get("id"),
+            "submittal_no": item.get("submittal_no", item.get("submittal_number", "")),
+            "title": item.get("title", item.get("subject", "")),
+            "status": item.get("status_name", item.get("status", "")),
+            "submittal_type": item.get("type_name", item.get("submittal_type", "")),
+            "company_name": item.get("company_name", item.get("responsible_company_name", "")),
+            "specification_title": item.get("specification_title", item.get("spec_title", "")),
+        })
+
+    return {
+        "total": len(items),
+        "items": items,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Transform: /submittals-workflow/get-templates  →  workflow templates
+# ---------------------------------------------------------------------------
+
+def transform_workflow_templates(raw: dict) -> dict:
+    """Extract workflow template list."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "Workflow templates query failed"))
+
+    templates = []
+    for t in raw["data"]:
+        if not isinstance(t, dict):
+            continue
+        templates.append({
+            "id": t.get("id"),
+            "name": t.get("name", ""),
+            "status": "Active" if t.get("status") == 1 else "Inactive",
+            "last_modified_by": t.get("last_modified_by", t.get("modified_by", "")),
+            "last_modified_on": t.get("last_modified_on", t.get("modified_at", "")),
+        })
+
+    return {
+        "total": len(templates),
+        "templates": templates,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Transform: /submittal/getDraftSubmittals  →  draft pipeline
+# ---------------------------------------------------------------------------
+
+def transform_draft_submittals(raw: dict) -> dict:
+    """Extract draft submittals for pipeline visibility."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "Draft submittals query failed"))
+
+    drafts = []
+    for d in raw["data"]:
+        if not isinstance(d, dict):
+            continue
+        drafts.append({
+            "id": d.get("id"),
+            "submittal_no": d.get("submittal_no", d.get("submittal_number", "")),
+            "title": d.get("title", d.get("subject", "")),
+            "status": d.get("status", 2),
+            "manager_name": d.get("manager_name", ""),
+            "initiated_by": d.get("initiated_by", d.get("created_name", "")),
+            "created_date": d.get("created_date", ""),
+            "created_time": d.get("created_time", ""),
+        })
+
+    return {
+        "total": len(drafts),
+        "drafts": drafts,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Request builder helpers
 # ---------------------------------------------------------------------------
 

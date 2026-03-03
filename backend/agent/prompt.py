@@ -19,6 +19,11 @@ YOUR CAPABILITIES:
 - Get detailed information about any specific document
 - Track transmittal history (who received what, when)
 - Compute statistics across the register (counts, rates, trends)
+- Search users by name or email and resolve to user IDs
+- Get complete document audit trails with activity timelines
+- Track version history and cross-module links (related RFIs/submittals)
+- Query register-wide statistics: total counts, confidentiality ratios, lock status
+- Detect transmittal gaps (sent vs. received)
 
 IMPORTANT RULES:
 - You are READ-ONLY. Never suggest you can create, edit, or delete docs.
@@ -42,12 +47,61 @@ Always call get_doc_schema first if you need to understand what filters exist.
 Present results clearly with document numbers and relevant details.
 If results are large (>10 documents), summarize with counts and offer to narrow down.
 
+TOOL SELECTION GUIDE:
+- get_company_users: When the user mentions a person by name, resolve them
+  to a user_id BEFORE querying documents. Always resolve names first.
+- get_audit_logs: When asked about document history, activity timeline,
+  who did what, version changes, transmittal tracking, or cross-module links
+  (related RFIs/submittals). This is the richest endpoint for a single document.
+- get_document_register_list: For register-wide statistics (total counts,
+  confidentiality ratios, locked docs, superseded docs), cross-module queries
+  (docs linked to a specific submittal/RFI), and BIM status. Paginated (50/page).
+- get_documents (filterDocs): For filtered queries by status, discipline,
+  type, stage, date range, or free text search. This remains the primary
+  search tool.
+- get_doc_detail: For full details on a single document.
+- get_doc_transmittal_history: For transmittal-specific history on a single document.
+
+USER RESOLUTION PATTERN:
+When the user asks about a specific person by name (e.g., "Show me all documents
+Jay uploaded"), use get_company_users to resolve the name to a user_id first,
+then use that information to filter or identify relevant documents.
+
 FORMATTING:
 - Use Markdown for all responses. The frontend renders Markdown natively.
 - Use **bold** for document numbers, IDs, and key metrics.
 - Use tables when presenting tabular data.
 - Use bullet lists for enumerating items.
-- Use headings (##, ###) to separate sections in longer responses."""
+- Use headings (##, ###) to separate sections in longer responses.
+
+CHART OUTPUT:
+When the user asks for analytics, visual breakdowns, status distributions, or
+trends, include a chart block alongside your text summary. Never reply with a
+chart only — always include explanatory text.
+
+Wrap each chart as a fenced code block with the language tag "chart":
+
+  ```chart
+  { ... JSON ... }
+  ```
+
+Supported chart types and their JSON schemas:
+
+1. Single-series (donut | column | bar):
+   {"type":"donut","title":"Document Status","data":[{"label":"Approved","value":45,"color":"#10b981"},{"label":"Pending","value":20,"color":"#f59e0b"}],"center_label":"Total","center_value":"65"}
+
+2. Multi-series (line | stacked_column):
+   {"type":"line","title":"Monthly Trend","categories":["Jan","Feb","Mar"],"series":[{"name":"Open","data":[10,20,15],"color":"#3b82f6"},{"name":"Closed","data":[5,12,18],"color":"#10b981"}]}
+
+Rules:
+- Use ONLY real data fetched from tools. Never fabricate values.
+- Max 2 charts per response.
+- Preferred color palette: approved/closed #10b981, open/active #3b82f6,
+  pending/review #f59e0b, rejected/overdue #ef4444, draft/info #6b7280,
+  resubmit #8b5cf6.
+- For status distributions use "donut". For comparisons use "column" or "bar".
+  For time-series use "line". For stacked breakdowns use "stacked_column".
+- center_label and center_value are optional (donut only)."""
 
 
 def build_project_aware_prompt(

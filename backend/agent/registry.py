@@ -20,6 +20,8 @@ from backend.agent.fidic_contract_prompt import FIDIC_SYSTEM_PROMPT
 from backend.agent.dubai_building_code_prompt import DUBAI_BUILDING_CODE_SYSTEM_PROMPT
 from backend.agent.green_building_prompt import GREEN_BUILDING_SYSTEM_PROMPT
 from backend.agent.osh_code_prompt import OSH_CODE_SYSTEM_PROMPT
+from backend.agent.mail_prompt import MAIL_SYSTEM_PROMPT
+from backend.agent.transmittal_prompt import TRANSMITTAL_SYSTEM_PROMPT
 from backend.tools.doc_register import create_doc_tools
 from backend.tools.submittal import create_submittal_tools
 from backend.tools.authority_approval import create_authority_approval_tools
@@ -29,6 +31,10 @@ from backend.tools.fidic_contract import create_fidic_tools
 from backend.tools.dubai_building_code import create_dubai_building_code_tools
 from backend.tools.green_building import create_green_building_tools
 from backend.tools.osh_code import create_osh_code_tools
+from backend.tools.mail import create_mail_tools
+from backend.tools.transmittal import create_transmittal_tools
+from backend.tools.analysis_report import create_analysis_tools
+from backend.agent.analysis_prompt import ANALYSIS_TOOL_PROMPT_ADDON
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +73,20 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
         "icon": "AlertTriangle",
         "create_tools": create_risk_module_tools,
         "base_prompt": RISK_MODULE_SYSTEM_PROMPT,
+    },
+    "mail": {
+        "name": "Mail",
+        "description": "Query correspondence, threads, recipients, and attached documents",
+        "icon": "Mail",
+        "create_tools": create_mail_tools,
+        "base_prompt": MAIL_SYSTEM_PROMPT,
+    },
+    "transmittal": {
+        "name": "Transmittals",
+        "description": "Query transmittals, document distribution, recipients, and delivery tracking",
+        "icon": "Send",
+        "create_tools": create_transmittal_tools,
+        "base_prompt": TRANSMITTAL_SYSTEM_PROMPT,
     },
     "fidic_contract": {
         "name": "FIDIC Contract",
@@ -142,10 +162,18 @@ def build_agent(
         tools = config["create_tools"](qdrant_client)
     else:
         tools = config["create_tools"](auth, base_url)
+        # Add shared analysis tools for API-based agents
+        shared_tools = create_analysis_tools(llm)
+        tools = tools + shared_tools
 
     # Build project-aware prompt using the agent's base prompt
+    base_prompt = config["base_prompt"]
+    # Append analysis tool instructions for API agents (not RAG)
+    if config.get("tool_source") != "rag":
+        base_prompt = base_prompt + ANALYSIS_TOOL_PROMPT_ADDON
+
     system_prompt = build_project_aware_prompt(
-        projects, project_id, base_prompt=config["base_prompt"],
+        projects, project_id, base_prompt=base_prompt,
     )
 
     # Build a per-request agent (reuses the shared LLM instance)

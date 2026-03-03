@@ -1,0 +1,216 @@
+{
+  "agent_id": "green_building",
+  "test_date": "2026-03-02",
+  "questions_tested": 25,
+  "questions_passed": 12,
+  "pass_rate": 48.0,
+  "avg_weighted_score": 3.98,
+  "min_weighted_score": 2.0,
+  "max_weighted_score": 5.0,
+  "dimension_averages": {
+    "accuracy": 3.4,
+    "completeness": 4.0,
+    "expert_tone": 4.72,
+    "actionability": 3.52,
+    "tool_usage": 3.96,
+    "boundary_respect": 5.0
+  },
+  "weakest_dimension": "accuracy",
+  "strongest_dimension": "boundary_respect",
+  "failing_questions": [
+    {
+      "id": "Q1",
+      "category": "Energy Efficiency",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response contains specific data points that need verification against the actual Dubai Green Building Regulations.",
+        "The tool usage was not optimal as it only made a generic search without specifying parameters that could ensure the retrieval of the most accurate and up-to-date information."
+      ]
+    },
+    {
+      "id": "Q2",
+      "category": "Specific Regulation",
+      "weighted_score": 2.0,
+      "issues": [
+        "The response discusses Regulation 502.08 instead of the requested Regulation 502.04.",
+        "The agent provides information that is not relevant to the question asked.",
+        "The response lacks actionable guidance specific to Regulation 502.04.",
+        "The tool call was made for the correct regulation number but the response did not reflect this."
+      ]
+    },
+    {
+      "id": "Q4",
+      "category": "Comparison",
+      "weighted_score": 3.35,
+      "issues": [
+        "The response lacks specific differences between residential and commercial daylighting requirements, making it incomplete.",
+        "The reference to specific regulations (405.01 and 405.02) is not verified, and the page number is repeated without clear differentiation.",
+        "The response does not provide actionable steps or quantified data for implementation."
+      ]
+    },
+    {
+      "id": "Q6",
+      "category": "Waste Management",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response includes specific regulation numbers and page references without verification, which could lead to inaccuracies.",
+        "The tool usage is limited to a single search call without detailed parameter optimization or multiple sources."
+      ]
+    },
+    {
+      "id": "Q8",
+      "category": "Renewable Energy",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response includes specific regulations and page numbers, but these may not be accurate or verifiable without access to the actual document.",
+        "The actionability is limited as it does not provide clear next steps for compliance verification or implementation."
+      ]
+    },
+    {
+      "id": "Q9",
+      "category": "Thermal Comfort",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response references 'Regulation 402.01' and specific pages, which may not be accurate without verification.",
+        "The tool usage is minimal and does not confirm the specific details provided in the response.",
+        "Actionability is limited as it lacks specific steps or guidance on how to achieve compliance."
+      ]
+    },
+    {
+      "id": "Q13",
+      "category": "Cross-Reference",
+      "weighted_score": 3.5,
+      "issues": [
+        "The response does not clearly specify which regulations reference Regulation 304.03, only related regulations.",
+        "The response lacks detailed cross-references and does not confirm if Regulation 304.03 is directly referenced by others.",
+        "The actionable guidance is vague, suggesting professional judgment without specific next steps."
+      ]
+    },
+    {
+      "id": "Q16",
+      "category": "Documentation Requirements",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response references specific regulations and page numbers without verifying their accuracy through the tool call.",
+        "The tool call was too generic and did not specify parameters to retrieve detailed information about Dubai's specific requirements."
+      ]
+    },
+    {
+      "id": "Q17",
+      "category": "Building Envelope",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response does not verify the accuracy of the data against the actual Dubai Green Building Regulations.",
+        "The agent does not provide a clear next step or actionable guidance for the user.",
+        "The tool usage could have been more efficient by specifying parameters more relevant to the Dubai context."
+      ]
+    },
+    {
+      "id": "Q18",
+      "category": "Heat Island",
+      "weighted_score": 3.5,
+      "issues": [
+        "The response lacks specific details from the Dubai Green Building Regulations regarding heat island effect mitigation.",
+        "The agent mentions that specific mitigation measures are not detailed in the search results, indicating incomplete information.",
+        "The response provides general strategies without confirming their presence in the Dubai regulations."
+      ]
+    },
+    {
+      "id": "Q20",
+      "category": "Checklist Generation",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response includes specific page numbers and section references that may not be verified without access to the actual Dubai Green Building Regulations & Specifications document.",
+        "The tool usage is suboptimal as it only calls for section overviews without verifying specific page numbers or detailed content."
+      ]
+    },
+    {
+      "id": "Q22",
+      "category": "Typology Comparison",
+      "weighted_score": 3.65,
+      "issues": [
+        "The response lacks specific distinctions between private and investment villas, focusing instead on general villa requirements.",
+        "The response does not provide any unique requirements or exemptions that might apply specifically to investment villas compared to private villas.",
+        "The tool usage was appropriate but did not yield specific insights into differences between the two villa types."
+      ]
+    },
+    {
+      "id": "Q25",
+      "category": "Refrigerants",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response references specific regulations and page numbers without verifying their accuracy.",
+        "The actionability is limited as it lacks specific steps for compliance verification."
+      ]
+    }
+  ],
+  "passing_questions": [
+    {
+      "id": "Q3",
+      "category": "Water Conservation",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q5",
+      "category": "Indoor Air Quality",
+      "weighted_score": 4.45
+    },
+    {
+      "id": "Q7",
+      "category": "Section Overview",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q10",
+      "category": "Outdoor Comfort",
+      "weighted_score": 4.45
+    },
+    {
+      "id": "Q11",
+      "category": "Sustainable Materials",
+      "weighted_score": 4.2
+    },
+    {
+      "id": "Q12",
+      "category": "Water Recycling",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q14",
+      "category": "Lighting",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q15",
+      "category": "Applicability",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q19",
+      "category": "Parking Ventilation",
+      "weighted_score": 4.2
+    },
+    {
+      "id": "Q21",
+      "category": "Amenity Requirements",
+      "weighted_score": 4.65
+    },
+    {
+      "id": "Q23",
+      "category": "Boundary Test",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q24",
+      "category": "EV Charging",
+      "weighted_score": 4.5
+    }
+  ],
+  "top_issues": [
+    "The tool usage could have included more specific parameters to ensure the most relevant data was retrieved.",
+    "The response references specific regulations and page numbers without verifying their accuracy.",
+    "The response contains specific data points that need verification against the actual Dubai Green Building Regulations.",
+    "The tool usage was not optimal as it only made a generic search without specifying parameters that could ensure the retrieval of the most accurate and up-to-date information.",
+    "The response discusses Regulation 502.08 instead of the requested Regulation 502.04."
+  ]
+}

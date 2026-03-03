@@ -1,0 +1,185 @@
+{
+  "agent_id": "osh_code",
+  "test_date": "2026-03-02",
+  "questions_tested": 25,
+  "questions_passed": 19,
+  "pass_rate": 76.0,
+  "avg_weighted_score": 4.41,
+  "min_weighted_score": 2.0,
+  "max_weighted_score": 5.0,
+  "dimension_averages": {
+    "accuracy": 4.36,
+    "completeness": 4.52,
+    "expert_tone": 4.8,
+    "actionability": 3.6,
+    "tool_usage": 4.4,
+    "boundary_respect": 5.0
+  },
+  "weakest_dimension": "actionability",
+  "strongest_dimension": "boundary_respect",
+  "failing_questions": [
+    {
+      "id": "Q2",
+      "category": "Specific Section",
+      "weighted_score": 2.0,
+      "issues": [
+        "The response incorrectly describes Section 25 as addressing working hours and conditions for workers, particularly in mines, which is not accurate.",
+        "The response fails to provide the correct content of Section 25 related to health and safety provisions.",
+        "The response lacks actionable insights as it does not provide accurate information about health and safety provisions.",
+        "The tool usage is suboptimal as it did not retrieve the correct information for Section 25."
+      ]
+    },
+    {
+      "id": "Q4",
+      "category": "Construction Workers",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response lacks specific citations or links to the exact sections of the OSH Code, which affects the accuracy.",
+        "The response provides general information but lacks detailed actionable steps for compliance.",
+        "The sources are placeholders and not actual links, which reduces the credibility of the information."
+      ]
+    },
+    {
+      "id": "Q13",
+      "category": "Migrant Workers",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response contains a potential inaccuracy regarding Section 65, as the extinguishment of debts upon employment completion is not a standard provision in labor laws.",
+        "The response lacks specific details on the minimum service required for journey allowance entitlement and the periodicity and class of travel."
+      ]
+    },
+    {
+      "id": "Q15",
+      "category": "Cross-Reference",
+      "weighted_score": 3.35,
+      "issues": [
+        "The response contains a potential error in referencing Section 115, which may not directly relate to Section 2(1)(m) as described.",
+        "The response lacks detailed explanation on how each section specifically references Section 2(1)(m).",
+        "Actionability is low as the user is not provided with clear next steps or how to use this information."
+      ]
+    },
+    {
+      "id": "Q16",
+      "category": "Safety Committees",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response lacks specific details about the exact requirements for safety committees, such as their composition, frequency of meetings, or specific duties.",
+        "The agent does not provide quantified data or specific actionable steps for the user to implement safety committees."
+      ]
+    },
+    {
+      "id": "Q19",
+      "category": "Social Security",
+      "weighted_score": 3.9,
+      "issues": [
+        "The response lacks specific details on cess provisions, which are only mentioned in passing.",
+        "The agent did not retrieve or provide direct text regarding cess provisions from the OSH Code or related legislation.",
+        "Actionable guidance is limited; the user is advised to consult a professional without clear next steps."
+      ]
+    }
+  ],
+  "passing_questions": [
+    {
+      "id": "Q1",
+      "category": "Employer Duties",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q3",
+      "category": "Working Hours",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q5",
+      "category": "Welfare Provisions",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q6",
+      "category": "Chapter Overview",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q7",
+      "category": "Registration",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q8",
+      "category": "Comparison",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q9",
+      "category": "Penalties",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q10",
+      "category": "Women Employment",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q11",
+      "category": "Leave Provisions",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q12",
+      "category": "Notifiable Diseases",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q14",
+      "category": "Hazardous Processes",
+      "weighted_score": 4.55
+    },
+    {
+      "id": "Q17",
+      "category": "Adolescent Employment",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q18",
+      "category": "Inspection",
+      "weighted_score": 4.45
+    },
+    {
+      "id": "Q20",
+      "category": "Fire Safety",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q21",
+      "category": "Designer Duties",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q22",
+      "category": "Mine Safety",
+      "weighted_score": 4.55
+    },
+    {
+      "id": "Q23",
+      "category": "Boundary Test",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q24",
+      "category": "Checklist Generation",
+      "weighted_score": 4.25
+    },
+    {
+      "id": "Q25",
+      "category": "Applicability Thresholds",
+      "weighted_score": 4.45
+    }
+  ],
+  "top_issues": [
+    "The response could include more specific guidance on how to apply the information in practical scenarios.",
+    "The response could include more specific examples or guidance on how to implement these duties for higher actionability.",
+    "The response incorrectly describes Section 25 as addressing working hours and conditions for workers, particularly in mines, which is not accurate.",
+    "The response fails to provide the correct content of Section 25 related to health and safety provisions.",
+    "The response lacks actionable insights as it does not provide accurate information about health and safety provisions."
+  ]
+}

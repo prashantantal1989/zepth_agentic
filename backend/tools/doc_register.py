@@ -16,6 +16,9 @@ from backend.tools.middleware import (
     build_filter_request,
     transform_filter_response,
     transform_index_response,
+    transform_company_users,
+    transform_audit_logs,
+    transform_register_list,
 )
 
 logger = logging.getLogger(__name__)
@@ -28,7 +31,7 @@ _TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
 def create_doc_tools(auth, base_url: str) -> list:
-    """Create and return the 4 document register tools bound to *auth* and *base_url*."""
+    """Create and return the 7 document register tools bound to *auth* and *base_url*."""
 
     def _resolve_doc_id(project_id: int, identifier: str) -> int:
         """Resolve a doc number, title, or search term to a numeric document ID."""
@@ -259,4 +262,104 @@ def create_doc_tools(auth, base_url: str) -> list:
             return data["data"]
         return data
 
-    return [get_doc_schema, get_documents, get_doc_detail, get_doc_transmittal_history]
+    @tool
+    def get_company_users(project_id: str, search_term: str) -> dict:
+        """Search for users on the project by name or email.
+
+        Use when you need to find a specific person, resolve a name to a
+        user ID, or look up who is available on the project.
+
+        Args:
+            project_id: The Zepth project ID (e.g., '249')
+            search_term: Name or email fragment to search for (e.g., 'Jay')
+        """
+        pid = int(project_id)
+        headers = auth.get_auth_headers()
+        resp = httpx.post(
+            f"{base_url}/document-register/getcompanyusers",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": auth.user_id,
+                "term": search_term,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_company_users(resp.json())
+
+    @tool
+    def get_audit_logs(project_id: str, document_id: str) -> dict:
+        """Get complete audit trail for a document including version history,
+        transmittal records, cross-module links, and timestamped activity log.
+
+        This is the richest endpoint for understanding a single document's
+        full lifecycle: who did what, when, version changes, transmittal
+        tracking, and related RFIs/submittals.
+
+        Args:
+            project_id: The Zepth project ID (numeric, e.g. '67')
+            document_id: Document identifier — can be the numeric ID (e.g. '42'),
+                         the document number (e.g. '201-ZTP-CON-00002'), or a
+                         title/search term. The tool resolves it automatically.
+        """
+        pid = int(project_id)
+        doc_id = int(document_id) if document_id.isdigit() else _resolve_doc_id(pid, document_id)
+
+        headers = auth.get_auth_headers()
+        resp = httpx.post(
+            f"{base_url}/document-register/auditLogs",
+            headers=headers,
+            json={
+                "document_id": doc_id,
+                "project_id": pid,
+                "user_id": auth.user_id,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_audit_logs(resp.json())
+
+    @tool
+    def get_document_register_list(
+        project_id: str,
+        page: int = 1,
+        sort_by: str = "desc",
+        zepth_module: Optional[str] = None,
+        zepth_module_data_id: Optional[str] = None,
+    ) -> dict:
+        """Get the full project document register with pagination,
+        confidentiality flags, version info, lock status, and cross-module links.
+
+        Use for register-wide statistics (total counts, confidentiality ratios,
+        locked docs, superseded docs), cross-module queries (docs linked to a
+        specific submittal/RFI), and BIM status. Paginated at 50 docs per page.
+
+        Args:
+            project_id: The Zepth project ID (e.g., '249')
+            page: Page number (starts at 1, default 1)
+            sort_by: Sort order — 'desc' (newest first) or 'asc' (oldest first)
+            zepth_module: Optional cross-module filter (e.g., 'submittal', 'rfi')
+            zepth_module_data_id: Optional ID of the linked module record
+        """
+        pid = int(project_id)
+        headers = auth.get_auth_headers()
+        resp = httpx.post(
+            f"{base_url}/document-register/getProjectDocumentRegisterList",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": auth.user_id,
+                "page": page,
+                "sort_column_idx": None,
+                "sort_by": sort_by,
+                "zepth_module": zepth_module,
+                "zepth_module_data_id": zepth_module_data_id,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_register_list(resp.json())
+
+    return [get_doc_schema, get_documents, get_doc_detail, get_doc_transmittal_history,
+            get_company_users, get_audit_logs, get_document_register_list]

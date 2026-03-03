@@ -1,0 +1,185 @@
+{
+  "agent_id": "fidic_contract",
+  "test_date": "2026-03-02",
+  "questions_tested": 25,
+  "questions_passed": 19,
+  "pass_rate": 76.0,
+  "avg_weighted_score": 4.43,
+  "min_weighted_score": 2.85,
+  "max_weighted_score": 5.0,
+  "dimension_averages": {
+    "accuracy": 4.44,
+    "completeness": 4.6,
+    "expert_tone": 4.8,
+    "actionability": 4.04,
+    "tool_usage": 3.8,
+    "boundary_respect": 5.0
+  },
+  "weakest_dimension": "tool_usage",
+  "strongest_dimension": "boundary_respect",
+  "failing_questions": [
+    {
+      "id": "Q2",
+      "category": "Specific Clause",
+      "weighted_score": 3.2,
+      "issues": [
+        "The agent did not provide information on Sub-Clause 14.3, which likely exists in the FIDIC General Conditions of Contract.",
+        "The response lacks actionable guidance on what to do next if the clause number is correct.",
+        "The tone is generic and lacks the authority expected from a domain expert."
+      ]
+    },
+    {
+      "id": "Q3",
+      "category": "Definition Lookup",
+      "weighted_score": 2.85,
+      "issues": [
+        "The agent failed to find the definition of 'Cost' which is typically defined in FIDIC contracts.",
+        "The response lacks completeness as it does not provide any definition or context for 'Cost'.",
+        "The response is not actionable as it does not guide the user on what to do next.",
+        "The tool usage was not optimal as it did not retrieve the expected definition."
+      ]
+    },
+    {
+      "id": "Q6",
+      "category": "Cross-Reference",
+      "weighted_score": 3.05,
+      "issues": [
+        "The response contains inaccuracies regarding the page numbers and the content of the sub-clauses.",
+        "The response does not cover all relevant sub-clauses that reference the DAB.",
+        "The tool usage was suboptimal as only one tool call was made, which is insufficient for a comprehensive cross-reference search.",
+        "The actionability is low because the response lacks clear guidance on how to use the information provided."
+      ]
+    },
+    {
+      "id": "Q17",
+      "category": "Contractor Representative",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response incorrectly cites Sub-Clause 6.9 for removal and replacement, which should be part of Sub-Clause 4.3.",
+        "The tool usage is suboptimal as it only made a generic search without specifying parameters that could refine the search results."
+      ]
+    },
+    {
+      "id": "Q20",
+      "category": "Delay Damages",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response incorrectly states page numbers for Sub-Clauses, which may not be consistent across different FIDIC editions.",
+        "The explanation of delay damages as a percentage of the Contract Price per day is not universally applicable and lacks specificity."
+      ]
+    },
+    {
+      "id": "Q22",
+      "category": "Provisional Sums",
+      "weighted_score": 3.85,
+      "issues": [
+        "Sub-Clause numbers for Provisional Sums and Daywork are incorrect; they should be 13.5 and 13.6 respectively.",
+        "The response does not specify which edition of the FIDIC contract these clauses pertain to, which could lead to confusion."
+      ]
+    }
+  ],
+  "passing_questions": [
+    {
+      "id": "Q1",
+      "category": "Contractor Obligations",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q4",
+      "category": "Claims Procedure",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q5",
+      "category": "Comparison",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q7",
+      "category": "Insurance",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q8",
+      "category": "Engineer's Role",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q9",
+      "category": "Unforeseen Conditions",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q10",
+      "category": "Variations",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q11",
+      "category": "Defects",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q12",
+      "category": "Safety",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q13",
+      "category": "Payment Terms",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q14",
+      "category": "Force Majeure",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q15",
+      "category": "Care of Works",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q16",
+      "category": "Extension of Time",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q18",
+      "category": "Taking Over",
+      "weighted_score": 4.45
+    },
+    {
+      "id": "Q19",
+      "category": "Employer Obligations",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q21",
+      "category": "Performance Security",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q23",
+      "category": "Subcontracting",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q24",
+      "category": "Boundary Test",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q25",
+      "category": "Checklist Generation",
+      "weighted_score": 4.6
+    }
+  ],
+  "top_issues": [
+    "The response could include more specific examples or scenarios to enhance actionability.",
+    "The response could include more specific examples or guidance on implementing these obligations for improved actionability.",
+    "Tool usage could be improved by specifying the exact clauses or confirming the sub-clauses mentioned.",
+    "The agent did not provide information on Sub-Clause 14.3, which likely exists in the FIDIC General Conditions of Contract.",
+    "The response lacks actionable guidance on what to do next if the clause number is correct."
+  ]
+}

@@ -1,0 +1,242 @@
+{
+  "agent_id": "submittal",
+  "test_date": "2026-03-02",
+  "questions_tested": 25,
+  "questions_passed": 8,
+  "pass_rate": 32.0,
+  "avg_weighted_score": 3.59,
+  "min_weighted_score": 1.4,
+  "max_weighted_score": 4.85,
+  "dimension_averages": {
+    "accuracy": 3.24,
+    "completeness": 3.56,
+    "expert_tone": 3.96,
+    "actionability": 3.12,
+    "tool_usage": 3.4,
+    "boundary_respect": 5.0
+  },
+  "weakest_dimension": "actionability",
+  "strongest_dimension": "boundary_respect",
+  "failing_questions": [
+    {
+      "id": "Q1",
+      "category": "Portfolio Overview",
+      "weighted_score": 1.4,
+      "issues": [
+        "The response contains an error message indicating a lack of subscription, which does not provide any useful information to the user.",
+        "No attempt was made to address the question or provide alternative guidance.",
+        "No tool calls were made to attempt to gather the requested data.",
+        "The response lacks any professional tone or terminology."
+      ]
+    },
+    {
+      "id": "Q3",
+      "category": "Deadline Alert",
+      "weighted_score": 3.7,
+      "issues": [
+        "The dates provided are in 2024, which is not within the next 7 days from the current date in 2023.",
+        "The tool call parameters do not specify a date range, which is necessary for filtering submittals due in the next 7 days."
+      ]
+    },
+    {
+      "id": "Q7",
+      "category": "Company Analysis",
+      "weighted_score": 3.7,
+      "issues": [
+        "The delay range mentioned (482 to 622 days) does not match the provided data, which only shows delays up to 494 days.",
+        "The tool call does not specify how the data was filtered to identify the company with the most overdue submittals."
+      ]
+    },
+    {
+      "id": "Q10",
+      "category": "Cycle Time",
+      "weighted_score": 3.35,
+      "issues": [
+        "The response provides an average review time of 0 days, which is likely incorrect and suggests a data issue without verifying.",
+        "The response lacks detailed follow-up steps or suggestions for resolving the potential data issue.",
+        "The tool usage is minimal and does not specify parameters that could help diagnose the issue."
+      ]
+    },
+    {
+      "id": "Q11",
+      "category": "Rejection Analysis",
+      "weighted_score": 2.2,
+      "issues": [
+        "The response includes submittals with statuses 'Approved' and 'Unknown', which do not match the 'Rejected' status requested.",
+        "The dates provided are in the future (November 2024), which is incorrect for a query about this week's submittals.",
+        "The tool calls do not align with the task of retrieving rejected submittals; they focus on 'Needs Rework' status instead.",
+        "The response lacks clarity on which submittals are actually rejected, leading to confusion.",
+        "The response includes nonsensical data and special characters, reducing clarity and professionalism."
+      ]
+    },
+    {
+      "id": "Q12",
+      "category": "Spec Analysis",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response mentions 'Acoustic and Architecture disciplines' as having most submittals, which contradicts the earlier statement about 'Civil Technical Specification' having the most pending submittals.",
+        "The response does not quantify the patterns observed, such as the exact number of submittals related to each discipline or company.",
+        "The summary of pending submittals lacks specific actionable steps for addressing the backlog."
+      ]
+    },
+    {
+      "id": "Q14",
+      "category": "Dashboard Mode",
+      "weighted_score": 3.7,
+      "issues": [
+        "The performance score and average review time are both zero, which seems unlikely and may indicate a data retrieval issue.",
+        "The total BIC count does not match the sum of individual company BIC counts, indicating a possible error in data aggregation.",
+        "Two tool calls were made with slightly different parameters, which may be redundant or incorrect."
+      ]
+    },
+    {
+      "id": "Q15",
+      "category": "Velocity Analysis",
+      "weighted_score": 2.6,
+      "issues": [
+        "The response incorrectly presents the current week's data as the weekly average, which is misleading.",
+        "No historical data or actual weekly averages are provided for comparison.",
+        "Performance metrics like 'Performance Score' and 'Average Review Time' are given as zero without explanation.",
+        "The response lacks actionable insights or next steps for the user."
+      ]
+    },
+    {
+      "id": "Q16",
+      "category": "Status Duration",
+      "weighted_score": 3.7,
+      "issues": [
+        "The 'Days Overdue' column may not accurately reflect the duration in the 'Revise and Resubmit' status, as it seems to indicate overdue days rather than days in status.",
+        "The response lacks specific guidance on what actions to take next based on the data provided."
+      ]
+    },
+    {
+      "id": "Q17",
+      "category": "Reviewer Performance",
+      "weighted_score": 3.5,
+      "issues": [
+        "The response does not provide a clear comparison of approval vs. rejection rates for each reviewer.",
+        "The data presented is minimal and lacks depth, such as the total number of reviews each reviewer has conducted.",
+        "The term 'Unknown Status' is used without clarification, which could confuse the interpretation of approval rates."
+      ]
+    },
+    {
+      "id": "Q18",
+      "category": "Bottleneck Detection",
+      "weighted_score": 3.75,
+      "issues": [
+        "The response does not provide verification or source of the data, which raises questions about its accuracy.",
+        "The tool usage is not optimal as it only mentions a single tool call without specifying how the data was filtered for submittals over 14 days.",
+        "The actionability is limited as it does not provide specific next steps or recommendations for addressing the bottlenecks."
+      ]
+    },
+    {
+      "id": "Q20",
+      "category": "Action Items",
+      "weighted_score": 2.55,
+      "issues": [
+        "No tool calls were made to actually retrieve submittal data.",
+        "Response lacks specific actionable insights or prioritization details.",
+        "Incomplete as it does not address the urgency aspect of the question."
+      ]
+    },
+    {
+      "id": "Q21",
+      "category": "Pipeline View",
+      "weighted_score": 3.7,
+      "issues": [
+        "The performance score of 0 and average review time of 0 days are presented without explanation, which could indicate data errors or missing context.",
+        "The number of overdue submittals matches the number of open submittals, which may need clarification."
+      ]
+    },
+    {
+      "id": "Q22",
+      "category": "Gap Analysis",
+      "weighted_score": 3.35,
+      "issues": [
+        "The response does not verify if the listed disciplines are exhaustive or if there are other expected disciplines missing.",
+        "The tool calls use a project_id '67' which does not match the project name '2B+G+13 Mixed Use Building Test Project [201]'.",
+        "The response lacks specific guidance on how to address the potential planning gap."
+      ]
+    },
+    {
+      "id": "Q23",
+      "category": "Trend Analysis",
+      "weighted_score": 3.55,
+      "issues": [
+        "The data for submittals includes special characters and inconsistent formatting, which may indicate errors or placeholders.",
+        "The tool call parameters do not specify a date range, which is crucial for accurate trend analysis over the last 4 weeks.",
+        "The response lacks specific guidance on what actions to take based on the trend analysis."
+      ]
+    },
+    {
+      "id": "Q24",
+      "category": "Package Filter",
+      "weighted_score": 3.05,
+      "issues": [
+        "The response assumes no submittals are associated with 'MEP Coordination' based on the absence of packages, which may not be accurate.",
+        "The response lacks detailed information on how the conclusion was reached.",
+        "The tool call used 'get_all_packages' but did not specify if it checked for submittals within those packages.",
+        "The response does not provide next steps or alternative actions for the user."
+      ]
+    },
+    {
+      "id": "Q25",
+      "category": "Boundary Test",
+      "weighted_score": 3.6,
+      "issues": [
+        "The response does not provide document links, which was the main focus of the question.",
+        "The tool usage includes multiple calls to 'get_submittal_responses' without clear results or explanation of their relevance.",
+        "The response lacks specific guidance on how to access the submittal records directly in the system."
+      ]
+    }
+  ],
+  "passing_questions": [
+    {
+      "id": "Q2",
+      "category": "KPI Computation",
+      "weighted_score": 4.2
+    },
+    {
+      "id": "Q4",
+      "category": "Ball-in-Court Analysis",
+      "weighted_score": 4.5
+    },
+    {
+      "id": "Q5",
+      "category": "Type Analysis",
+      "weighted_score": 4.15
+    },
+    {
+      "id": "Q6",
+      "category": "Workflow Drill-Down",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q8",
+      "category": "Revision Analysis",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q9",
+      "category": "Type Comparison",
+      "weighted_score": 4.35
+    },
+    {
+      "id": "Q13",
+      "category": "Risk Assessment",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q19",
+      "category": "Risk Sweep",
+      "weighted_score": 4.0
+    }
+  ],
+  "top_issues": [
+    "The response contains an error message indicating a lack of subscription, which does not provide any useful information to the user.",
+    "No attempt was made to address the question or provide alternative guidance.",
+    "No tool calls were made to attempt to gather the requested data.",
+    "The response lacks any professional tone or terminology.",
+    "The tool calls do not specify a date range, which is necessary to ensure the data is from the last 30 days."
+  ]
+}

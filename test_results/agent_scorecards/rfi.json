@@ -1,0 +1,228 @@
+{
+  "agent_id": "rfi",
+  "test_date": "2026-03-02",
+  "questions_tested": 25,
+  "questions_passed": 9,
+  "pass_rate": 36.0,
+  "avg_weighted_score": 3.89,
+  "min_weighted_score": 2.65,
+  "max_weighted_score": 5.0,
+  "dimension_averages": {
+    "accuracy": 3.64,
+    "completeness": 3.92,
+    "expert_tone": 4.24,
+    "actionability": 3.48,
+    "tool_usage": 3.56,
+    "boundary_respect": 5.0
+  },
+  "weakest_dimension": "actionability",
+  "strongest_dimension": "boundary_respect",
+  "failing_questions": [
+    {
+      "id": "Q1",
+      "category": "Portfolio Overview",
+      "weighted_score": 3.55,
+      "issues": [
+        "The total counts of open and overdue RFIs are incorrect; they should be 10 each, but the breakdown suggests otherwise.",
+        "The tool usage is inefficient with redundant calls for projects not listed in the response."
+      ]
+    },
+    {
+      "id": "Q2",
+      "category": "Ball-in-Court Analysis",
+      "weighted_score": 3.7,
+      "issues": [
+        "The due dates for RFIs are outdated, suggesting the data might not be current.",
+        "The tool call used 'project_id': '67', which does not match the project name '2B+G+13 Mixed Use Building Test Project [201]'.",
+        "The response does not quantify the extent of the bottleneck beyond stating that many RFIs are overdue."
+      ]
+    },
+    {
+      "id": "Q3",
+      "category": "Workflow Drill-Down",
+      "weighted_score": 3.5,
+      "issues": [
+        "The response lacks detailed information on who reviewed the RFI and their specific responses, which is crucial for a complete workflow chain.",
+        "The response does not provide a clear sequence of actions or decisions made by each reviewer, which affects actionability.",
+        "There is no mention of any potential discrepancies or uncertainties in the data provided."
+      ]
+    },
+    {
+      "id": "Q5",
+      "category": "Pattern Recognition",
+      "weighted_score": 3.2,
+      "issues": [
+        "The response does not specify the exact number of rejections for each RFI, which is crucial for verifying the claim of 'more than twice'.",
+        "The tool usage is inefficient with a large number of unnecessary 'get_rfi_detail' calls without clear justification.",
+        "The response lacks detailed analysis or insights into why these RFIs might indicate coordination issues."
+      ]
+    },
+    {
+      "id": "Q6",
+      "category": "Filtered Query",
+      "weighted_score": 2.65,
+      "issues": [
+        "The response includes RFIs with a 'Closed' status, which should not be considered overdue.",
+        "The tool call lacks specific parameters to filter by company and overdue status.",
+        "The response does not provide clear next steps or actionable insights.",
+        "The response does not verify if the RFIs are indeed overdue based on the current date."
+      ]
+    },
+    {
+      "id": "Q7",
+      "category": "Priority Analysis",
+      "weighted_score": 3.7,
+      "issues": [
+        "The data provided in the RFI status breakdown table does not match the typical format or expected totals, which raises questions about its accuracy.",
+        "The tool usage lacks clarity on how the data was processed to generate the breakdown, indicating potential suboptimal parameter usage."
+      ]
+    },
+    {
+      "id": "Q9",
+      "category": "Closure Analysis",
+      "weighted_score": 3.35,
+      "issues": [
+        "The response only lists one RFI, which may not be comprehensive for the entire week.",
+        "The tool calls do not specify filtering for the current week, which is necessary for accurate results.",
+        "The response lacks context on how the data was filtered for the current week."
+      ]
+    },
+    {
+      "id": "Q11",
+      "category": "Risk Assessment",
+      "weighted_score": 3.85,
+      "issues": [
+        "The response lists 'Unknown' for schedule and cost impacts without providing any estimation or analysis.",
+        "The response does not quantify the potential schedule impact, which is a key part of the question."
+      ]
+    },
+    {
+      "id": "Q12",
+      "category": "Status Query",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response lacks verification of the data retrieved from the tool call.",
+        "No details on how the Draft status was determined from the tool output."
+      ]
+    },
+    {
+      "id": "Q13",
+      "category": "Cross-Project Comparison",
+      "weighted_score": 3.55,
+      "issues": [
+        "Did not attempt to make any tool calls to verify project access or data.",
+        "Response lacks actionable guidance on how to proceed with the comparison."
+      ]
+    },
+    {
+      "id": "Q15",
+      "category": "Creator Analysis",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response does not provide verification or caveats for the data presented, which could lead to potential inaccuracies.",
+        "The tool usage is suboptimal as it only shows a single call without parameters that ensure the data is filtered or sorted correctly."
+      ]
+    },
+    {
+      "id": "Q16",
+      "category": "Dashboard Mode",
+      "weighted_score": 3.55,
+      "issues": [
+        "The total number of overdue RFIs is incorrectly listed as 35, which matches the total RFIs, suggesting a data error.",
+        "The tool call does not specify how the detailed status table was generated, indicating potential missing tool calls.",
+        "Actionability is limited as the insights provided are general observations without specific next steps or quantification."
+      ]
+    },
+    {
+      "id": "Q18",
+      "category": "Cross-Reference",
+      "weighted_score": 2.9,
+      "issues": [
+        "The response does not provide any information on the status of RFIs, which was part of the question.",
+        "The agent did not specify how it determined that no RFIs reference drawing AD_103, leading to potential accuracy concerns.",
+        "The response lacks actionable guidance for the user on what to do next."
+      ]
+    },
+    {
+      "id": "Q20",
+      "category": "Type Analysis",
+      "weighted_score": 3.7,
+      "issues": [
+        "The response includes an 'Other' category not requested in the question, which could confuse the user.",
+        "The response does not provide any caveats or verification of the data accuracy."
+      ]
+    },
+    {
+      "id": "Q22",
+      "category": "Dependency Analysis",
+      "weighted_score": 3.95,
+      "issues": [
+        "The tool call used 'project_id': '67', which does not match the project name mentioned in the response. This could lead to incorrect data retrieval.",
+        "The response lacks specific next steps or guidance on how to obtain further details about Amit Singh's involvement in other capacities."
+      ]
+    },
+    {
+      "id": "Q23",
+      "category": "Recent Activity",
+      "weighted_score": 3.85,
+      "issues": [
+        "The dates provided in the response are from 2024, which is likely incorrect given the current year is 2023. This raises concerns about the accuracy of the data.",
+        "The response does not specify if the data is up-to-date or if there might be any delays in data synchronization."
+      ]
+    }
+  ],
+  "passing_questions": [
+    {
+      "id": "Q4",
+      "category": "KPI Computation",
+      "weighted_score": 4.35
+    },
+    {
+      "id": "Q8",
+      "category": "Discipline Filter",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q10",
+      "category": "Response History",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q14",
+      "category": "Trend Analysis",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q17",
+      "category": "Location Analysis",
+      "weighted_score": 4.1
+    },
+    {
+      "id": "Q19",
+      "category": "Risk Sweep",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q21",
+      "category": "Boundary Test",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q24",
+      "category": "Aging Analysis",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q25",
+      "category": "Root Cause Analysis",
+      "weighted_score": 4.6
+    }
+  ],
+  "top_issues": [
+    "The total counts of open and overdue RFIs are incorrect; they should be 10 each, but the breakdown suggests otherwise.",
+    "The tool usage is inefficient with redundant calls for projects not listed in the response.",
+    "The due dates for RFIs are outdated, suggesting the data might not be current.",
+    "The tool call used 'project_id': '67', which does not match the project name '2B+G+13 Mixed Use Building Test Project [201]'.",
+    "The response does not quantify the extent of the bottleneck beyond stating that many RFIs are overdue."
+  ]
+}

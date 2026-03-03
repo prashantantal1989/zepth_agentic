@@ -17,6 +17,13 @@ from backend.tools.submittal_middleware import (
     transform_submittal_detail_response,
     transform_submittal_filter_response,
     transform_submittal_index_response,
+    transform_dashboard_response,
+    transform_responses,
+    transform_packages,
+    transform_package_detail,
+    transform_package_items,
+    transform_workflow_templates,
+    transform_draft_submittals,
 )
 
 logger = logging.getLogger(__name__)
@@ -29,7 +36,7 @@ _TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
 def create_submittal_tools(auth, base_url: str) -> list:
-    """Create and return the 4 submittal tools bound to *auth* and *base_url*."""
+    """Create and return the 12 submittal tools bound to *auth* and *base_url*."""
 
     @tool
     def get_submittal_schema(project_id: str) -> dict:
@@ -219,4 +226,280 @@ def create_submittal_tools(auth, base_url: str) -> list:
 
         return result
 
-    return [get_submittal_schema, get_submittals, get_submittal_detail, get_ball_in_court]
+    @tool
+    def get_submittal_dashboard(
+        project_id: str,
+        status: Optional[str] = None,
+        submittal_type: Optional[str] = None,
+        responsible_company: Optional[str] = None,
+    ) -> dict:
+        """Get pre-computed submittal dashboard analytics including status
+        breakdown, overdue counts, performance score, average review time,
+        and ball-in-court counts per company.
+
+        Use this as the FIRST call in dashboard report and risk sweep flows.
+        Returns instant KPIs without needing multiple filtered API calls.
+        For Q&A queries needing resolved names, use get_submittals instead.
+
+        Args:
+            project_id: The Zepth project ID (e.g., '249')
+            status: Optional status filter (use -1 for all statuses including Closed)
+            submittal_type: Optional submittal type filter (name from schema)
+            responsible_company: Optional company filter (name from schema)
+        """
+        pid = int(project_id)
+
+        # Resolve filter names to IDs if schema is cached
+        if pid not in _schema_cache:
+            get_submittal_schema.invoke(project_id)
+        schema = _schema_cache.get(pid, {})
+
+        from backend.tools.submittal_middleware import _resolve_ids
+        type_ids = _resolve_ids(submittal_type, schema.get("types", []))
+        status_ids = _resolve_ids(status, schema.get("statuses", []))
+        company_ids = _resolve_ids(responsible_company, schema.get("responsible_companies", []))
+
+        headers = auth.get_auth_headers()
+        resp = httpx.post(
+            f"{base_url}/submittal/getallsubmittalItemDashboard",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": auth.user_id,
+                "get_previous_revision": 0,
+                "type_filter": type_ids[0] if type_ids else 0,
+                "status_filter": status_ids[0] if status_ids else -1,
+                "responsible_company": company_ids[0] if company_ids else 0,
+                "created_filter": 0,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_dashboard_response(resp.json())
+
+    @tool
+    def get_submittal_responses(
+        project_id: str,
+        submittal_item_id: str,
+        approver_id: int = 0,
+    ) -> dict:
+        """Get the full response chain for a submittal item — every reviewer's
+        response at every workflow step.
+
+        Each response includes reviewer identity, company, designation,
+        response status, comment text, official response flag, and any
+        attached Document Register items.
+
+        Use this for full audit trail queries like "Show me every comment
+        and action on this submittal."
+
+        Args:
+            project_id: The Zepth project ID
+            submittal_item_id: The numeric submittal item ID
+            approver_id: Filter to specific approver (0 = all approvers)
+        """
+        pid = int(project_id)
+        sid = int(submittal_item_id)
+
+        headers = auth.get_auth_headers()
+        resp = httpx.post(
+            f"{base_url}/submittal-response/get-responses",
+            headers=headers,
+            json={
+                "submittal_item_id": sid,
+                "approver_id": approver_id,
+                "project_id": pid,
+                "user_id": auth.user_id,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_responses(resp.json())
+
+    @tool
+    def get_official_responses(
+        project_id: str,
+        submittal_item_id: str,
+        approver_id: int = 0,
+    ) -> dict:
+        """Get only the official responses for a submittal item — the formal
+        review record (responses where official_response=1).
+
+        Use this for formal queries like "What was the official verdict on
+        this submittal?" For full audit trails, use get_submittal_responses.
+
+        Args:
+            project_id: The Zepth project ID
+            submittal_item_id: The numeric submittal item ID
+            approver_id: Filter to specific approver (0 = all approvers)
+        """
+        pid = int(project_id)
+        sid = int(submittal_item_id)
+
+        headers = auth.get_auth_headers()
+        resp = httpx.post(
+            f"{base_url}/submittal-response/official-responses",
+            headers=headers,
+            json={
+                "submittal_item_id": sid,
+                "approver_id": approver_id,
+                "project_id": pid,
+                "user_id": auth.user_id,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_responses(resp.json())
+
+    @tool
+    def get_all_packages(project_id: str) -> dict:
+        """Get all submittal packages on a project.
+
+        Returns a lightweight list: id, title, description, created_by,
+        and created_at per package. Use this to discover packages, then
+        drill into specific packages with get_package_items.
+
+        Args:
+            project_id: The Zepth project ID
+        """
+        pid = int(project_id)
+
+        headers = auth.get_auth_headers()
+        resp = httpx.post(
+            f"{base_url}/submittal/getAllPackage",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": auth.user_id,
+                "type_filter": 0,
+                "status_filter": 0,
+                "responsible_company": 0,
+                "created_filter": 0,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_packages(resp.json())
+
+    @tool
+    def get_package_detail(project_id: str, package_id: str) -> dict:
+        """Get package metadata and attached documents for a specific package.
+
+        Returns package info plus all documents attached at the package level
+        with file name, size, URL, and creation info.
+
+        Args:
+            project_id: The Zepth project ID
+            package_id: The numeric package ID from get_all_packages
+        """
+        pid = int(project_id)
+        pkg_id = int(package_id)
+
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+        resp = httpx.post(
+            f"{base_url}/submittal/view-package",
+            headers=headers,
+            json={
+                "id": pkg_id,
+                "project_id": pid,
+                "user_id": str(auth.user_id),
+                "token": token,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_package_detail(resp.json())
+
+    @tool
+    def get_package_items(project_id: str, package_id: str) -> dict:
+        """Get all submittal items within a specific package.
+
+        Each item includes status, submittal_type (resolved name),
+        company_name, and specification_title. Use this to compute
+        per-package health: count Open, Closed, Rejected, Revise &
+        Resubmit items and flag at-risk packages.
+
+        Args:
+            project_id: The Zepth project ID
+            package_id: The numeric package ID from get_all_packages
+        """
+        pid = int(project_id)
+        pkg_id = int(package_id)
+
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+        resp = httpx.post(
+            f"{base_url}/submittal/get-exist-items",
+            headers=headers,
+            json={
+                "pid": pkg_id,
+                "project_id": pid,
+                "user_id": str(auth.user_id),
+                "token": token,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_package_items(resp.json())
+
+    @tool
+    def get_workflow_templates(project_id: str) -> dict:
+        """Get the list of workflow templates configured for a project.
+
+        Each template has id, name, status (Active/Inactive), and who
+        last modified it. Use for configuration health checks and to
+        explain why certain submittals follow specific review chains.
+
+        Args:
+            project_id: The Zepth project ID
+        """
+        pid = int(project_id)
+
+        headers = auth.get_auth_headers()
+        resp = httpx.post(
+            f"{base_url}/submittals-workflow/get-templates",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": auth.user_id,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_workflow_templates(resp.json())
+
+    @tool
+    def get_draft_submittals(project_id: str) -> dict:
+        """Get all submittals in Draft status (pipeline visibility).
+
+        Drafts are invisible to the filter API and represent submittals
+        being prepared but not yet submitted. This gives a forward-looking
+        view of the submittal pipeline.
+
+        Args:
+            project_id: The Zepth project ID
+        """
+        pid = int(project_id)
+
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+        resp = httpx.post(
+            f"{base_url}/submittal/getDraftSubmittals",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": str(auth.user_id),
+                "token": token,
+            },
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+        return transform_draft_submittals(resp.json())
+
+    return [
+        get_submittal_schema, get_submittals, get_submittal_detail, get_ball_in_court,
+        get_submittal_dashboard, get_submittal_responses, get_official_responses,
+        get_all_packages, get_package_detail, get_package_items,
+        get_workflow_templates, get_draft_submittals,
+    ]

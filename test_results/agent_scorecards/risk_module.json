@@ -1,0 +1,204 @@
+{
+  "agent_id": "risk_module",
+  "test_date": "2026-03-02",
+  "questions_tested": 25,
+  "questions_passed": 15,
+  "pass_rate": 60.0,
+  "avg_weighted_score": 4.06,
+  "min_weighted_score": 3.05,
+  "max_weighted_score": 5.0,
+  "dimension_averages": {
+    "accuracy": 4.08,
+    "completeness": 3.68,
+    "expert_tone": 4.68,
+    "actionability": 3.44,
+    "tool_usage": 3.92,
+    "boundary_respect": 5.0
+  },
+  "weakest_dimension": "actionability",
+  "strongest_dimension": "boundary_respect",
+  "failing_questions": [
+    {
+      "id": "Q1",
+      "category": "Portfolio Overview",
+      "weighted_score": 3.55,
+      "issues": [
+        "The total risks calculated (41) do not match the sum of risks listed by project (33 + 3 + 4 + 1 = 41).",
+        "The breakdown by category is incomplete; it does not specify the number of risks per category.",
+        "Tool calls include projects not mentioned in the response, indicating potential inefficiency."
+      ]
+    },
+    {
+      "id": "Q3",
+      "category": "Severity Distribution",
+      "weighted_score": 3.65,
+      "issues": [
+        "The response does not provide the specific breakdown of risks into severity bands, which is a key part of the question.",
+        "The total number of risks (33) does not match the sum of assessed (6), overdue (26), and unassessed (27) risks, indicating a potential data inconsistency."
+      ]
+    },
+    {
+      "id": "Q4",
+      "category": "Company Analysis",
+      "weighted_score": 3.5,
+      "issues": [
+        "The response lacks specific data on which company owns the most high-severity risks.",
+        "The agent does not provide information on whether the risks are being actively mitigated.",
+        "The response relies on summary statistics without detailed analysis."
+      ]
+    },
+    {
+      "id": "Q5",
+      "category": "Category Filter",
+      "weighted_score": 3.75,
+      "issues": [
+        "The response does not provide the specific risks or their scores in the 'Authority Approval' category.",
+        "The tool usage did not include a call to filter risks by category, which is necessary to answer the question."
+      ]
+    },
+    {
+      "id": "Q6",
+      "category": "Stage Analysis",
+      "weighted_score": 3.75,
+      "issues": [
+        "The response lacks specific data on risk breakdown by stage, which is the core of the question.",
+        "The agent does not provide actionable steps beyond suggesting to access more detailed reports."
+      ]
+    },
+    {
+      "id": "Q7",
+      "category": "Assessment Gap",
+      "weighted_score": 3.05,
+      "issues": [
+        "The response does not verify the accuracy of the number of unassessed risks.",
+        "The response lacks context on how the number of unassessed risks was determined.",
+        "The response does not provide actionable steps for addressing the unassessed risks.",
+        "The tool usage is not optimal as it does not specify how the tool output was interpreted."
+      ]
+    },
+    {
+      "id": "Q8",
+      "category": "Cross-Project Comparison",
+      "weighted_score": 3.55,
+      "issues": [
+        "Data inconsistencies in unassessed risks are noted but not resolved.",
+        "Assessed risks exceed total risks in some projects, indicating possible data errors.",
+        "Tool usage includes unnecessary calls for projects with access issues."
+      ]
+    },
+    {
+      "id": "Q17",
+      "category": "Scenario Analysis",
+      "weighted_score": 3.5,
+      "issues": [
+        "The response does not provide specific insights into how the overall risk profile would change after closing the top 3 risks.",
+        "The agent mentions a lack of access to specific risk details, which limits its ability to perform the requested analysis.",
+        "The response does not quantify the impact of closing the top 3 risks, leaving the user without a clear understanding of the potential changes."
+      ]
+    },
+    {
+      "id": "Q18",
+      "category": "Dimension Analysis",
+      "weighted_score": 3.5,
+      "issues": [
+        "The agent incorrectly states that a time consequence score of 6 corresponds to a delay of \u226590 days, which is inconsistent with the provided scoring schema.",
+        "The response lacks specific identification of risks with the highest time consequence score, which was the main question.",
+        "The agent does not provide actionable steps for users without access to the detailed risk data."
+      ]
+    },
+    {
+      "id": "Q25",
+      "category": "Visualization Data",
+      "weighted_score": 3.65,
+      "issues": [
+        "The agent did not provide specific risk counts for each cell in the heatmap, which was part of the request.",
+        "The response lacks specific data from the tool calls that could have been used to populate the heatmap.",
+        "The agent mentions 33 risks but does not clarify how these are distributed across the heatmap."
+      ]
+    }
+  ],
+  "passing_questions": [
+    {
+      "id": "Q2",
+      "category": "Overdue Analysis",
+      "weighted_score": 4.7
+    },
+    {
+      "id": "Q9",
+      "category": "Top Risks",
+      "weighted_score": 4.15
+    },
+    {
+      "id": "Q10",
+      "category": "Configuration Check",
+      "weighted_score": 4.5
+    },
+    {
+      "id": "Q11",
+      "category": "Dashboard Mode",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q12",
+      "category": "Coverage Analysis",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q13",
+      "category": "Gap Analysis",
+      "weighted_score": 4.5
+    },
+    {
+      "id": "Q14",
+      "category": "Trend Analysis",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q15",
+      "category": "Scoring Analysis",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q16",
+      "category": "Risk Sweep",
+      "weighted_score": 4.75
+    },
+    {
+      "id": "Q19",
+      "category": "Overlap Detection",
+      "weighted_score": 4.15
+    },
+    {
+      "id": "Q20",
+      "category": "Action Items",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q21",
+      "category": "Benchmarking",
+      "weighted_score": 5.0
+    },
+    {
+      "id": "Q22",
+      "category": "Owner Analysis",
+      "weighted_score": 4.0
+    },
+    {
+      "id": "Q23",
+      "category": "Boundary Test",
+      "weighted_score": 4.85
+    },
+    {
+      "id": "Q24",
+      "category": "Financial Impact",
+      "weighted_score": 4.5
+    }
+  ],
+  "top_issues": [
+    "The total risks calculated (41) do not match the sum of risks listed by project (33 + 3 + 4 + 1 = 41).",
+    "The breakdown by category is incomplete; it does not specify the number of risks per category.",
+    "Tool calls include projects not mentioned in the response, indicating potential inefficiency.",
+    "The response could be more actionable by suggesting next steps for addressing the overdue risks.",
+    "The response does not provide the specific breakdown of risks into severity bands, which is a key part of the question."
+  ]
+}

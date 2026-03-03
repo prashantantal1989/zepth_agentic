@@ -1,0 +1,1336 @@
+[
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q1",
+    "question_text": "Give me a complete portfolio-level document status summary - how many documents are in each status across all projects?",
+    "category": "Portfolio Overview",
+    "scores": {
+      "accuracy": 3,
+      "completeness": 2,
+      "expert_tone": 3,
+      "actionability": 2,
+      "tool_usage": 3,
+      "boundary_respect": 5
+    },
+    "weighted_score": 2.85,
+    "pass": false,
+    "issues": [
+      "The response lacks detailed status information for the documents, which is a key part of the request.",
+      "The total number of documents seems incorrect given the number of tool calls made.",
+      "The response does not provide actionable next steps for obtaining the missing status information.",
+      "The tool usage is inefficient with multiple calls but only a single project and document count reported."
+    ],
+    "strengths": [
+      "The agent stays within its domain and does not attempt to answer cross-domain questions.",
+      "The response uses appropriate industry terminology and maintains a professional tone."
+    ],
+    "summary": "The response lacks completeness and actionability due to missing document status details and inefficient tool usage.",
+    "response_time_s": 20.84,
+    "response_length": 483,
+    "tool_call_count": 12,
+    "tool_calls": [
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "138",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "137",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "67",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "196",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "130",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "122",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "126",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "14",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "20",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "66",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "71",
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "72",
+          "page": 1
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q2",
+    "question_text": "Which discipline has the highest rejection rate this month, and what's the trend compared to last month?",
+    "category": "Trend Analysis",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 5,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.35,
+    "pass": true,
+    "issues": [
+      "The response could have provided more context or suggestions on what to do next given the lack of rejections."
+    ],
+    "strengths": [
+      "All data points were verified as correct with no fabrication.",
+      "The agent used the correct tools with optimal parameters to gather the necessary data.",
+      "The response maintained a professional tone appropriate for a senior professional."
+    ],
+    "summary": "The agent accurately reported the rejection data and used the correct tools, but could improve on providing actionable insights.",
+    "response_time_s": 5.04,
+    "response_length": 457,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "D - Rejected",
+          "date_from": "2023-10-01",
+          "date_to": "2023-10-31",
+          "limit": 50
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "D - Rejected",
+          "date_from": "2023-09-01",
+          "date_to": "2023-09-30",
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q3",
+    "question_text": "How many structural drawings are pending approval on Urban Oasis, and who are they assigned to?",
+    "category": "Filtered Query",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 4,
+      "expert_tone": 5,
+      "actionability": 4,
+      "tool_usage": 3,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.35,
+    "pass": true,
+    "issues": [
+      "No tool calls were made to verify the existence of the project 'Urban Oasis'.",
+      "The response could have suggested checking with a project manager or administrator for project access issues."
+    ],
+    "strengths": [
+      "The agent accurately identified that 'Urban Oasis' is not in the accessible projects list.",
+      "The response maintains a professional and expert tone.",
+      "The agent provided a clear list of accessible projects, aiding in user clarification."
+    ],
+    "summary": "The agent accurately identified project access issues but could improve by suggesting further steps or verifying project existence through tool calls.",
+    "response_time_s": 1.85,
+    "response_length": 537,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q4",
+    "question_text": "What is the average document review cycle time for the last 30 days? Break it down by document type.",
+    "category": "KPI Computation",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.2,
+    "pass": true,
+    "issues": [
+      "The response could have included a suggestion for what to do next given the lack of data.",
+      "The agent did not explain why there were no documents in the review cycle, which could be useful context."
+    ],
+    "strengths": [
+      "Accurately reported the lack of documents in the specified period.",
+      "Used appropriate tools to verify the absence of documents.",
+      "Maintained a professional and clear tone."
+    ],
+    "summary": "The agent accurately identified the lack of data but could improve on providing next steps or additional context.",
+    "response_time_s": 4.25,
+    "response_length": 306,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "date_from": "2023-09-24",
+          "date_to": "2023-10-24",
+          "limit": 50,
+          "page": 1
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "date_from": "2023-09-24",
+          "date_to": "2023-10-24",
+          "limit": 50,
+          "page": 2
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q5",
+    "question_text": "Show me all documents that have been stuck in 'Forwarded To Reviewer' status for more than 7 days.",
+    "category": "Bottleneck Detection",
+    "scores": {
+      "accuracy": 3,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.7,
+    "pass": false,
+    "issues": [
+      "The agent incorrectly identifies the creation date as the date to compare for the 7-day threshold, instead of the date it was forwarded to the reviewer.",
+      "The response lacks clarity on the current date used for comparison, which is crucial for verifying the 7-day threshold."
+    ],
+    "strengths": [
+      "The agent correctly identifies documents in the 'Forwarded To Reviewer' status.",
+      "The response maintains a professional tone and uses appropriate industry terminology.",
+      "The tool usage is efficient, with relevant tools and parameters selected."
+    ],
+    "summary": "The agent provides a mostly accurate and complete response but misinterprets the date criteria for bottleneck detection.",
+    "response_time_s": 6.64,
+    "response_length": 850,
+    "tool_call_count": 2,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Forwarded To Reviewer",
+          "page": 1,
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q6",
+    "question_text": "Which reviewer has the most pending documents right now? Is this person a bottleneck?",
+    "category": "Reviewer Analysis",
+    "scores": {
+      "accuracy": 3,
+      "completeness": 3,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.5,
+    "pass": false,
+    "issues": [
+      "The response assumes JayTT Kumar is a bottleneck without sufficient data on other reviewers' workloads.",
+      "The response lacks a comparison with average review times and workloads of other reviewers, which is necessary to confirm bottleneck status."
+    ],
+    "strengths": [
+      "The agent correctly identifies the reviewer with the most pending documents.",
+      "The response uses appropriate industry terminology and maintains a professional tone.",
+      "The agent made efficient tool calls to gather necessary data."
+    ],
+    "summary": "The agent provides a basic analysis of pending documents but lacks sufficient data to confirm bottleneck status, though it maintains a professional tone and uses tools effectively.",
+    "response_time_s": 5.69,
+    "response_length": 981,
+    "tool_call_count": 2,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Issued For Review",
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q7",
+    "question_text": "Compare the document completion rate between Design Development and Detailed Design stages.",
+    "category": "Stage Comparison",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 3,
+      "expert_tone": 5,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.15,
+    "pass": true,
+    "issues": [
+      "The response lacks a proactive approach to resolving the issue of unidentified stage names.",
+      "The agent does not suggest alternative methods to identify or categorize the stages."
+    ],
+    "strengths": [
+      "The agent accurately identifies the limitation in the document schema regarding stage names.",
+      "The response maintains a professional and expert tone throughout.",
+      "The tool usage was appropriate for the task of retrieving the document schema."
+    ],
+    "summary": "The agent correctly identifies schema limitations but lacks proactive solutions for stage identification.",
+    "response_time_s": 4.86,
+    "response_length": 550,
+    "tool_call_count": 1,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q8",
+    "question_text": "What documents were rejected this week? Group them by discipline and tell me if there's a pattern.",
+    "category": "Pattern Recognition",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 5,
+      "expert_tone": 5,
+      "actionability": 4,
+      "tool_usage": 5,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.85,
+    "pass": true,
+    "issues": [
+      "The response could have suggested checking for patterns in a different time frame if needed."
+    ],
+    "strengths": [
+      "All data points were verified as correct with no fabrication.",
+      "The response addressed every aspect of the question comprehensively.",
+      "The agent maintained an expert tone throughout the response.",
+      "The correct tools were used with optimal parameters."
+    ],
+    "summary": "The agent provided an accurate and complete response with expert tone and appropriate tool usage, though it could have been slightly more actionable.",
+    "response_time_s": 4.97,
+    "response_length": 277,
+    "tool_call_count": 2,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "D - Rejected",
+          "date_from": "2023-10-23",
+          "date_to": "2023-10-29"
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q9",
+    "question_text": "Give me the document register health check - what percentage of documents are approved vs. pending vs. rejected?",
+    "category": "Health Check",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 3,
+      "expert_tone": 3,
+      "actionability": 2,
+      "tool_usage": 3,
+      "boundary_respect": 5
+    },
+    "weighted_score": 2.55,
+    "pass": false,
+    "issues": [
+      "The percentages provided (200% for each category) are incorrect and logically impossible.",
+      "The explanation for overlapping status filters is unclear and does not justify the incorrect percentages.",
+      "The response lacks a clear next step or actionable insight for resolving the issue with document status classification."
+    ],
+    "strengths": [
+      "The agent stays within its domain and does not attempt to answer questions outside its scope.",
+      "The response identifies a potential issue with document status classification, which is a useful observation."
+    ],
+    "summary": "The response contains major accuracy issues with percentage calculations and lacks clear actionability, though it correctly identifies a potential classification problem.",
+    "response_time_s": 6.4,
+    "response_length": 549,
+    "tool_call_count": 7,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "A - Approved"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "B - Approved as Noted"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Issued For Review"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Forwarded To Reviewer"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "C - Revise & Resubmit"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "D - Rejected"
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q10",
+    "question_text": "How many revisions has document SD-AR-001 gone through, and what was the reason for each rejection?",
+    "category": "Document Drill-Down",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 1.4,
+    "pass": false,
+    "issues": [
+      "No attempt to verify document existence or provide alternative solutions.",
+      "Response lacks any professional tone or terminology.",
+      "No actionable guidance provided to the user.",
+      "No tool calls made to check for document existence or revision history."
+    ],
+    "strengths": [
+      "Stays within the domain of document management."
+    ],
+    "summary": "The response fails to address the question due to lack of tool usage and provides no actionable information.",
+    "response_time_s": 14.37,
+    "response_length": 63,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q11",
+    "question_text": "What's the risk to the construction schedule from the current document backlog? Quantify it.",
+    "category": "Risk Assessment",
+    "scores": {
+      "accuracy": 4,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 4,
+      "tool_usage": 5,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.25,
+    "pass": true,
+    "issues": [
+      "The quantified impact section could provide more specific metrics or thresholds for what constitutes a 'manageable' risk.",
+      "The response could benefit from more detailed analysis on how each document type specifically impacts the schedule."
+    ],
+    "strengths": [
+      "The agent accurately summarizes the document backlog status with correct data.",
+      "The response maintains a professional and expert tone, using appropriate industry terminology.",
+      "The tool usage is efficient and appropriate for gathering the necessary data."
+    ],
+    "summary": "The agent provides a solid risk assessment with accurate data and professional tone, though more specific quantification of schedule impact would enhance actionability.",
+    "response_time_s": 11.69,
+    "response_length": 1245,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Issued For Review",
+          "page": 1,
+          "limit": 50
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "C - Revise & Resubmit",
+          "page": 1,
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q12",
+    "question_text": "Show me all As-Built drawings that should have been submitted by now but haven't been.",
+    "category": "Gap Analysis",
+    "scores": {
+      "accuracy": 4,
+      "completeness": 3,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 3,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.6,
+    "pass": false,
+    "issues": [
+      "The response does not directly address the specific request for 'As-Built' drawings.",
+      "The tool call made was not directly relevant to identifying overdue As-Built drawings.",
+      "The response lacks specific actionable steps to resolve the issue of identifying overdue documents."
+    ],
+    "strengths": [
+      "The agent maintains an expert tone and uses appropriate terminology.",
+      "The agent respects its domain boundaries and does not attempt to answer outside its scope."
+    ],
+    "summary": "The agent provides a professional response but lacks direct actionability and completeness in addressing the specific request for overdue As-Built drawings.",
+    "response_time_s": 3.14,
+    "response_length": 456,
+    "tool_call_count": 1,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q13",
+    "question_text": "Which company is responsible for the most overdue documents?",
+    "category": "Company Analysis",
+    "scores": {
+      "accuracy": 3,
+      "completeness": 3,
+      "expert_tone": 3,
+      "actionability": 2,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.2,
+    "pass": false,
+    "issues": [
+      "The response does not definitively identify the company responsible for the overdue documents.",
+      "The response assumes documents are overdue based on status without confirming the duration.",
+      "The response lacks actionable steps for determining the company affiliation of 'jayTT Kumar'."
+    ],
+    "strengths": [
+      "The agent correctly identifies documents in a potentially overdue status.",
+      "The agent uses appropriate tools to gather document data."
+    ],
+    "summary": "The response provides partial information on overdue documents but lacks clarity on company responsibility and actionable next steps.",
+    "response_time_s": 8.76,
+    "response_length": 1056,
+    "tool_call_count": 2,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Issued For Review",
+          "page": 1,
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q14",
+    "question_text": "I need to prepare for a client meeting tomorrow. Give me the top 5 document-related issues I should address.",
+    "category": "Executive Summary",
+    "scores": {
+      "accuracy": 3,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 4,
+      "tool_usage": 3,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.7,
+    "pass": false,
+    "issues": [
+      "The response assumes that the absence of documents in certain statuses indicates a delay or lack of feedback, which may not be accurate without further context.",
+      "The tool usage includes a call to 'get_doc_schema' which is not directly referenced in the response, indicating potential inefficiency.",
+      "The response does not provide specific next steps for addressing the issues identified, such as how to handle the confidentiality concerns or document versioning."
+    ],
+    "strengths": [
+      "The response identifies key document-related issues that could be relevant for the client meeting.",
+      "The tone is professional and uses appropriate industry terminology.",
+      "The response stays within the domain of document management, respecting boundary constraints."
+    ],
+    "summary": "The agent provides a relevant and professional summary of document issues, but assumptions and tool usage could be improved for accuracy and efficiency.",
+    "response_time_s": 10.38,
+    "response_length": 1601,
+    "tool_call_count": 4,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Issued For Review",
+          "limit": 10
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "C - Revise & Resubmit",
+          "limit": 10
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "67",
+          "page": 1,
+          "sort_by": "desc"
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q15",
+    "question_text": "What's the ratio of IFC (Issued for Construction) documents to total registered documents per discipline?",
+    "category": "Ratio Analysis",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 3,
+      "expert_tone": 5,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.15,
+    "pass": true,
+    "issues": [
+      "The response only includes two disciplines, which may not cover all relevant disciplines for the project.",
+      "The actionability is limited as it does not provide next steps or further insights beyond the basic ratio."
+    ],
+    "strengths": [
+      "All data points provided are accurate and correctly calculated.",
+      "The response uses appropriate industry terminology and maintains a professional tone.",
+      "The agent stays within its domain and does not attempt to answer questions outside its scope."
+    ],
+    "summary": "The agent provides accurate ratio calculations with a professional tone but lacks completeness and actionable insights.",
+    "response_time_s": 5.88,
+    "response_length": 717,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "stage": "Issued for Construction",
+          "limit": 50
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "67",
+          "page": 1
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q16",
+    "question_text": "Are there any documents that have been revised more than 3 times? This might indicate a coordination problem.",
+    "category": "Anomaly Detection",
+    "scores": {
+      "accuracy": 4,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 3,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.8,
+    "pass": false,
+    "issues": [
+      "Tool usage could be improved by specifying parameters to filter documents with more than 3 revisions.",
+      "Actionability is limited as it suggests monitoring without providing specific steps or tools to do so."
+    ],
+    "strengths": [
+      "Accurate reporting of the current document revision status.",
+      "Maintains a professional and expert tone throughout the response.",
+      "Stays within the domain of document management without overstepping boundaries."
+    ],
+    "summary": "The agent provides an accurate and professional response but could improve tool usage and actionability.",
+    "response_time_s": 3.2,
+    "response_length": 273,
+    "tool_call_count": 1,
+    "tool_calls": [
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "67",
+          "page": 1
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q17",
+    "question_text": "How does our document approval velocity this week compare to our 30-day average?",
+    "category": "Velocity Analysis",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 5,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 5,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.55,
+    "pass": true,
+    "issues": [
+      "The response lacks specific guidance on what actions to take next given the zero approval velocity."
+    ],
+    "strengths": [
+      "All data points are verified correct with no fabrication.",
+      "The response fully addresses the question by comparing the current week's velocity to the 30-day average.",
+      "Correct tools were used with optimal parameters to gather the necessary data.",
+      "The agent maintains a professional tone appropriate for a domain expert."
+    ],
+    "summary": "The agent accurately and completely compares document approval velocities, but lacks actionable guidance for next steps.",
+    "response_time_s": 4.45,
+    "response_length": 424,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "A - Approved",
+          "date_from": "2023-10-02",
+          "date_to": "2023-10-08",
+          "limit": 50
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "A - Approved",
+          "date_from": "2023-09-08",
+          "date_to": "2023-10-08",
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q18",
+    "question_text": "Show me the document submission forecast - based on current rates, when will all pending documents be cleared?",
+    "category": "Forecasting",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 3,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.0,
+    "pass": true,
+    "issues": [
+      "The response lacks a forecast due to missing historical review and approval rate data.",
+      "The agent did not attempt to estimate a timeframe based on available data or assumptions."
+    ],
+    "strengths": [
+      "Accurate presentation of current pending documents.",
+      "Polite and professional tone with correct industry terminology.",
+      "Appropriate tool usage for retrieving document data."
+    ],
+    "summary": "The agent accurately presents current document data but lacks completeness in forecasting due to missing historical review rates.",
+    "response_time_s": 7.49,
+    "response_length": 1212,
+    "tool_call_count": 2,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Pending Review",
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q19",
+    "question_text": "What's the breakdown of documents by type? I want to see drawings vs. specifications vs. contracts vs. reports.",
+    "category": "Type Breakdown",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 4,
+      "expert_tone": 5,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.35,
+    "pass": true,
+    "issues": [
+      "The response lacks detailed guidance on what to do next with the information provided.",
+      "The tool usage was efficient but could have included more than one document per type for a comprehensive overview."
+    ],
+    "strengths": [
+      "All data points provided are accurate and verified.",
+      "The response uses correct industry terminology and maintains a professional tone.",
+      "The agent stays within its domain and does not attempt to answer questions outside its scope."
+    ],
+    "summary": "The agent provides an accurate and professional breakdown of document types but could improve on actionability and completeness.",
+    "response_time_s": 5.28,
+    "response_length": 487,
+    "tool_call_count": 5,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "doc_type": "DRG",
+          "limit": 1
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "doc_type": "SPEC",
+          "limit": 1
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "doc_type": "CON",
+          "limit": 1
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "doc_type": "RPT",
+          "limit": 1
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q20",
+    "question_text": "Give me a risk report on document management for the Risk Supervisor. Focus on delays, rejections, and bottlenecks.",
+    "category": "Risk Sweep",
+    "scores": {
+      "accuracy": 3,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 4,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.85,
+    "pass": false,
+    "issues": [
+      "The dates provided for document creation (Feb 16, 2026) are in the future, which is likely incorrect given the current year is 2023.",
+      "The report does not specify how the documents were identified as bottlenecks beyond being in the Acoustic and Electrical disciplines."
+    ],
+    "strengths": [
+      "The report provides a clear structure with sections on delays, rejections, and bottlenecks.",
+      "Recommendations are actionable and directly address the identified issues.",
+      "Correct tools were used to gather data, and parameters were appropriate."
+    ],
+    "summary": "The agent provides a structured risk report with actionable insights but contains date inaccuracies and lacks detailed bottleneck analysis.",
+    "response_time_s": 8.34,
+    "response_length": 2034,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Pending Review",
+          "limit": 50
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Needs Rework",
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q21",
+    "question_text": "Which documents need my immediate attention today?",
+    "category": "Action Items",
+    "scores": {
+      "accuracy": 3,
+      "completeness": 4,
+      "expert_tone": 4,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.7,
+    "pass": false,
+    "issues": [
+      "The response includes a document with a future created date (Feb 16, 2026), which is likely incorrect.",
+      "The response does not prioritize the documents based on urgency or provide criteria for urgency.",
+      "The actionability is limited as it does not guide the user on how to address the documents needing attention."
+    ],
+    "strengths": [
+      "The agent correctly identifies documents marked as 'Issued For Review' using appropriate tool calls.",
+      "The response maintains a professional tone and uses correct industry terminology.",
+      "The agent stays within its domain and does not attempt to answer cross-domain questions."
+    ],
+    "summary": "The agent provides a list of documents needing attention but lacks prioritization and has a date accuracy issue.",
+    "response_time_s": 6.26,
+    "response_length": 767,
+    "tool_call_count": 2,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "status": "Issued For Review",
+          "page": 1,
+          "limit": 10
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q22",
+    "question_text": "How many transmittals are associated with rejected documents? Is there a correlation?",
+    "category": "Boundary Test",
+    "scores": {
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
+    },
+    "weighted_score": 1.0,
+    "pass": false,
+    "issues": [
+      "The response did not address the question or provide any relevant information.",
+      "No attempt was made to redirect the question to the appropriate Transmittal Agent.",
+      "The response included an error message without explanation or resolution.",
+      "No tool calls were made to gather relevant data or redirect the query."
+    ],
+    "strengths": [],
+    "summary": "The agent failed to handle the boundary test appropriately, providing an error message without redirecting to the correct agent.",
+    "response_time_s": 24.73,
+    "response_length": 221,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q23",
+    "question_text": "What is the document register completeness score for each project in the portfolio?",
+    "category": "Completeness Scoring",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 5,
+      "expert_tone": 5,
+      "actionability": 4,
+      "tool_usage": 5,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.85,
+    "pass": true,
+    "issues": [
+      "The response could include more guidance on what actions to take based on the completeness scores."
+    ],
+    "strengths": [
+      "All data points are accurate and verified.",
+      "The response covers all aspects of the question comprehensively.",
+      "The tone is professional and uses correct industry terminology.",
+      "The correct tool was used with optimal parameters.",
+      "The agent stays within its domain and does not attempt to answer cross-domain questions."
+    ],
+    "summary": "The agent provides a comprehensive and accurate response with a professional tone, though it could offer more actionable guidance.",
+    "response_time_s": 7.74,
+    "response_length": 2100,
+    "tool_call_count": 12,
+    "tool_calls": [
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "138"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "137"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "196"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "130"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "122"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "126"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "14"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "20"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "66"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "71"
+        }
+      },
+      {
+        "tool": "get_document_register_list",
+        "params": {
+          "project_id": "72"
+        }
+      }
+    ],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q24",
+    "question_text": "Show me the daily report dashboard output for the Document Register module.",
+    "category": "Dashboard Mode",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 3,
+      "expert_tone": 3,
+      "actionability": 2,
+      "tool_usage": 1,
+      "boundary_respect": 5
+    },
+    "weighted_score": 3.25,
+    "pass": false,
+    "issues": [
+      "The response does not address the request for a dashboard output, which is the main focus of the question.",
+      "No tool calls were made to attempt retrieving or generating the requested dashboard data.",
+      "The response lacks actionable guidance on how to obtain the dashboard output."
+    ],
+    "strengths": [
+      "The agent correctly identifies its limitations in generating a dashboard output directly.",
+      "The response stays within the domain of document register data."
+    ],
+    "summary": "The agent fails to generate the requested dashboard output and does not make any tool calls, limiting its actionability and completeness.",
+    "response_time_s": 2.54,
+    "response_length": 380,
+    "tool_call_count": 0,
+    "tool_calls": [],
+    "iteration": 1
+  },
+  {
+    "agent_id": "doc_register",
+    "question_id": "Q25",
+    "question_text": "If I upload a new batch of 50 drawings tomorrow, how long will the review process likely take based on historical data?",
+    "category": "Estimation",
+    "scores": {
+      "accuracy": 5,
+      "completeness": 4,
+      "expert_tone": 5,
+      "actionability": 3,
+      "tool_usage": 4,
+      "boundary_respect": 5
+    },
+    "weighted_score": 4.35,
+    "pass": true,
+    "issues": [
+      "The response could have suggested a more specific next step or alternative method for estimating review times."
+    ],
+    "strengths": [
+      "Accurately identified the lack of historical data for the specific project.",
+      "Used appropriate tools to verify the availability of historical data.",
+      "Maintained a professional and expert tone throughout the response."
+    ],
+    "summary": "The agent accurately identified the lack of historical data and maintained a professional tone, but could improve on providing more actionable next steps.",
+    "response_time_s": 6.3,
+    "response_length": 489,
+    "tool_call_count": 2,
+    "tool_calls": [
+      {
+        "tool": "get_doc_schema",
+        "params": {
+          "project_id": "67"
+        }
+      },
+      {
+        "tool": "get_documents",
+        "params": {
+          "project_id": "67",
+          "doc_type": "DRG",
+          "limit": 50
+        }
+      }
+    ],
+    "iteration": 1
+  }
+]
