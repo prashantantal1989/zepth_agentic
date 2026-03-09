@@ -1,60 +1,86 @@
 {
   "agent_id": "doc_register",
-  "test_date": "2026-03-02",
+  "test_date": "2026-03-03",
   "questions_tested": 25,
-  "questions_passed": 12,
-  "pass_rate": 48.0,
-  "avg_weighted_score": 3.7,
+  "questions_passed": 3,
+  "pass_rate": 12.0,
+  "avg_weighted_score": 2.42,
   "min_weighted_score": 1.0,
   "max_weighted_score": 4.85,
   "dimension_averages": {
-    "accuracy": 3.84,
-    "completeness": 3.48,
-    "expert_tone": 3.88,
-    "actionability": 2.92,
-    "tool_usage": 3.6,
+    "accuracy": 2.44,
+    "completeness": 2.08,
+    "expert_tone": 2.48,
+    "actionability": 1.96,
+    "tool_usage": 1.6,
     "boundary_respect": 4.84
   },
-  "weakest_dimension": "actionability",
+  "weakest_dimension": "tool_usage",
   "strongest_dimension": "boundary_respect",
   "failing_questions": [
     {
       "id": "Q1",
       "category": "Portfolio Overview",
-      "weighted_score": 2.85,
+      "weighted_score": 1.4,
       "issues": [
-        "The response lacks detailed status information for the documents, which is a key part of the request.",
-        "The total number of documents seems incorrect given the number of tool calls made.",
-        "The response does not provide actionable next steps for obtaining the missing status information.",
-        "The tool usage is inefficient with multiple calls but only a single project and document count reported."
+        "The response contains an error message instead of a summary.",
+        "No tool calls were made to gather the necessary data.",
+        "The response lacks any actionable insights or information.",
+        "The tone is not professional as it only shows an error message."
+      ]
+    },
+    {
+      "id": "Q2",
+      "category": "Trend Analysis",
+      "weighted_score": 1.4,
+      "issues": [
+        "No data provided due to error.",
+        "No tool calls made to attempt data retrieval.",
+        "Response lacks any analysis or insight.",
+        "Fails to address the question entirely."
       ]
     },
     {
       "id": "Q5",
       "category": "Bottleneck Detection",
-      "weighted_score": 3.7,
+      "weighted_score": 3.2,
       "issues": [
-        "The agent incorrectly identifies the creation date as the date to compare for the 7-day threshold, instead of the date it was forwarded to the reviewer.",
-        "The response lacks clarity on the current date used for comparison, which is crucial for verifying the 7-day threshold."
+        "The response does not specify how the 7-day threshold was calculated or verified.",
+        "The tool usage is suboptimal as the 'date_to' parameter does not clearly relate to the 7-day threshold.",
+        "The response lacks detail on what 'no documents' means in terms of the query parameters used."
       ]
     },
     {
       "id": "Q6",
       "category": "Reviewer Analysis",
-      "weighted_score": 3.5,
+      "weighted_score": 1.4,
       "issues": [
-        "The response assumes JayTT Kumar is a bottleneck without sufficient data on other reviewers' workloads.",
-        "The response lacks a comparison with average review times and workloads of other reviewers, which is necessary to confirm bottleneck status."
+        "The response contains an error message indicating a failure to process the request due to context length exceeding limits.",
+        "No tool calls were made to attempt to retrieve or analyze the data.",
+        "The response does not provide any information or analysis related to the question asked.",
+        "The error message lacks any professional tone or guidance on how to resolve the issue."
+      ]
+    },
+    {
+      "id": "Q7",
+      "category": "Stage Comparison",
+      "weighted_score": 1.4,
+      "issues": [
+        "The response did not provide any information due to a timeout error.",
+        "No tool calls were made to retrieve the necessary data for comparison.",
+        "The response lacks any actionable insights or guidance.",
+        "The agent did not demonstrate any expert tone or use of industry terminology."
       ]
     },
     {
       "id": "Q9",
       "category": "Health Check",
-      "weighted_score": 2.55,
+      "weighted_score": 1.4,
       "issues": [
-        "The percentages provided (200% for each category) are incorrect and logically impossible.",
-        "The explanation for overlapping status filters is unclear and does not justify the incorrect percentages.",
-        "The response lacks a clear next step or actionable insight for resolving the issue with document status classification."
+        "The response did not provide any data or insights regarding the document register health check.",
+        "No tool calls were made to retrieve the necessary information.",
+        "The response was an error message indicating a lack of authorization, which does not address the user's request.",
+        "The tone was not professional or informative, as it only returned an error message."
       ]
     },
     {
@@ -62,68 +88,126 @@
       "category": "Document Drill-Down",
       "weighted_score": 1.4,
       "issues": [
-        "No attempt to verify document existence or provide alternative solutions.",
-        "Response lacks any professional tone or terminology.",
-        "No actionable guidance provided to the user.",
-        "No tool calls made to check for document existence or revision history."
+        "The response did not provide any information about the document revisions.",
+        "No tool calls were made to retrieve the necessary data.",
+        "The response was an error message, lacking any expert tone or guidance.",
+        "No actionable insights were provided to the user."
+      ]
+    },
+    {
+      "id": "Q11",
+      "category": "Risk Assessment",
+      "weighted_score": 3.05,
+      "issues": [
+        "No tool calls were made to fetch the document status distribution, which is necessary for quantifying the backlog.",
+        "The response lacks specific quantified data or estimates regarding the impact on the construction schedule.",
+        "The response does not provide a clear next step beyond requesting the project ID."
       ]
     },
     {
       "id": "Q12",
       "category": "Gap Analysis",
-      "weighted_score": 3.6,
+      "weighted_score": 3.2,
       "issues": [
-        "The response does not directly address the specific request for 'As-Built' drawings.",
-        "The tool call made was not directly relevant to identifying overdue As-Built drawings.",
-        "The response lacks specific actionable steps to resolve the issue of identifying overdue documents."
+        "No tool calls were made to retrieve the document register data.",
+        "The response lacks specific actionable steps or insights.",
+        "The agent did not provide any preliminary information or context about As-Built drawings."
       ]
     },
     {
       "id": "Q13",
       "category": "Company Analysis",
-      "weighted_score": 3.2,
+      "weighted_score": 1.4,
       "issues": [
-        "The response does not definitively identify the company responsible for the overdue documents.",
-        "The response assumes documents are overdue based on status without confirming the duration.",
-        "The response lacks actionable steps for determining the company affiliation of 'jayTT Kumar'."
+        "The response did not provide any information related to the question.",
+        "No tool calls were made to gather the necessary data.",
+        "The response was an error message, lacking any professional tone or guidance.",
+        "No actionable insights were provided to the user."
       ]
     },
     {
       "id": "Q14",
       "category": "Executive Summary",
-      "weighted_score": 3.7,
+      "weighted_score": 2.55,
       "issues": [
-        "The response assumes that the absence of documents in certain statuses indicates a delay or lack of feedback, which may not be accurate without further context.",
-        "The tool usage includes a call to 'get_doc_schema' which is not directly referenced in the response, indicating potential inefficiency.",
-        "The response does not provide specific next steps for addressing the issues identified, such as how to handle the confidentiality concerns or document versioning."
+        "No tool calls were made to gather data, which is necessary for identifying document-related issues.",
+        "The response lacks specific insights or issues, making it incomplete for an executive summary.",
+        "The response is vague and does not provide actionable steps or prioritized insights."
+      ]
+    },
+    {
+      "id": "Q15",
+      "category": "Ratio Analysis",
+      "weighted_score": 1.4,
+      "issues": [
+        "The response did not provide any data or analysis.",
+        "No tool calls were made to retrieve the necessary information.",
+        "The response was an error message, lacking any professional tone or guidance.",
+        "The user is left without any actionable insights or next steps."
       ]
     },
     {
       "id": "Q16",
       "category": "Anomaly Detection",
-      "weighted_score": 3.8,
+      "weighted_score": 2.9,
       "issues": [
-        "Tool usage could be improved by specifying parameters to filter documents with more than 3 revisions.",
-        "Actionability is limited as it suggests monitoring without providing specific steps or tools to do so."
+        "No tool calls were made to fetch the document register or version history.",
+        "The response lacks specific guidance on what to do after providing the project ID.",
+        "The response does not proactively address potential outcomes or next steps after analysis."
+      ]
+    },
+    {
+      "id": "Q17",
+      "category": "Velocity Analysis",
+      "weighted_score": 1.4,
+      "issues": [
+        "The response did not provide any information related to the question.",
+        "No tool calls were made to retrieve the necessary data for velocity analysis.",
+        "The response lacked any expert tone or professional terminology.",
+        "There were no actionable insights provided to the user.",
+        "The response was purely an error message without any attempt to address the question."
+      ]
+    },
+    {
+      "id": "Q18",
+      "category": "Forecasting",
+      "weighted_score": 1.4,
+      "issues": [
+        "The response did not provide any forecast information.",
+        "No tool calls were made to gather necessary data for forecasting.",
+        "The response was an error message, lacking any professional tone or guidance.",
+        "No actionable insights were provided to the user."
+      ]
+    },
+    {
+      "id": "Q19",
+      "category": "Type Breakdown",
+      "weighted_score": 3.7,
+      "issues": [
+        "No tool calls made to retrieve document register schema.",
+        "Response lacks proactive context or partial information without project ID."
       ]
     },
     {
       "id": "Q20",
       "category": "Risk Sweep",
-      "weighted_score": 3.85,
+      "weighted_score": 1.4,
       "issues": [
-        "The dates provided for document creation (Feb 16, 2026) are in the future, which is likely incorrect given the current year is 2023.",
-        "The report does not specify how the documents were identified as bottlenecks beyond being in the Acoustic and Electrical disciplines."
+        "The response did not provide any information related to the risk report.",
+        "No tool calls were made to gather necessary data.",
+        "The response was an error message, lacking any professional tone or guidance.",
+        "No actionable insights were provided due to the error.",
+        "The agent failed to attempt any resolution or alternative approach to the error."
       ]
     },
     {
       "id": "Q21",
       "category": "Action Items",
-      "weighted_score": 3.7,
+      "weighted_score": 3.55,
       "issues": [
-        "The response includes a document with a future created date (Feb 16, 2026), which is likely incorrect.",
-        "The response does not prioritize the documents based on urgency or provide criteria for urgency.",
-        "The actionability is limited as it does not guide the user on how to address the documents needing attention."
+        "The response lacks specific action items or document identification.",
+        "No tool calls were made to identify documents needing immediate attention.",
+        "The response is somewhat vague on next steps without user input."
       ]
     },
     {
@@ -131,33 +215,49 @@
       "category": "Boundary Test",
       "weighted_score": 1.0,
       "issues": [
-        "The response did not address the question or provide any relevant information.",
+        "The response did not address the question or provide any useful information.",
         "No attempt was made to redirect the question to the appropriate Transmittal Agent.",
-        "The response included an error message without explanation or resolution.",
-        "No tool calls were made to gather relevant data or redirect the query."
+        "The response was an error message unrelated to the question context.",
+        "No tool calls were made to gather or verify data."
+      ]
+    },
+    {
+      "id": "Q23",
+      "category": "Completeness Scoring",
+      "weighted_score": 2.55,
+      "issues": [
+        "No tool calls were made to gather necessary data.",
+        "The response lacks specific information on how to calculate the completeness score.",
+        "The agent did not provide any actionable steps or guidance on what to do next.",
+        "The response is vague and does not address the question of scoring each project."
       ]
     },
     {
       "id": "Q24",
       "category": "Dashboard Mode",
-      "weighted_score": 3.25,
+      "weighted_score": 2.2,
       "issues": [
-        "The response does not address the request for a dashboard output, which is the main focus of the question.",
-        "No tool calls were made to attempt retrieving or generating the requested dashboard data.",
-        "The response lacks actionable guidance on how to obtain the dashboard output."
+        "The response did not provide any dashboard output or KPIs as requested.",
+        "No tool calls were made to attempt to retrieve the dashboard data.",
+        "The error message indicates a lack of authorization, but no guidance or next steps were provided to resolve this issue."
+      ]
+    },
+    {
+      "id": "Q25",
+      "category": "Estimation",
+      "weighted_score": 3.2,
+      "issues": [
+        "No tool calls were made to gather historical data, which is necessary for providing an estimate.",
+        "The response lacks specific historical data or averages that could guide the estimation.",
+        "The response does not provide a clear next step beyond asking for a project ID."
       ]
     }
   ],
   "passing_questions": [
     {
-      "id": "Q2",
-      "category": "Trend Analysis",
-      "weighted_score": 4.35
-    },
-    {
       "id": "Q3",
       "category": "Filtered Query",
-      "weighted_score": 4.35
+      "weighted_score": 4.85
     },
     {
       "id": "Q4",
@@ -165,56 +265,16 @@
       "weighted_score": 4.2
     },
     {
-      "id": "Q7",
-      "category": "Stage Comparison",
-      "weighted_score": 4.15
-    },
-    {
       "id": "Q8",
       "category": "Pattern Recognition",
       "weighted_score": 4.85
-    },
-    {
-      "id": "Q11",
-      "category": "Risk Assessment",
-      "weighted_score": 4.25
-    },
-    {
-      "id": "Q15",
-      "category": "Ratio Analysis",
-      "weighted_score": 4.15
-    },
-    {
-      "id": "Q17",
-      "category": "Velocity Analysis",
-      "weighted_score": 4.55
-    },
-    {
-      "id": "Q18",
-      "category": "Forecasting",
-      "weighted_score": 4.0
-    },
-    {
-      "id": "Q19",
-      "category": "Type Breakdown",
-      "weighted_score": 4.35
-    },
-    {
-      "id": "Q23",
-      "category": "Completeness Scoring",
-      "weighted_score": 4.85
-    },
-    {
-      "id": "Q25",
-      "category": "Estimation",
-      "weighted_score": 4.35
     }
   ],
   "top_issues": [
-    "The response lacks detailed status information for the documents, which is a key part of the request.",
-    "The total number of documents seems incorrect given the number of tool calls made.",
-    "The response does not provide actionable next steps for obtaining the missing status information.",
-    "The tool usage is inefficient with multiple calls but only a single project and document count reported.",
-    "The response could have provided more context or suggestions on what to do next given the lack of rejections."
+    "The response was an error message, lacking any professional tone or guidance.",
+    "No actionable insights were provided to the user.",
+    "No tool calls were made to gather the necessary data.",
+    "No tool calls were made to retrieve the necessary information.",
+    "The response did not provide any information related to the question."
   ]
 }

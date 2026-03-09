@@ -10,9 +10,10 @@ from collections import Counter
 
 BASE_DIR = "/var/www/html/Document_AI/test_results"
 SCORECARDS_DIR = os.path.join(BASE_DIR, "agent_scorecards")
-TEST_DATE = "2026-03-02"
-PROJECT_ID = 67
-CLIENT_ID = 1
+from datetime import datetime
+TEST_DATE = datetime.now().strftime("%Y-%m-%d")
+PROJECT_ID = 36
+CLIENT_ID = 1552
 
 AGENT_IDS = [
     "doc_register", "rfi", "submittal", "authority_approval", "risk_module",

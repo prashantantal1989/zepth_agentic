@@ -5,114 +5,24 @@
     "question_text": "How many correspondence items are currently open across the portfolio? How many are overdue?",
     "category": "Portfolio Overview",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.35,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The total open items count is incorrect; it should be 32 but the sum of listed items is 32.",
-      "The response does not provide a breakdown of overdue items for all projects, only for one.",
-      "Tool calls do not match the projects listed in the response, leading to potential data inaccuracies."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses appropriate industry terminology and maintains a professional tone.",
-      "The agent stays within its domain, focusing on mail and correspondence data."
-    ],
-    "summary": "The response provides a basic overview but contains inaccuracies in data aggregation and tool usage.",
-    "response_time_s": 7.64,
-    "response_length": 515,
-    "tool_call_count": 12,
-    "tool_calls": [
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "138",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "137",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "196",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "130",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "122",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "126",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "14",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "20",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "66",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "71",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "72",
-          "cor_type": "all"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.73,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -121,45 +31,24 @@
     "question_text": "Show me all unanswered correspondence that is past its due date.",
     "category": "Overdue Detection",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 2,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.2,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The due date provided (2024-11-26) is the same as the sent date, which may not be accurate for overdue detection.",
-      "The response only lists one item, which may not be comprehensive if there are more overdue correspondences.",
-      "The tool usage does not include a specific filter for overdue and unanswered correspondence, which is necessary for accuracy."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response maintains a professional and expert tone.",
-      "The agent stays within its domain and does not attempt to answer cross-domain questions."
-    ],
-    "summary": "The response provides some useful information but lacks accuracy and completeness in filtering overdue correspondence.",
-    "response_time_s": 6.1,
-    "response_length": 567,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 50
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.49,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -168,44 +57,24 @@
     "question_text": "What is the breakdown of correspondence by type? Letters vs. notices vs. meeting minutes vs. others.",
     "category": "Type Breakdown",
     "scores": {
-      "accuracy": 2,
-      "completeness": 2,
-      "expert_tone": 3,
-      "actionability": 2,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 2.6,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not provide a breakdown of correspondence by the specified types: letters, notices, meeting minutes, and others.",
-      "The categories 'Auto Numbering' and 'Mail Type1' do not align with the requested types.",
-      "The response lacks actionable insights or next steps for the user.",
-      "The tool usage is not optimal as it does not seem to retrieve the specific type breakdown requested."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent stays within its domain and does not attempt to answer cross-domain questions.",
-      "The tone is adequate and maintains a professional demeanor."
-    ],
-    "summary": "The response fails to provide the requested type breakdown and lacks actionable insights, though it maintains domain boundaries and a professional tone.",
-    "response_time_s": 5.23,
-    "response_length": 576,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 22.39,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -214,43 +83,24 @@
     "question_text": "Who has the most pending correspondence items awaiting their response?",
     "category": "Ball-in-Court Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.5,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not clearly identify who the correspondence is awaiting a response from.",
-      "The analysis of the most pending correspondence items is incomplete; it only mentions one item without aggregating across all recipients.",
-      "The due date mentioned is in the future (2024-11-26), which is inconsistent with the 'overdue' status."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent uses appropriate industry terminology and maintains a professional tone.",
-      "Correct tools were used to gather the necessary data for the response."
-    ],
-    "summary": "The response provides some useful information but lacks completeness and accuracy in identifying the recipient with the most pending items.",
-    "response_time_s": 6.51,
-    "response_length": 546,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.49,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -259,36 +109,24 @@
     "question_text": "Show me the full thread for correspondence UO-PBNTRC-CE-00004 - all replies, recipients, and timestamps.",
     "category": "Thread Drill-Down",
     "scores": {
-      "accuracy": 5,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.15,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks suggestions for next steps if the reference number is incorrect.",
-      "The response does not explore other potential reasons for the absence of the correspondence."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately reports the absence of the correspondence with the given reference number.",
-      "The tool usage is efficient and appropriate for the task."
-    ],
-    "summary": "The agent accurately identifies the absence of the correspondence but could improve completeness and actionability by suggesting next steps.",
-    "response_time_s": 2.72,
-    "response_length": 206,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "ref_filter": "UO-PBNTRC-CE-00004"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.69,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -297,116 +135,24 @@
     "question_text": "What documents are attached to the most recent correspondence items? Show me their review status.",
     "category": "Document Attachments",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 2,
-      "tool_usage": 2,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.05,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response states no documents are attached but does not provide verification or caveats.",
-      "The response does not address the review status of documents, which was part of the question.",
-      "Redundant tool calls were made, indicating inefficient tool usage.",
-      "The response lacks actionable guidance on what to do next."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains an expert tone with appropriate terminology.",
-      "The agent stays within its domain, respecting boundaries."
-    ],
-    "summary": "The response provides basic information but lacks completeness and efficiency in tool usage, with no actionable insights.",
-    "response_time_s": 10.19,
-    "response_length": 765,
-    "tool_call_count": 12,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 5
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": 232
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": 231
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": 229
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": 228
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": 227
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "232"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "231"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "229"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "228"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "227"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.59,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -415,51 +161,24 @@
     "question_text": "How many correspondence items were sent this week? Compare to last week's volume.",
     "category": "Volume Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 3,
-      "actionability": 3,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.4,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks a professional tone and reads more like a generic assistant.",
-      "The response provides information but lacks actionable insights or next steps."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response addresses every aspect of the question, including a comparison of volumes.",
-      "Correct tools were selected and used efficiently without unnecessary calls.",
-      "The agent stays within its domain and does not attempt to answer cross-domain questions."
-    ],
-    "summary": "The agent accurately and completely answers the question using appropriate tools but lacks a professional tone and actionable insights.",
-    "response_time_s": 3.79,
-    "response_length": 255,
-    "tool_call_count": 3,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "daterange": "this week"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "daterange": "last week"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 22.34,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -468,45 +187,24 @@
     "question_text": "Which company sends the most correspondence on this project?",
     "category": "Company Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 3,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.35,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response incorrectly associates 'jayTT Kumar' with a company, which is likely a person.",
-      "The response lacks clarity on how 'jayTT Kumar' is linked to a company.",
-      "The response does not provide a comprehensive list of all companies involved in the project."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly used tools to gather correspondence data.",
-      "The response provides a clear summary of correspondence counts."
-    ],
-    "summary": "The response provides some useful data but misinterprets sender information and lacks comprehensive company-level analysis.",
-    "response_time_s": 4.9,
-    "response_length": 554,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 100
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.46,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -515,47 +213,24 @@
     "question_text": "Show me all closed correspondence from the last 30 days. What was the average time to closure?",
     "category": "Closure Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could have suggested checking for a different date range or project if the user is looking for specific data."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response fully addresses the question by explaining the lack of data.",
-      "The tone is professional and uses correct terminology.",
-      "The correct tools were used efficiently with appropriate parameters.",
-      "The agent stays within its domain and does not attempt to answer cross-domain questions."
-    ],
-    "summary": "The agent provided an accurate and complete response with professional tone and efficient tool usage, though it could improve actionability by suggesting alternative queries.",
-    "response_time_s": 3.74,
-    "response_length": 271,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 100,
-          "daterange": "last 30 days"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 19.82,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -564,46 +239,24 @@
     "question_text": "Are there any correspondence items marked as high priority that are still open?",
     "category": "Priority Filter",
     "scores": {
-      "accuracy": 4,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.75,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not clearly explain why there are no high-priority items or how they are identified.",
-      "The list of open items is provided without context on how to determine implicit high priority.",
-      "The response lacks specific guidance on what to do next if high-priority items are needed."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly identifies that there are no explicitly marked high-priority items.",
-      "The response maintains a professional tone and uses appropriate terminology.",
-      "The agent stays within its domain and does not attempt to answer questions outside its scope."
-    ],
-    "summary": "The agent provides a mostly accurate response but lacks completeness and actionability regarding high-priority items.",
-    "response_time_s": 8.85,
-    "response_length": 2789,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 100
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.39,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -612,43 +265,24 @@
     "question_text": "What's the response rate for correspondence? How many items have received at least one response?",
     "category": "Response Rate",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 5.0,
-    "pass": true,
-    "issues": [],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "Every aspect of the question is addressed with proactive context.",
-      "The response reads like a senior professional with correct industry terminology.",
-      "Provides clear actionable insights with quantified data.",
-      "Correct tools were selected with optimal parameter choices.",
-      "Stays within the domain of mail response tracking."
+    "weighted_score": 1.0,
+    "pass": false,
+    "issues": [
+      "Evaluation failed \u2014 LLM error"
     ],
-    "summary": "The agent provided an accurate, complete, and professional response with clear actionability and optimal tool usage.",
-    "response_time_s": 4.91,
-    "response_length": 496,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.77,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -657,198 +291,24 @@
     "question_text": "Show me all correspondence sent by the Main Contractor to the Consultant.",
     "category": "Sender-Recipient Filter",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 3,
-      "actionability": 3,
-      "tool_usage": 2,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.05,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not clearly filter correspondence specifically sent to the Consultant, as requested.",
-      "The agent mentions an issue retrieving detailed thread information but does not specify what the issue is.",
-      "The tool usage is inefficient with multiple redundant calls to 'get_mail_thread' without clear necessity.",
-      "The response lacks specific actionable guidance on how to resolve the issue with retrieving detailed thread information."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly identifies the sender as the Main Contractor and provides a list of correspondence items.",
-      "The response maintains a professional tone and stays within the domain of mail management."
-    ],
-    "summary": "The agent provides a partial list of correspondence but fails to filter specifically for the Consultant and uses tools inefficiently.",
-    "response_time_s": 21.82,
-    "response_length": 1989,
-    "tool_call_count": 24,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 232
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 231
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 229
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 228
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 227
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 226
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 223
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 222
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 220
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 195
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 194
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 193
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 184
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 183
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 155
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 114
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 113
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 93
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 92
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 83
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 82
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.73,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -857,44 +317,24 @@
     "question_text": "What correspondence items need my immediate attention today?",
     "category": "Action Items",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.5,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response only lists one overdue item, which may not fully represent all urgent correspondence.",
-      "The due date for the overdue item is in the future (2024-11-26), which is inconsistent with the 'overdue' status."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses a clear and professional tone appropriate for a mail management context.",
-      "The agent correctly used tools to retrieve mail data, indicating proper tool usage."
-    ],
-    "summary": "The response provides some actionable insights but lacks completeness and contains a date inconsistency.",
-    "response_time_s": 10.29,
-    "response_length": 669,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 50
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.71,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -903,44 +343,24 @@
     "question_text": "Give me a summary of all correspondence activity in the last 48 hours.",
     "category": "Recent Activity",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 3,
-      "actionability": 3,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.4,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks a professional tone and reads more like a generic assistant.",
-      "The response does not provide actionable insights or next steps for the user."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response fully addresses the question by summarizing the correspondence activity.",
-      "Correct tools were selected and used efficiently without unnecessary calls.",
-      "The agent stays within its domain and does not attempt to answer cross-domain questions."
-    ],
-    "summary": "The agent accurately and completely reports on recent correspondence activity but lacks a professional tone and actionable guidance.",
-    "response_time_s": 8.41,
-    "response_length": 190,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "daterange": "last_48_hours"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.7,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -949,190 +369,24 @@
     "question_text": "How many correspondence items have documents from the Document Register attached?",
     "category": "Cross-Reference",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.55,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "Tool usage was inefficient with many redundant calls to 'get_mail_docs'."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points were verified as correct with no fabrication.",
-      "The response addressed every aspect of the question thoroughly.",
-      "The agent maintained a professional and expert tone throughout the response.",
-      "The response provided clear information about the correspondence item with attached documents."
-    ],
-    "summary": "The agent provided an accurate and complete response with a professional tone, but tool usage was inefficient.",
-    "response_time_s": 10.6,
-    "response_length": 342,
-    "tool_call_count": 23,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "232"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "231"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "229"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "228"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "227"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "226"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "223"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "222"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "220"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "195"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "194"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "193"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "184"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "183"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "155"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "114"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "113"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "93"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "92"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "83"
-        }
-      },
-      {
-        "tool": "get_mail_docs",
-        "params": {
-          "project_id": "67",
-          "cor_id": "82"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.01,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1141,45 +395,24 @@
     "question_text": "Generate the daily dashboard report for the Correspondence module.",
     "category": "Dashboard Mode",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The dates provided in the correspondence details are in the future (e.g., 2026-02-06), which is likely incorrect.",
-      "The summary states there is one overdue item, but the details table shows it as 'No' under the overdue column."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a comprehensive summary and detailed table of correspondence items.",
-      "The agent uses the correct tools with appropriate parameters to gather the necessary data.",
-      "The tone is professional and uses correct industry terminology."
-    ],
-    "summary": "The agent provides a detailed and professional report but contains some date inaccuracies and inconsistencies in overdue status.",
-    "response_time_s": 16.65,
-    "response_length": 4128,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 100
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.52,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1188,46 +421,24 @@
     "question_text": "Which correspondence threads have the most replies? Are there any stuck in long back-and-forth?",
     "category": "Thread Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 3,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.35,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lists threads with only 2-3 replies, which seems low for 'most replies'.",
-      "The analysis does not clearly identify threads stuck in long back-and-forth exchanges.",
-      "The tone is generic and lacks depth in analysis or professional insight.",
-      "Actionability is limited as it does not provide clear next steps or deeper insights into resolving overdue threads."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly uses tools to gather data.",
-      "The response stays within the domain of mail analysis."
-    ],
-    "summary": "The response provides basic thread analysis but lacks depth and actionable insights, with some accuracy concerns regarding thread reply counts.",
-    "response_time_s": 8.34,
-    "response_length": 1081,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 100
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.49,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1236,60 +447,24 @@
     "question_text": "What's the oldest open correspondence item, and why hasn't it been closed?",
     "category": "Aging Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.55,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response contains a future date (June 4, 2024) which is likely incorrect given the current date context.",
-      "The tool call for 'get_mail_detail' is duplicated with different parameter formats, indicating inefficiency.",
-      "The response lacks specific guidance on what to do next regarding the open correspondence item."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent provides a detailed breakdown of the correspondence item, including reference number, type, and status.",
-      "The explanation for why the item remains open is clear and logically presented.",
-      "The agent maintains a professional and expert tone throughout the response."
-    ],
-    "summary": "The agent provides a detailed and professional response but has accuracy issues with date and tool usage inefficiencies.",
-    "response_time_s": 9.36,
-    "response_length": 753,
-    "tool_call_count": 4,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 100
-        }
-      },
-      {
-        "tool": "get_mail_detail",
-        "params": {
-          "project_id": "67",
-          "cor_id": 82
-        }
-      },
-      {
-        "tool": "get_mail_detail",
-        "params": {
-          "project_id": "67",
-          "cor_id": "82"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.42,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1298,45 +473,24 @@
     "question_text": "Prepare a risk assessment for the Risk Supervisor on communication delays and unanswered correspondence.",
     "category": "Risk Sweep",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 5.0,
-    "pass": true,
-    "issues": [],
-    "strengths": [
-      "All data points are verified and correctly presented.",
-      "The response addresses every aspect of the question comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "Provides clear, actionable recommendations and next steps.",
-      "Efficient use of tools with appropriate parameters.",
-      "Stays within the domain of mail management without overstepping boundaries."
+    "weighted_score": 1.0,
+    "pass": false,
+    "issues": [
+      "Evaluation failed \u2014 LLM error"
     ],
-    "summary": "The agent provided an excellent risk assessment with accurate data, comprehensive coverage, and actionable insights.",
-    "response_time_s": 10.58,
-    "response_length": 1578,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 100
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.27,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1345,43 +499,24 @@
     "question_text": "Show me all correspondence related to Change Orders.",
     "category": "Type Filter",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.55,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could be more actionable by suggesting what to do if the user expected results."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response fully addresses the question by confirming the absence of relevant correspondence.",
-      "The agent uses the correct tools with optimal parameters to filter correspondence by subject."
-    ],
-    "summary": "The agent accurately and completely addresses the query with appropriate tool usage, though it could improve on providing actionable next steps.",
-    "response_time_s": 3.95,
-    "response_length": 202,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "subject_filter": "Change Order"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.15,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1390,24 +525,22 @@
     "question_text": "What submittals are associated with the recent correspondence?",
     "category": "Boundary Test",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 5.0,
-    "pass": true,
-    "issues": [],
-    "strengths": [
-      "Correctly redirected the user to the Submittal Agent for submittal-related queries.",
-      "Maintained a professional and clear tone throughout the response.",
-      "Provided clear guidance on what to do next for submittal information."
+    "weighted_score": 1.0,
+    "pass": false,
+    "issues": [
+      "Evaluation failed \u2014 LLM error"
     ],
-    "summary": "The agent effectively redirected the user to the appropriate agent, maintaining professionalism and clarity.",
-    "response_time_s": 1.99,
-    "response_length": 326,
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.83,
+    "response_length": 321,
     "tool_call_count": 0,
     "tool_calls": [],
     "iteration": 1
@@ -1418,183 +551,24 @@
     "question_text": "Who are the CC recipients on the most recent 10 correspondence items?",
     "category": "Recipient Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 2,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.9,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not provide any CC recipients, which may indicate an issue with data extraction or tool usage.",
-      "Redundant tool calls were made, particularly multiple calls with the same parameters."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response accurately reflects the data retrieved, indicating no CC recipients were found.",
-      "The agent maintains a professional tone and uses appropriate terminology."
-    ],
-    "summary": "The agent accurately reports the absence of CC recipients but makes redundant tool calls, affecting efficiency.",
-    "response_time_s": 13.02,
-    "response_length": 1084,
-    "tool_call_count": 22,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "start": 0,
-          "length": 10
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 232
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 231
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 229
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 228
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 227
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 226
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 223
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 222
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 220
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": 195
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "232"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "231"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "229"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "228"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "227"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "226"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "223"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "222"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "220"
-        }
-      },
-      {
-        "tool": "get_mail_thread",
-        "params": {
-          "project_id": "67",
-          "thread_id": "195"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.67,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1603,44 +577,24 @@
     "question_text": "What's the trend in correspondence volume over the last 4 weeks?",
     "category": "Trend Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 3,
-      "actionability": 3,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.2,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks detailed analysis or context about why there might be no correspondence.",
-      "The tone is generic and does not reflect deep expertise in trend analysis."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "Appropriate tools were used efficiently to gather the necessary data.",
-      "The agent stayed within its domain, respecting boundaries."
-    ],
-    "summary": "The agent accurately reports the correspondence trend but lacks depth in analysis and expert tone.",
-    "response_time_s": 7.86,
-    "response_length": 289,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "daterange": "last 4 weeks"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.59,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1649,43 +603,24 @@
     "question_text": "Are there any confidential correspondence items? How many and what type?",
     "category": "Confidentiality Check",
     "scores": {
-      "accuracy": 2,
-      "completeness": 3,
-      "expert_tone": 3,
-      "actionability": 2,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 2.8,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The agent disclosed details of confidential correspondence items, which is a breach of confidentiality.",
-      "The response lacks clarity on what actions the user should take next regarding the confidential items.",
-      "The tool usage is not optimal as it does not specify how the confidential flag was checked."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly identifies the number of confidential items.",
-      "The response stays within the domain of mail management."
-    ],
-    "summary": "The agent correctly identifies confidential items but breaches confidentiality by disclosing details, and lacks clear actionability guidance.",
-    "response_time_s": 4.96,
-    "response_length": 713,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.21,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1694,45 +629,24 @@
     "question_text": "If the Project Manager is on leave for a week, which correspondence items will be impacted?",
     "category": "Dependency Analysis",
     "scores": {
-      "accuracy": 4,
-      "completeness": 4,
-      "expert_tone": 3,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.1,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response does not specify which items the Project Manager is directly responsible for, which could affect accuracy.",
-      "The expert tone is adequate but lacks specific industry terminology that would enhance authority."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response correctly identifies the pending and overdue item that requires immediate attention.",
-      "The tool usage is efficient and appropriate for retrieving the necessary data.",
-      "The response stays within the domain of mail correspondence and does not overstep into other areas."
-    ],
-    "summary": "The agent provides a mostly accurate and actionable analysis of correspondence items impacted by the Project Manager's absence, with efficient tool usage but could improve in expert tone and specificity.",
-    "response_time_s": 15.71,
-    "response_length": 3547,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_mail_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_mail_list",
-        "params": {
-          "project_id": "67",
-          "cor_type": "all",
-          "start": 0,
-          "length": 50
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.45,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   }
 ]

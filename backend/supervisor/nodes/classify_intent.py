@@ -1,0 +1,66 @@
+"""Intent classification node — decides whether to delegate, respond directly, or clarify."""
+
+from __future__ import annotations
+
+import logging
+
+from langchain_core.messages import HumanMessage
+from langchain_openai import ChatOpenAI
+
+from backend.config import get_settings
+from backend.supervisor.state import SupervisorState
+
+logger = logging.getLogger(__name__)
+
+CLASSIFY_PROMPT = """\
+You are an intent classifier for the Zepth AI Agent Network supervisor.
+
+Given the user's message and recent conversation context, classify the intent
+into exactly one of these categories:
+
+- **delegate**: The user is asking a question about project data, documents,
+  submittals, RFIs, risks, contracts, regulations, mail, transmittals, or any
+  domain-specific topic that requires querying a specialist agent.
+- **direct**: The user is greeting you, asking about your capabilities, making
+  small talk, or asking a meta-question about the system that you can answer
+  without delegating.
+- **clarify**: The user's question is too vague or ambiguous to determine which
+  agent(s) to query. You need more information.
+
+Respond with ONLY one word: delegate, direct, or clarify
+"""
+
+
+async def classify_intent_node(state: SupervisorState) -> dict:
+    """Classify user intent using a fast, cheap LLM call."""
+    settings = get_settings()
+    classifier_llm = ChatOpenAI(
+        model="gpt-4o-mini",
+        temperature=0.0,
+        api_key=settings.openai_api_key,
+    )
+
+    # Build context from last 5 messages + current query
+    recent = state.get("messages", [])[-5:]
+    context_parts = []
+    for msg in recent:
+        role = getattr(msg, "type", "unknown")
+        content = msg.content if hasattr(msg, "content") else str(msg)
+        context_parts.append(f"{role}: {content}")
+
+    user_query = state["user_query"]
+    context_parts.append(f"user: {user_query}")
+    context_str = "\n".join(context_parts)
+
+    prompt = f"{CLASSIFY_PROMPT}\n\nConversation:\n{context_str}\n\nClassification:"
+
+    response = await classifier_llm.ainvoke([HumanMessage(content=prompt)])
+    intent = response.content.strip().lower()
+
+    # Normalize to valid values
+    if intent not in ("delegate", "direct", "clarify"):
+        logger.warning("Unexpected intent classification: %r, defaulting to 'delegate'", intent)
+        intent = "delegate"
+
+    logger.info("Intent classified as: %s (query: %.80s...)", intent, user_query)
+    return {"intent": intent}

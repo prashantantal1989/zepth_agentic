@@ -46,12 +46,12 @@ MAX_RETRIES = 2
 # ── Auth helper ─────────────────────────────────────────────────────────
 
 
-def get_auth_context() -> dict[str, Any]:
+def get_auth_context(email: str | None = None, password: str | None = None) -> dict[str, Any]:
     """Login via AuthManager and return token, user_id, client_id."""
     settings = get_settings()
     config = AuthConfig(
-        email=settings.zepth_email,
-        password=settings.zepth_password,
+        email=email or settings.zepth_email,
+        password=password or settings.zepth_password,
         subdomain=settings.zepth_subdomain,
         base_url=settings.zepth_base_url,
         platform="web",
@@ -408,6 +408,21 @@ def main() -> None:
         default=None,
         help="Override client_id from login (e.g. --client-id 1)",
     )
+    parser.add_argument(
+        "--user-id",
+        default=None,
+        help="Override user_id from login (e.g. --user-id 108)",
+    )
+    parser.add_argument(
+        "--email",
+        default=None,
+        help="Override login email (default: from .env ZEPTH_EMAIL)",
+    )
+    parser.add_argument(
+        "--password",
+        default=None,
+        help="Override login password (default: from .env ZEPTH_PASSWORD)",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
@@ -425,7 +440,7 @@ def main() -> None:
 
     # Setup
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    auth_ctx = get_auth_context()
+    auth_ctx = get_auth_context(email=args.email, password=args.password)
     if args.client_id:
         logger.info(
             "Overriding client_id: %s → %s",
@@ -433,6 +448,13 @@ def main() -> None:
             args.client_id,
         )
         auth_ctx["client_id"] = args.client_id
+    if args.user_id:
+        logger.info(
+            "Overriding user_id: %s → %s",
+            auth_ctx.get("user_id"),
+            args.user_id,
+        )
+        auth_ctx["user_id"] = args.user_id
     evaluator = ResponseEvaluator()
     client = httpx.Client(timeout=httpx.Timeout(connect=30.0, read=QUESTION_TIMEOUT, write=30.0, pool=30.0))
 

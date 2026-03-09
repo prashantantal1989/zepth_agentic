@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from langchain_core.messages import AIMessage, HumanMessage
 
 from backend.agent.registry import build_agent, list_agents
-from backend.api.models import AgentChatRequest, AgentListResponse, ChatRequest, ChatResponse, DailyReportResponse, HealthResponse, KPIResponse
+from backend.api.models import AgentChatRequest, AgentListResponse, ChatRequest, ChatResponse, DailyReportResponse, HealthResponse, KPIResponse, SupervisorChatRequest, SupervisorChatResponse
 from backend.auth.user_token import UserTokenAuth
 from backend.config import get_settings
 from backend.services.daily_report import generate_daily_report, get_cached_report
@@ -239,6 +239,116 @@ async def agent_chat(body: AgentChatRequest, request: Request):
         )
     except Exception as exc:
         logger.exception("Agent chat invocation failed (agent=%s)", body.agent_type)
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@router.post("/supervisor/chat", response_model=SupervisorChatResponse)
+async def supervisor_chat(body: SupervisorChatRequest, request: Request):
+    """Supervisor endpoint — single entry point that orchestrates all agents.
+
+    Decomposes complex queries across multiple agents, executes them in parallel,
+    and synthesizes unified responses. No agent_type needed — the supervisor routes
+    automatically based on the query.
+    """
+    import time as _time
+
+    from backend.supervisor.graph import build_supervisor_graph
+
+    base_url = request.app.state.base_url
+    llm = request.app.state.llm
+    settings = get_settings()
+    start_ms = int(_time.time() * 1000)
+
+    # Build per-request auth from the user's token
+    user_auth = UserTokenAuth(
+        token=body.token,
+        user_id=int(body.user_id),
+        base_url=base_url,
+        client_id=body.client_id,
+        subdomain=settings.zepth_subdomain,
+    )
+
+    try:
+        projects = fetch_user_projects(user_auth)
+        logger.info(
+            "Supervisor: fetched %d projects (user=%s, client=%s)",
+            len(projects), body.user_id, body.client_id,
+        )
+    except Exception as exc:
+        logger.exception("Failed to fetch projects for supervisor")
+        raise HTTPException(status_code=500, detail=f"Project fetch failed: {exc}")
+
+    # Build conversation history
+    messages = []
+    for entry in body.history:
+        if isinstance(entry, dict):
+            role = entry.get("role", "")
+            content = entry.get("content", "")
+        else:
+            continue
+        if role == "user":
+            messages.append(HumanMessage(content=content))
+        elif role == "assistant":
+            messages.append(AIMessage(content=content))
+    messages.append(HumanMessage(content=body.query))
+
+    # Build and invoke supervisor graph
+    try:
+        supervisor_graph = build_supervisor_graph()
+
+        initial_state = {
+            "user_id": body.user_id,
+            "project_id": body.project_id,
+            "auth": user_auth,
+            "base_url": base_url,
+            "llm": llm,
+            "projects": projects,
+            "qdrant_client": getattr(request.app.state, "qdrant_client", None),
+            "messages": messages,
+            "user_query": body.query,
+            "intent": None,
+            "query_plan": None,
+            "target_agents": [],
+            "parallel_queries": [],
+            "agent_responses": {},
+            "agent_errors": {},
+            "pending_followups": [],
+            "followup_count": 0,
+            "synthesis": None,
+            "citations": [],
+            "confidence": None,
+            "execution_time_ms": 0,
+        }
+
+        result = await supervisor_graph.ainvoke(initial_state)
+
+        elapsed_ms = int(_time.time() * 1000) - start_ms
+
+        # Extract response text from final messages
+        result_messages = result.get("messages", [])
+        response_text = ""
+        if result_messages:
+            last = result_messages[-1]
+            response_text = last.content if hasattr(last, "content") else str(last)
+
+        cleaned_text, charts = extract_charts(response_text)
+        resp: dict = {"text": cleaned_text}
+        if charts:
+            resp["charts"] = charts
+
+        return SupervisorChatResponse(
+            project_id=body.project_id,
+            query=body.query,
+            response=resp,
+            confidence=result.get("confidence"),
+            agents_consulted=result.get("target_agents", []),
+            citations=result.get("citations", []),
+            query_plan=result.get("query_plan"),
+            errors=result.get("agent_errors", {}),
+            execution_time_ms=elapsed_ms,
+        )
+    except Exception as exc:
+        logger.exception("Supervisor chat invocation failed")
         raise HTTPException(status_code=500, detail=str(exc))
 
 

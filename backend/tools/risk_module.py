@@ -33,7 +33,7 @@ def _get_subdomain(auth_obj) -> str:
     return "zepth"
 
 
-def create_risk_module_tools(auth, base_url: str) -> list:
+def create_risk_module_tools(auth, base_url: str, **kwargs) -> list:
     """Create and return the 2 risk module tools bound to *auth* and *base_url*."""
 
     # Resolve subdomain once at tool creation time

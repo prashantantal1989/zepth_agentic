@@ -123,6 +123,32 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
 }
 
 
+AGENT_CATEGORIES: dict[str, list[str]] = {
+    "domain": [
+        "doc_register", "submittal", "authority_approval",
+        "rfi", "risk_module", "mail", "transmittal",
+    ],
+    "compliance_rag": [
+        "fidic_contract", "dubai_building_code", "green_building", "osh_code",
+    ],
+}
+
+
+def get_agent_descriptions() -> dict[str, dict]:
+    """Return ``{agent_id: {name, description, type}}`` for all agents.
+
+    Used by the supervisor to build its agent catalog in the system prompt.
+    """
+    result = {}
+    for agent_id, config in AGENT_REGISTRY.items():
+        result[agent_id] = {
+            "name": config["name"],
+            "description": config["description"],
+            "type": "rag" if config.get("tool_source") == "rag" else "api",
+        }
+    return result
+
+
 def list_agents() -> list[dict[str, str]]:
     """Return agent metadata for the frontend dropdown.
 
@@ -161,7 +187,7 @@ def build_agent(
     if config.get("tool_source") == "rag":
         tools = config["create_tools"](qdrant_client)
     else:
-        tools = config["create_tools"](auth, base_url)
+        tools = config["create_tools"](auth, base_url, projects=projects)
         # Add shared analysis tools for API-based agents
         shared_tools = create_analysis_tools(llm)
         tools = tools + shared_tools

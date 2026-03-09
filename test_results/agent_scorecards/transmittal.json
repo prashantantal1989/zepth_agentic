@@ -1,227 +1,226 @@
 {
   "agent_id": "transmittal",
-  "test_date": "2026-03-02",
+  "test_date": "2026-03-03",
   "questions_tested": 25,
-  "questions_passed": 10,
-  "pass_rate": 40.0,
-  "avg_weighted_score": 3.91,
-  "min_weighted_score": 1.4,
-  "max_weighted_score": 5.0,
+  "questions_passed": 0,
+  "pass_rate": 0.0,
+  "avg_weighted_score": 1.0,
+  "min_weighted_score": 1.0,
+  "max_weighted_score": 1.0,
   "dimension_averages": {
-    "accuracy": 3.88,
-    "completeness": 3.8,
-    "expert_tone": 4.16,
-    "actionability": 3.36,
-    "tool_usage": 3.68,
-    "boundary_respect": 5.0
+    "accuracy": 1.0,
+    "completeness": 1.0,
+    "expert_tone": 1.0,
+    "actionability": 1.0,
+    "tool_usage": 1.0,
+    "boundary_respect": 1.0
   },
-  "weakest_dimension": "actionability",
-  "strongest_dimension": "boundary_respect",
+  "weakest_dimension": "accuracy",
+  "strongest_dimension": "accuracy",
   "failing_questions": [
     {
       "id": "Q1",
       "category": "Portfolio Overview",
-      "weighted_score": 1.4,
+      "weighted_score": 1.0,
       "issues": [
-        "The response contains an error message indicating a lack of subscription, which does not provide any data or insights.",
-        "No attempt was made to address the question or provide any alternative solutions or guidance.",
-        "The response lacks any professional tone or terminology, simply returning an error message.",
-        "No actionable insights or next steps are provided to the user.",
-        "No tool calls were made to attempt to retrieve the requested data."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q2",
       "category": "Draft Health",
-      "weighted_score": 3.7,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not verify the total number of stale drafts against the total drafts in Draft status.",
-        "The tool calls do not clearly show how the stale drafts were identified, as the parameters used are generic."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q3",
       "category": "Transmittal Detail",
-      "weighted_score": 3.5,
+      "weighted_score": 1.0,
       "issues": [
-        "The response contains unspecified document details such as Document No, Title, Type, and Status, which are important for completeness.",
-        "The accuracy is affected by the lack of specific document details, which might be due to missing data or an error in retrieval.",
-        "The actionability is limited as the user may need to follow up to get the missing document details."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q4",
       "category": "Company Distribution",
-      "weighted_score": 3.85,
+      "weighted_score": 1.0,
       "issues": [
-        "The response lacks a proactive approach to suggest alternative methods to obtain the required data.",
-        "The tool usage involved multiple calls to 'get_email_history' without yielding useful recipient data, indicating inefficiency."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q5",
+      "category": "Purpose Filter",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q6",
       "category": "Data Quality",
-      "weighted_score": 3.7,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not specify how the zero-document transmittals were identified or verified.",
-        "The tool call parameters are generic and do not specifically target zero-document transmittals."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q7",
+      "category": "Draft Ratio",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q8",
       "category": "Pending Actions",
-      "weighted_score": 3.35,
+      "weighted_score": 1.0,
       "issues": [
-        "The project ID used in the tool call does not match the project name mentioned in the response.",
-        "The response does not specify if the query was successful or if there was an error.",
-        "The tool call parameters do not include a user-specific filter, which is necessary for pending actions specific to the user."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q9",
       "category": "Delivery Tracking",
-      "weighted_score": 3.55,
+      "weighted_score": 1.0,
       "issues": [
-        "No tool calls were made to retrieve the email delivery history.",
-        "The response lacks completeness as it does not provide any information without the transmittal ID."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q10",
+      "category": "Volume Metrics",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q11",
       "category": "Acknowledgement Gaps",
-      "weighted_score": 3.55,
+      "weighted_score": 1.0,
       "issues": [
-        "The response assumes that the lack of send events directly correlates to unacknowledged recipients without verifying if there might be other reasons.",
-        "The tool usage is suboptimal as it makes multiple calls to 'get_email_history' without clear justification for each transmittal ID.",
-        "The actionability is limited as it does not provide specific next steps to resolve the issue of unacknowledged recipients."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q12",
+      "category": "Dashboard Mode",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q13",
+      "category": "Trend Analysis",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q14",
       "category": "Discipline Analysis",
-      "weighted_score": 3.35,
+      "weighted_score": 1.0,
       "issues": [
-        "The response only covers two disciplines, potentially missing others with significant document counts.",
-        "The tool usage includes multiple calls but does not clearly justify the selection of specific transmittals.",
-        "The summary lacks a comprehensive analysis of all disciplines, focusing only on Acoustic and Architecture."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q15",
       "category": "Confidentiality Filter",
-      "weighted_score": 3.2,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not specify how the confidential flag was checked.",
-        "The tool call parameters do not explicitly filter for confidential transmittals.",
-        "The response lacks guidance on what to do if the user believes there should be confidential transmittals."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q16",
       "category": "Risk Assessment",
-      "weighted_score": 3.7,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not verify the current date to confirm that the drafts are indeed older than 30 days.",
-        "The tool usage is suboptimal as it does not specify how the drafts were filtered for age."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q17",
+      "category": "Risk Sweep",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q18",
+      "category": "Purpose Comparison",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q19",
+      "category": "Sent Filter",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q20",
       "category": "Action Items",
-      "weighted_score": 3.2,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not specify how it determined there are no urgent transmittals, which could be due to a lack of detail in the tool call parameters.",
-        "The tool call used 'project_id': '67', which does not match the project name mentioned in the response, indicating a potential mismatch or error.",
-        "The response lacks actionable guidance on what to do next if there are no urgent transmittals."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q21",
+      "category": "Company Filter",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q22",
       "category": "Cross-Reference",
-      "weighted_score": 3.75,
+      "weighted_score": 1.0,
       "issues": [
-        "The document review statuses are not specified, which is a key part of the question.",
-        "The response lacks specific guidance on how to obtain the missing document statuses."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q23",
+      "category": "Boundary Test",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q24",
       "category": "Internal vs External",
-      "weighted_score": 3.6,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not provide a clear distinction between internal and external transmittals.",
-        "The response lacks specific guidance on how to resolve the data quality issue.",
-        "Tool usage involved multiple calls to 'get_email_history' without clear results or insights."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q25",
       "category": "Estimation",
-      "weighted_score": 2.85,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not address the forward-looking aspect of the question regarding upcoming milestones.",
-        "The project ID used in the tool call does not match the project mentioned in the response.",
-        "The response lacks actionable guidance on what to do next if transmittals are needed."
+        "Evaluation failed \u2014 LLM error"
       ]
     }
   ],
-  "passing_questions": [
-    {
-      "id": "Q5",
-      "category": "Purpose Filter",
-      "weighted_score": 4.7
-    },
-    {
-      "id": "Q7",
-      "category": "Draft Ratio",
-      "weighted_score": 5.0
-    },
-    {
-      "id": "Q10",
-      "category": "Volume Metrics",
-      "weighted_score": 4.85
-    },
-    {
-      "id": "Q12",
-      "category": "Dashboard Mode",
-      "weighted_score": 4.6
-    },
-    {
-      "id": "Q13",
-      "category": "Trend Analysis",
-      "weighted_score": 4.35
-    },
-    {
-      "id": "Q17",
-      "category": "Risk Sweep",
-      "weighted_score": 5.0
-    },
-    {
-      "id": "Q18",
-      "category": "Purpose Comparison",
-      "weighted_score": 4.85
-    },
-    {
-      "id": "Q19",
-      "category": "Sent Filter",
-      "weighted_score": 4.85
-    },
-    {
-      "id": "Q21",
-      "category": "Company Filter",
-      "weighted_score": 4.3
-    },
-    {
-      "id": "Q23",
-      "category": "Boundary Test",
-      "weighted_score": 5.0
-    }
-  ],
+  "passing_questions": [],
   "top_issues": [
-    "The response contains an error message indicating a lack of subscription, which does not provide any data or insights.",
-    "No attempt was made to address the question or provide any alternative solutions or guidance.",
-    "The response lacks any professional tone or terminology, simply returning an error message.",
-    "No actionable insights or next steps are provided to the user.",
-    "No tool calls were made to attempt to retrieve the requested data."
+    "Evaluation failed \u2014 LLM error"
   ]
 }

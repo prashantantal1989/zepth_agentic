@@ -30,7 +30,7 @@ _schema_cache: dict[int, dict] = {}
 _TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
-def create_doc_tools(auth, base_url: str) -> list:
+def create_doc_tools(auth, base_url: str, **kwargs) -> list:
     """Create and return the 7 document register tools bound to *auth* and *base_url*."""
 
     def _resolve_doc_id(project_id: int, identifier: str) -> int:

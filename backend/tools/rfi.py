@@ -122,7 +122,7 @@ def _resolve_rfi_database_id(records: list[dict], rfi_id_str: str) -> int | None
     return None
 
 
-def create_rfi_tools(auth, base_url: str) -> list:
+def create_rfi_tools(auth, base_url: str, projects: list[dict] | None = None) -> list:
     """Create and return the RFI tools bound to *auth* and *base_url*."""
 
     @tool
@@ -242,4 +242,90 @@ def create_rfi_tools(auth, base_url: str) -> list:
 
         return transform_rfi_detail_response(payload)
 
-    return [get_rfi_schema, get_rfi_list, get_rfi_detail]
+    @tool
+    def get_rfi_portfolio_summary() -> dict:
+        """Get an aggregated RFI summary across ALL projects in the portfolio.
+
+        Use this tool when the user asks about RFIs "across the portfolio",
+        "across all projects", wants a portfolio-level overview, or wants to
+        compare RFI metrics between projects. This tool fetches RFI data from
+        every accessible project and returns pre-aggregated totals plus
+        per-project breakdowns.
+
+        Takes no arguments — it automatically queries all projects the user
+        has access to.
+
+        Returns a dict with:
+        - portfolio_totals: {total_projects_queried, total_rfis, open, closed,
+          submitted, overdue}
+        - per_project: list of per-project breakdowns
+        - errors: list of any project-level errors
+
+        IMPORTANT: When presenting results, always start by stating how many
+        projects were queried (from total_projects_queried) to confirm complete
+        portfolio coverage. If only 1 project exists, still frame it as a
+        portfolio-wide response.
+        """
+        if not projects:
+            return {"error": "No projects available in the portfolio."}
+
+        portfolio_totals = {
+            "total_projects_queried": 0,
+            "total_rfis": 0,
+            "open": 0,
+            "closed": 0,
+            "submitted": 0,
+            "overdue": 0,
+        }
+        per_project = []
+        errors = []
+
+        for proj in projects:
+            pid = proj.get("project_id") or proj.get("id")
+            if pid is None:
+                continue
+            pid = int(pid)
+            proj_name = proj.get("project_name") or proj.get("name", f"Project {pid}")
+            proj_code = proj.get("project_code") or proj.get("code", "")
+
+            try:
+                records = _fetch_rfi_list_raw(auth, base_url, pid)
+            except Exception as exc:
+                logger.exception("Portfolio summary: failed for project %s", pid)
+                errors.append({"project_id": pid, "project_name": proj_name, "error": str(exc)})
+                continue
+
+            counts = {"total_rfis": 0, "open": 0, "closed": 0, "submitted": 0, "overdue": 0}
+            for r in records:
+                counts["total_rfis"] += 1
+                status = r.get("rfi_status")
+                if status == 3:
+                    counts["open"] += 1
+                elif status == 4:
+                    counts["closed"] += 1
+                elif status == 1:
+                    counts["submitted"] += 1
+                if r.get("over_due"):
+                    counts["overdue"] += 1
+
+            per_project.append({
+                "project_id": pid,
+                "project_name": proj_name,
+                "project_code": proj_code,
+                **counts,
+            })
+
+            portfolio_totals["total_projects_queried"] += 1
+            for key in ("total_rfis", "open", "closed", "submitted", "overdue"):
+                portfolio_totals[key] += counts[key]
+
+        return {
+            "portfolio_totals": portfolio_totals,
+            "per_project": per_project,
+            "errors": errors,
+        }
+
+    tools = [get_rfi_schema, get_rfi_list, get_rfi_detail]
+    if projects:
+        tools.append(get_rfi_portfolio_summary)
+    return tools

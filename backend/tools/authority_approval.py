@@ -25,7 +25,7 @@ _schema_cache: dict[int, dict] = {}
 _TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
-def create_authority_approval_tools(auth, base_url: str) -> list:
+def create_authority_approval_tools(auth, base_url: str, **kwargs) -> list:
     """Create and return the 2 authority approval tools bound to *auth* and *base_url*."""
 
     @tool

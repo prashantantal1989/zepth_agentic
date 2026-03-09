@@ -15,17 +15,17 @@
     "weighted_score": 1.4,
     "pass": false,
     "issues": [
-      "The response contains an error message indicating a lack of subscription, which does not provide any useful information to the user.",
-      "No attempt was made to address the question or provide alternative guidance.",
-      "No tool calls were made to attempt to gather the requested data.",
-      "The response lacks any professional tone or terminology."
+      "The response did not provide any information about the number of open submittals.",
+      "No tool calls were made to gather the necessary data.",
+      "The response was an error message, lacking any professional tone or context.",
+      "No actionable insights were provided to the user."
     ],
     "strengths": [
-      "The agent correctly respects its domain boundaries by not attempting to answer outside its capabilities."
+      "The agent stayed within its domain by not attempting to answer unauthorized questions."
     ],
-    "summary": "The agent failed to provide any useful information or guidance due to a subscription error, but it correctly stayed within its domain.",
-    "response_time_s": 18.02,
-    "response_length": 47,
+    "summary": "The agent failed to provide any useful information due to an authorization error.",
+    "response_time_s": 13.39,
+    "response_length": 58,
     "tool_call_count": 0,
     "tool_calls": [],
     "iteration": 1
@@ -36,47 +36,29 @@
     "question_text": "What is the rejection rate for submittals over the last 30 days? Is it above our 15% threshold?",
     "category": "KPI Computation",
     "scores": {
-      "accuracy": 3,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 3,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 4.2,
-    "pass": true,
+    "weighted_score": 1.4,
+    "pass": false,
     "issues": [
-      "The tool calls do not specify a date range, which is necessary to ensure the data is from the last 30 days.",
-      "The tool calls have a limit of 50, which might not capture all submittals if there are more than 50 in each category."
+      "The response did not provide any data or analysis regarding the rejection rate.",
+      "No tool calls were made to compute the rejection rate.",
+      "The response did not address the question about the 15% threshold.",
+      "The error message indicates a lack of access, which should be handled more gracefully."
     ],
     "strengths": [
-      "The response clearly explains the calculation process for the rejection rate.",
-      "The agent provides a clear comparison against the threshold, making it actionable."
+      "The agent stayed within its domain by not attempting to answer a question it couldn't access data for."
     ],
-    "summary": "The agent provides a clear and actionable response but lacks precision in tool usage for date-specific data retrieval.",
-    "response_time_s": 6.78,
-    "response_length": 562,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Needs Rework",
-          "start": 0,
-          "limit": 50
-        }
-      },
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Completed",
-          "start": 0,
-          "limit": 50
-        }
-      }
-    ],
+    "summary": "The response failed to provide any useful information or analysis due to an authorization error.",
+    "response_time_s": 13.5,
+    "response_length": 58,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -85,36 +67,29 @@
     "question_text": "Which submittals are approaching their required date in the next 7 days?",
     "category": "Deadline Alert",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 4,
-      "tool_usage": 3,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.4,
     "pass": false,
     "issues": [
-      "The dates provided are in 2024, which is not within the next 7 days from the current date in 2023.",
-      "The tool call parameters do not specify a date range, which is necessary for filtering submittals due in the next 7 days."
+      "The response contains an error message indicating a lack of authorization, which does not address the question.",
+      "No tool calls were made to retrieve the necessary data.",
+      "The response lacks any actionable information or guidance.",
+      "The tone is not professional as it simply returns an error message without explanation or alternative solutions."
     ],
     "strengths": [
-      "The response clearly lists submittals with relevant details like submittal number, title, required date, responsible company, and discipline.",
-      "The agent maintains a professional tone and provides actionable guidance by highlighting the need for attention to meet deadlines."
+      "The agent did not attempt to answer outside its domain, respecting boundary limitations."
     ],
-    "summary": "The response is well-structured and actionable but contains date inaccuracies and suboptimal tool usage.",
-    "response_time_s": 5.17,
-    "response_length": 1029,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Active"
-        }
-      }
-    ],
+    "summary": "The response failed to provide any useful information due to an authorization error and lack of tool usage.",
+    "response_time_s": 13.9,
+    "response_length": 58,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -123,42 +98,29 @@
     "question_text": "Show me all submittals currently waiting on John Hugman. What's his average response time?",
     "category": "Ball-in-Court Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 5,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 4.5,
-    "pass": true,
+    "weighted_score": 1.4,
+    "pass": false,
     "issues": [
-      "The response lacks guidance on what to do next given the absence of pending submittals for John Hugman."
+      "The response did not provide any information related to the question.",
+      "No tool calls were made to retrieve the necessary data.",
+      "The response was an error message indicating a lack of authorization, which does not address the user's query.",
+      "The tone was not professional or informative, as it simply returned an error message."
     ],
     "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "Appropriate tools were used with optimal parameters."
+      "The agent correctly did not attempt to answer outside its domain."
     ],
-    "summary": "The agent provides accurate and professional insights but lacks actionable guidance for the user.",
-    "response_time_s": 3.73,
-    "response_length": 475,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_ball_in_court",
-        "params": {
-          "project_id": "67",
-          "user_name": "John Hugman"
-        }
-      },
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "summary": "The agent failed to provide any useful information or make necessary tool calls, resulting in a non-informative error message.",
+    "response_time_s": 18.9,
+    "response_length": 58,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -167,42 +129,30 @@
     "question_text": "What's the submittal status breakdown by type? Which type has the highest rejection rate?",
     "category": "Type Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 5,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 4.15,
-    "pass": true,
+    "weighted_score": 1.4,
+    "pass": false,
     "issues": [
-      "The response does not provide a breakdown by type due to schema limitations, which affects completeness.",
-      "The actionability is limited as it does not guide the user on how to obtain the missing type-specific data."
+      "Response contains an error message indicating lack of authorization.",
+      "No attempt to address the question or provide any data.",
+      "No tool calls were made to gather the necessary information.",
+      "Lacks any actionable insights or guidance for the user.",
+      "Does not exhibit any expert tone or use of industry terminology."
     ],
     "strengths": [
-      "All provided data points are accurate and calculations are correct.",
-      "The agent uses the correct tools and parameters efficiently.",
-      "The tone is professional and uses appropriate terminology."
+      "The agent correctly respects domain boundaries by not attempting to answer unauthorized queries."
     ],
-    "summary": "Accurate and professional response, but lacks completeness and actionability due to missing type-specific data.",
-    "response_time_s": 6.09,
-    "response_length": 665,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_submittal_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "summary": "The response fails to provide any useful information due to an authorization error, but it correctly respects domain boundaries.",
+    "response_time_s": 14.01,
+    "response_length": 58,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -211,37 +161,24 @@
     "question_text": "Give me the full review workflow for submittal SUB-045 - every reviewer, their response, and timestamps.",
     "category": "Workflow Drill-Down",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could suggest checking for typographical errors or provide guidance on how to find the correct submittal number."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately reports that the submittal identifier 'SUB-045' does not exist in the current project.",
-      "The response is complete and directly addresses the question by indicating the absence of the submittal.",
-      "The tone is professional and appropriate for a construction project management context.",
-      "The tool usage is efficient and correctly implemented, with appropriate parameters for the search."
-    ],
-    "summary": "The agent provides an accurate and complete response with professional tone and efficient tool usage, but could improve actionability with additional guidance.",
-    "response_time_s": 2.81,
-    "response_length": 195,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "search": "SUB-045"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 16.87,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -250,35 +187,24 @@
     "question_text": "Which company has the most overdue submittals? Quantify the delay in days.",
     "category": "Company Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 4,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The delay range mentioned (482 to 622 days) does not match the provided data, which only shows delays up to 494 days.",
-      "The tool call does not specify how the data was filtered to identify the company with the most overdue submittals."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response identifies the company with the most overdue submittals and provides a detailed list of submittals with delays.",
-      "The agent maintains a professional tone and uses correct industry terminology."
-    ],
-    "summary": "The agent provides a mostly accurate and detailed analysis of overdue submittals but has minor data inconsistencies and lacks clarity on tool usage.",
-    "response_time_s": 4.87,
-    "response_length": 1110,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.44,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -287,37 +213,24 @@
     "question_text": "How many submittals have gone through more than 2 revision cycles? List them.",
     "category": "Revision Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.7,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks specific guidance on what to do next if the user needs further analysis or verification."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response addresses every aspect of the question comprehensively.",
-      "The agent maintains an expert tone with appropriate terminology.",
-      "The correct tool was used with optimal parameters."
-    ],
-    "summary": "The agent accurately and completely answers the question with expert tone and correct tool usage, but lacks actionable next steps.",
-    "response_time_s": 3.77,
-    "response_length": 333,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "include_previous_revisions": true
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 16.84,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -326,50 +239,29 @@
     "question_text": "Compare submittal performance between Drawing type and DataSheet type submittals.",
     "category": "Type Comparison",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 5,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 4.35,
-    "pass": true,
+    "weighted_score": 1.4,
+    "pass": false,
     "issues": [
-      "The response lacks actionable insights or recommendations based on the data provided.",
-      "The response could include more context or analysis on why there are no active or completed submittals."
+      "The response contains an error message indicating a quota issue, providing no relevant information.",
+      "No attempt was made to answer the question or provide any comparison between Drawing and DataSheet submittals.",
+      "No tool calls were made to gather necessary data for the comparison.",
+      "The response lacks any actionable insights or guidance for the user."
     ],
     "strengths": [
-      "All data points are verified correct and no fabrication is present.",
-      "The agent uses the correct tools with optimal parameters to gather the necessary data.",
-      "The response maintains a professional and expert tone throughout."
+      "The agent correctly respects boundaries by not attempting to answer outside its domain."
     ],
-    "summary": "The agent provides an accurate and well-supported comparison but lacks actionable insights and deeper analysis.",
-    "response_time_s": 6.57,
-    "response_length": 921,
-    "tool_call_count": 3,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "submittal_type": "Drawing"
-        }
-      },
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "submittal_type": "DataSheet"
-        }
-      }
-    ],
+    "summary": "The response failed to address the question due to a quota error, providing no useful information or analysis.",
+    "response_time_s": 15.22,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -378,36 +270,24 @@
     "question_text": "What's the average time from submission to final approval for submittals closed in the last 30 days?",
     "category": "Cycle Time",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.35,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response provides an average review time of 0 days, which is likely incorrect and suggests a data issue without verifying.",
-      "The response lacks detailed follow-up steps or suggestions for resolving the potential data issue.",
-      "The tool usage is minimal and does not specify parameters that could help diagnose the issue."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains a professional tone and acknowledges the potential data issue.",
-      "The response stays within the domain of submittal management."
-    ],
-    "summary": "The agent identifies a potential data issue but lacks detailed follow-up actions and verification steps.",
-    "response_time_s": 3.16,
-    "response_length": 329,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.89,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -417,79 +297,23 @@
     "category": "Rejection Analysis",
     "scores": {
       "accuracy": 1,
-      "completeness": 2,
-      "expert_tone": 3,
-      "actionability": 2,
-      "tool_usage": 2,
-      "boundary_respect": 5
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 2.2,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response includes submittals with statuses 'Approved' and 'Unknown', which do not match the 'Rejected' status requested.",
-      "The dates provided are in the future (November 2024), which is incorrect for a query about this week's submittals.",
-      "The tool calls do not align with the task of retrieving rejected submittals; they focus on 'Needs Rework' status instead.",
-      "The response lacks clarity on which submittals are actually rejected, leading to confusion.",
-      "The response includes nonsensical data and special characters, reducing clarity and professionalism."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains a professional tone and uses industry-relevant terminology.",
-      "The agent correctly stays within its domain of submittal management."
-    ],
-    "summary": "The response is inaccurate and incomplete, with incorrect data and tool usage, but maintains a professional tone and respects domain boundaries.",
-    "response_time_s": 9.23,
-    "response_length": 1539,
-    "tool_call_count": 7,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Needs Rework"
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "336"
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "334"
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "332"
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "331"
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "330"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.69,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -498,44 +322,24 @@
     "question_text": "Which specification sections have the most submittals pending? Any patterns?",
     "category": "Spec Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response mentions 'Acoustic and Architecture disciplines' as having most submittals, which contradicts the earlier statement about 'Civil Technical Specification' having the most pending submittals.",
-      "The response does not quantify the patterns observed, such as the exact number of submittals related to each discipline or company.",
-      "The summary of pending submittals lacks specific actionable steps for addressing the backlog."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly identifies the specification section with the most pending submittals.",
-      "The response uses appropriate industry terminology and maintains a professional tone.",
-      "The tool usage is efficient, with relevant tools called to gather necessary data."
-    ],
-    "summary": "The agent provides a mostly accurate and complete analysis of pending submittals but has some inconsistencies and lacks detailed actionability.",
-    "response_time_s": 7.74,
-    "response_length": 1000,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Active"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.76,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -544,36 +348,29 @@
     "question_text": "What's the procurement risk from currently stalled submittals? Estimate the downstream impact.",
     "category": "Risk Assessment",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.4,
+    "pass": false,
     "issues": [
-      "The performance score and average review time are given as 0, which is unusual and may indicate a data error or misinterpretation.",
-      "The response lacks specific quantification of the downstream impact, such as estimated delays in days or cost increases."
+      "The response contains an error message indicating a quota issue, providing no useful information.",
+      "No attempt was made to address the question or provide any analysis.",
+      "No tool calls were made to gather necessary data for risk assessment.",
+      "The response lacks any professional tone or terminology related to risk assessment."
     ],
     "strengths": [
-      "The response provides a detailed breakdown of the current submittal status and ball-in-court analysis.",
-      "Recommendations are clear and actionable, focusing on prioritizing overdue submittals and enhancing review processes.",
-      "The expert tone is maintained throughout, using correct industry terminology and providing a professional assessment."
+      "The agent correctly respects boundaries by not attempting to answer outside its domain."
     ],
-    "summary": "The agent provides a detailed risk assessment with actionable recommendations, but some data points may be inaccurate or misinterpreted.",
-    "response_time_s": 8.32,
-    "response_length": 1822,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "summary": "The response failed to address the question due to a quota error, providing no actionable insights or analysis.",
+    "response_time_s": 17.7,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -582,44 +379,24 @@
     "question_text": "Generate the daily dashboard report for the Submittal module.",
     "category": "Dashboard Mode",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 4,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The performance score and average review time are both zero, which seems unlikely and may indicate a data retrieval issue.",
-      "The total BIC count does not match the sum of individual company BIC counts, indicating a possible error in data aggregation.",
-      "Two tool calls were made with slightly different parameters, which may be redundant or incorrect."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a comprehensive breakdown of KPIs and status, addressing the main aspects of the question.",
-      "The tone is professional and uses correct industry terminology, suitable for a senior professional.",
-      "The report highlights critical areas needing attention, providing actionable insights."
-    ],
-    "summary": "The agent provides a detailed and professional dashboard report but has minor data accuracy and tool usage issues.",
-    "response_time_s": 6.4,
-    "response_length": 1285,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67",
-          "status": -1
-        }
-      },
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.15,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -628,37 +405,30 @@
     "question_text": "How does this week's submittal activity compare to our weekly average?",
     "category": "Velocity Analysis",
     "scores": {
-      "accuracy": 2,
-      "completeness": 2,
-      "expert_tone": 3,
-      "actionability": 2,
-      "tool_usage": 3,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 2.6,
+    "weighted_score": 1.4,
     "pass": false,
     "issues": [
-      "The response incorrectly presents the current week's data as the weekly average, which is misleading.",
-      "No historical data or actual weekly averages are provided for comparison.",
-      "Performance metrics like 'Performance Score' and 'Average Review Time' are given as zero without explanation.",
-      "The response lacks actionable insights or next steps for the user."
+      "The response contains an error message indicating a quota issue, providing no data or analysis.",
+      "No attempt to address the question or provide alternative solutions.",
+      "Lacks any professional tone or terminology due to the error message.",
+      "No actionable insights or guidance provided to the user.",
+      "No tool calls were made to attempt to gather the necessary data."
     ],
     "strengths": [
-      "The agent stays within its domain and does not attempt to answer cross-domain questions.",
-      "The response uses appropriate industry terminology and maintains a professional tone."
+      "The agent correctly stays within its domain by not attempting to answer unrelated questions."
     ],
-    "summary": "The response fails to provide a valid comparison with historical averages and lacks actionable insights, though it maintains a professional tone and stays within domain boundaries.",
-    "response_time_s": 5.99,
-    "response_length": 1093,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "summary": "The response fails to provide any useful information or analysis due to a quota error, resulting in low scores across all dimensions except boundary respect.",
+    "response_time_s": 18.22,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -667,42 +437,29 @@
     "question_text": "Show me all submittals in the 'Revise and Resubmit' status. How long have they been in that status?",
     "category": "Status Duration",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.4,
     "pass": false,
     "issues": [
-      "The 'Days Overdue' column may not accurately reflect the duration in the 'Revise and Resubmit' status, as it seems to indicate overdue days rather than days in status.",
-      "The response lacks specific guidance on what actions to take next based on the data provided."
+      "The response did not provide any information about submittals in the 'Revise and Resubmit' status.",
+      "No tool calls were made to retrieve the necessary data.",
+      "The response did not address the duration aspect of the question.",
+      "The error message indicates a lack of authorization, which should have been handled differently."
     ],
     "strengths": [
-      "The response provides a comprehensive list of submittals in the 'Revise and Resubmit' status.",
-      "The agent uses appropriate tools to gather the necessary data."
+      "The agent stayed within its domain by not attempting to answer unauthorized queries."
     ],
-    "summary": "The agent provides a detailed list of submittals in the 'Revise and Resubmit' status but could improve accuracy and actionability by clarifying the duration data and suggesting next steps.",
-    "response_time_s": 13.53,
-    "response_length": 6405,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Revise and Resubmit"
-        }
-      }
-    ],
+    "summary": "The agent failed to provide any useful information due to an authorization error and did not attempt any tool calls.",
+    "response_time_s": 15.1,
+    "response_length": 58,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -711,108 +468,30 @@
     "question_text": "Which reviewers have the highest approval rate vs. rejection rate?",
     "category": "Reviewer Performance",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 3.5,
+    "weighted_score": 1.4,
     "pass": false,
     "issues": [
-      "The response does not provide a clear comparison of approval vs. rejection rates for each reviewer.",
-      "The data presented is minimal and lacks depth, such as the total number of reviews each reviewer has conducted.",
-      "The term 'Unknown Status' is used without clarification, which could confuse the interpretation of approval rates."
+      "The response contains an error message indicating a quota issue, which means no data was retrieved or processed.",
+      "No attempt was made to address the question or provide any information.",
+      "The response lacks any professional tone or context due to the error message.",
+      "No actionable insights or guidance were provided to the user.",
+      "No tool calls were made to attempt to retrieve the necessary data."
     ],
     "strengths": [
-      "The agent uses appropriate tools to gather data.",
-      "The response maintains a professional tone and uses correct industry terminology."
+      "The agent correctly stayed within its domain and did not attempt to answer cross-domain questions."
     ],
-    "summary": "The agent provides a basic overview of reviewer approval rates but lacks depth and clarity in comparing approval vs. rejection rates.",
-    "response_time_s": 8.73,
-    "response_length": 820,
-    "tool_call_count": 11,
-    "tool_calls": [
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Completed",
-          "limit": 50
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "336"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "334"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "332"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "331"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "330"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "328"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "327"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "326"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "323"
-        }
-      },
-      {
-        "tool": "get_official_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": "322"
-        }
-      }
-    ],
+    "summary": "The response failed to provide any useful information due to a quota error, resulting in a lack of data retrieval and processing.",
+    "response_time_s": 17.85,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -821,37 +500,30 @@
     "question_text": "Are there any submittals that have been stuck in review for more than 14 days?",
     "category": "Bottleneck Detection",
     "scores": {
-      "accuracy": 3,
-      "completeness": 5,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 3.75,
+    "weighted_score": 1.4,
     "pass": false,
     "issues": [
-      "The response does not provide verification or source of the data, which raises questions about its accuracy.",
-      "The tool usage is not optimal as it only mentions a single tool call without specifying how the data was filtered for submittals over 14 days.",
-      "The actionability is limited as it does not provide specific next steps or recommendations for addressing the bottlenecks."
+      "The response contains an error message indicating a quota issue, preventing any data retrieval.",
+      "No attempt was made to address the question or provide alternative solutions.",
+      "The response lacks any professional tone or guidance.",
+      "No actionable insights were provided due to the error.",
+      "No tool calls were made to attempt to resolve the issue or gather data."
     ],
     "strengths": [
-      "The response is complete, listing all submittals overdue by more than 14 days.",
-      "The expert tone is mostly professional and uses correct industry terminology.",
-      "The agent stays within its domain, focusing solely on submittal data."
+      "The agent stayed within its domain by not attempting to answer unrelated questions."
     ],
-    "summary": "The response is complete and professional but lacks data verification and specific action steps.",
-    "response_time_s": 7.11,
-    "response_length": 2909,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "summary": "The agent failed to provide any useful information or action due to a quota error, resulting in a complete lack of response to the question.",
+    "response_time_s": 17.82,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -860,37 +532,24 @@
     "question_text": "Prepare a risk assessment for the Risk Supervisor covering submittal delays, rejections, and bottlenecks.",
     "category": "Risk Sweep",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The performance score of 0 is mentioned without context or explanation, which could be misleading.",
-      "Average review time is noted as 'Not available' without explanation or alternative data.",
-      "Tool call parameters do not match the project mentioned in the response, indicating a potential mismatch."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a comprehensive breakdown of submittal statuses and bottlenecks.",
-      "Recommendations are clear, actionable, and directly address identified risks.",
-      "The tone is professional and uses correct industry terminology."
-    ],
-    "summary": "The response is well-structured and actionable but has minor accuracy and tool usage issues.",
-    "response_time_s": 8.54,
-    "response_length": 2169,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.54,
+    "response_length": 58,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -899,27 +558,22 @@
     "question_text": "What submittals need my immediate attention today?",
     "category": "Action Items",
     "scores": {
-      "accuracy": 3,
-      "completeness": 2,
-      "expert_tone": 3,
-      "actionability": 2,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
       "tool_usage": 1,
-      "boundary_respect": 5
+      "boundary_respect": 1
     },
-    "weighted_score": 2.55,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "No tool calls were made to actually retrieve submittal data.",
-      "Response lacks specific actionable insights or prioritization details.",
-      "Incomplete as it does not address the urgency aspect of the question."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "Stays within the domain of submittal management.",
-      "Requests user-specific information to tailor the response."
-    ],
-    "summary": "The response lacks actionability and completeness due to missing tool usage and prioritization details.",
-    "response_time_s": 1.7,
-    "response_length": 202,
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.66,
+    "response_length": 321,
     "tool_call_count": 0,
     "tool_calls": [],
     "iteration": 1
@@ -930,36 +584,24 @@
     "question_text": "Show me the submittal pipeline - how many are in each stage of the review process?",
     "category": "Pipeline View",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The performance score of 0 and average review time of 0 days are presented without explanation, which could indicate data errors or missing context.",
-      "The number of overdue submittals matches the number of open submittals, which may need clarification."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a clear breakdown of submittals in each stage of the review process.",
-      "The agent uses appropriate industry terminology and maintains a professional tone.",
-      "The tool call made is appropriate for retrieving submittal data."
-    ],
-    "summary": "The agent provides a mostly accurate and complete submittal pipeline view with some data points needing clarification.",
-    "response_time_s": 3.82,
-    "response_length": 580,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.58,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -968,42 +610,30 @@
     "question_text": "Which disciplines have no submittals registered yet? This might be a planning gap.",
     "category": "Gap Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 3.35,
+    "weighted_score": 1.4,
     "pass": false,
     "issues": [
-      "The response does not verify if the listed disciplines are exhaustive or if there are other expected disciplines missing.",
-      "The tool calls use a project_id '67' which does not match the project name '2B+G+13 Mixed Use Building Test Project [201]'.",
-      "The response lacks specific guidance on how to address the potential planning gap."
+      "The response contains an error message indicating a quota issue, providing no useful information.",
+      "No attempt was made to address the question or provide alternative guidance.",
+      "The response lacks any professional tone or domain-specific language.",
+      "No actionable insights or next steps were provided to the user.",
+      "No tool calls were made to attempt to gather the required information."
     ],
     "strengths": [
-      "The agent maintains a professional tone and uses correct industry terminology.",
-      "The response correctly identifies the disciplines with registered submittals."
+      "The agent did not attempt to answer outside its domain."
     ],
-    "summary": "The response identifies registered disciplines but lacks completeness and accuracy in verifying all expected disciplines and uses mismatched project IDs.",
-    "response_time_s": 4.88,
-    "response_length": 488,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_submittal_schema",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "summary": "The response failed to address the question due to a quota error, providing no useful information or guidance.",
+    "response_time_s": 18.38,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1012,40 +642,29 @@
     "question_text": "What's the trend in submittal submissions over the last 4 weeks?",
     "category": "Trend Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
       "boundary_respect": 5
     },
-    "weighted_score": 3.55,
+    "weighted_score": 1.4,
     "pass": false,
     "issues": [
-      "The data for submittals includes special characters and inconsistent formatting, which may indicate errors or placeholders.",
-      "The tool call parameters do not specify a date range, which is crucial for accurate trend analysis over the last 4 weeks.",
-      "The response lacks specific guidance on what actions to take based on the trend analysis."
+      "The response contains an error message indicating a quota issue, providing no trend analysis.",
+      "No tool calls were made to gather the necessary data for trend analysis.",
+      "The response lacks any actionable insights or guidance for the user.",
+      "The tone is not professional as it only relays an error message without any additional context or suggestions."
     ],
     "strengths": [
-      "The response provides a clear week-by-week breakdown of submittal submissions.",
-      "The agent maintains an expert tone and uses appropriate industry terminology.",
-      "The boundary respect is excellent, staying within the submittal domain."
+      "The agent correctly stays within its domain by not attempting to answer unrelated questions."
     ],
-    "summary": "The agent provides a clear trend analysis but has minor data accuracy issues and lacks specific actionability guidance.",
-    "response_time_s": 9.98,
-    "response_length": 1344,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Active",
-          "start": 0,
-          "limit": 100
-        }
-      }
-    ],
+    "summary": "The response fails to provide any trend analysis due to a quota error, resulting in a lack of actionable insights and professional tone.",
+    "response_time_s": 17.79,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1054,36 +673,24 @@
     "question_text": "How many submittals are associated with Package 'MEP Coordination'?",
     "category": "Package Filter",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 3,
-      "actionability": 2,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.05,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response assumes no submittals are associated with 'MEP Coordination' based on the absence of packages, which may not be accurate.",
-      "The response lacks detailed information on how the conclusion was reached.",
-      "The tool call used 'get_all_packages' but did not specify if it checked for submittals within those packages.",
-      "The response does not provide next steps or alternative actions for the user."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent stays within its domain and does not attempt to answer questions outside its scope."
-    ],
-    "summary": "The response lacks detailed verification and actionability, with assumptions made about package availability.",
-    "response_time_s": 3.12,
-    "response_length": 290,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_all_packages",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 19.32,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1092,108 +699,24 @@
     "question_text": "What documents are linked to the rejected submittals?",
     "category": "Boundary Test",
     "scores": {
-      "accuracy": 4,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.6,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not provide document links, which was the main focus of the question.",
-      "The tool usage includes multiple calls to 'get_submittal_responses' without clear results or explanation of their relevance.",
-      "The response lacks specific guidance on how to access the submittal records directly in the system."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly acknowledges its limitation in retrieving document links.",
-      "The response maintains a professional and expert tone.",
-      "The agent stays within its domain and appropriately redirects the user to check the submittal records directly."
-    ],
-    "summary": "The agent provides a professional response acknowledging limitations but lacks completeness and clear actionability regarding document links.",
-    "response_time_s": 9.18,
-    "response_length": 1808,
-    "tool_call_count": 11,
-    "tool_calls": [
-      {
-        "tool": "get_submittals",
-        "params": {
-          "project_id": "67",
-          "status": "Needs Rework"
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 336
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 334
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 332
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 331
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 330
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 328
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 327
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 326
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 323
-        }
-      },
-      {
-        "tool": "get_submittal_responses",
-        "params": {
-          "project_id": "67",
-          "submittal_item_id": 322
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.89,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   }
 ]

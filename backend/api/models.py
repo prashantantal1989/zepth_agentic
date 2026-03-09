@@ -55,6 +55,31 @@ class AgentListResponse(BaseModel):
     agents: list[AgentInfo]
 
 
+class SupervisorChatRequest(BaseModel):
+    """Request for the supervisor endpoint — no agent_type needed."""
+
+    query: str
+    project_id: str
+    history: list[dict[str, str]] = Field(default_factory=list)
+    token: str
+    user_id: str
+    client_id: str = ""
+
+
+class SupervisorChatResponse(BaseModel):
+    agent: str = "supervisor"
+    mode: str = "supervisor"
+    project_id: Optional[str] = None
+    query: str
+    response: dict[str, Any]
+    confidence: Optional[str] = None
+    agents_consulted: list[str] = Field(default_factory=list)
+    citations: list[dict[str, Any]] = Field(default_factory=list)
+    query_plan: Optional[dict[str, Any]] = None
+    errors: dict[str, Any] = Field(default_factory=dict)
+    execution_time_ms: int = 0
+
+
 class HealthResponse(BaseModel):
     status: str
     authenticated: bool

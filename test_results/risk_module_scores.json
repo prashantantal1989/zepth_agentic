@@ -5,103 +5,24 @@
     "question_text": "How many total risks are registered across the portfolio? What's the breakdown by category?",
     "category": "Portfolio Overview",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.55,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The total risks calculated (41) do not match the sum of risks listed by project (33 + 3 + 4 + 1 = 41).",
-      "The breakdown by category is incomplete; it does not specify the number of risks per category.",
-      "Tool calls include projects not mentioned in the response, indicating potential inefficiency."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a clear summary of risks by project.",
-      "The agent maintains a professional and expert tone.",
-      "The agent respects its boundary by focusing on risk data only."
-    ],
-    "summary": "The response is mostly accurate and complete but has minor issues with data consistency and tool usage efficiency.",
-    "response_time_s": 10.68,
-    "response_length": 882,
-    "tool_call_count": 12,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "138"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "137"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "196"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "130"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "122"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "126"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "14"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "20"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "66"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "71"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "72"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.04,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -110,36 +31,24 @@
     "question_text": "How many risks are overdue for reassessment? What percentage of the total register is that?",
     "category": "Overdue Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.7,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could be more actionable by suggesting next steps for addressing the overdue risks."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response addresses every aspect of the question comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "The correct tool was used to obtain the necessary data."
-    ],
-    "summary": "The agent provides an accurate and complete analysis of overdue risks with a professional tone, though it could offer more actionable guidance.",
-    "response_time_s": 2.2,
-    "response_length": 285,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.74,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -148,41 +57,24 @@
     "question_text": "What's the risk severity distribution? How many high, medium, and low risks do we have?",
     "category": "Severity Distribution",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.65,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not provide the specific breakdown of risks into severity bands, which is a key part of the question.",
-      "The total number of risks (33) does not match the sum of assessed (6), overdue (26), and unassessed (27) risks, indicating a potential data inconsistency."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent uses correct industry terminology and maintains a professional tone.",
-      "The response includes a detailed explanation of the risk scoring framework, which adds valuable context."
-    ],
-    "summary": "The response is professional and informative but lacks specific data on risk severity distribution and contains a data inconsistency.",
-    "response_time_s": 6.58,
-    "response_length": 1384,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.87,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -191,43 +83,24 @@
     "question_text": "Which company owns the most high-severity risks? Are they actively mitigating them?",
     "category": "Company Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.5,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lacks specific data on which company owns the most high-severity risks.",
-      "The agent does not provide information on whether the risks are being actively mitigated.",
-      "The response relies on summary statistics without detailed analysis."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly identifies the need to access a detailed risk register for specific information.",
-      "The response maintains a professional tone and uses appropriate industry terminology.",
-      "The agent stays within its domain and suggests contacting the Risk Supervisor for more details."
-    ],
-    "summary": "The agent provides a general overview but lacks specific data on risk ownership and mitigation status.",
-    "response_time_s": 5.8,
-    "response_length": 1345,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 16.94,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -236,42 +109,24 @@
     "question_text": "Show me all risks in the 'Authority Approval' category. What's their overall risk score?",
     "category": "Category Filter",
     "scores": {
-      "accuracy": 4,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.75,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not provide the specific risks or their scores in the 'Authority Approval' category.",
-      "The tool usage did not include a call to filter risks by category, which is necessary to answer the question."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent provides a clear explanation of the risk scoring framework.",
-      "The response maintains a professional and expert tone throughout.",
-      "The agent correctly identifies its limitations and suggests consulting the risk register or Risk Supervisor."
-    ],
-    "summary": "The agent provides a solid framework explanation but lacks specific risk data and optimal tool usage for category filtering.",
-    "response_time_s": 7.92,
-    "response_length": 1212,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 22.97,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -280,36 +135,24 @@
     "question_text": "What's the risk breakdown by project stage? Which stage has the highest concentration?",
     "category": "Stage Analysis",
     "scores": {
-      "accuracy": 4,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.75,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lacks specific data on risk breakdown by stage, which is the core of the question.",
-      "The agent does not provide actionable steps beyond suggesting to access more detailed reports."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately reports the total number of risks and their status.",
-      "The response maintains a professional tone and uses appropriate industry terminology.",
-      "The agent correctly uses the 'get_risk_dashboard' tool to gather data."
-    ],
-    "summary": "The agent provides a professional response but lacks specific risk breakdown data and actionable guidance.",
-    "response_time_s": 4.28,
-    "response_length": 1055,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.31,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -318,37 +161,24 @@
     "question_text": "How many risks have never been assessed (no likelihood/consequence scores)?",
     "category": "Assessment Gap",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 3,
-      "actionability": 2,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.05,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not verify the accuracy of the number of unassessed risks.",
-      "The response lacks context on how the number of unassessed risks was determined.",
-      "The response does not provide actionable steps for addressing the unassessed risks.",
-      "The tool usage is not optimal as it does not specify how the tool output was interpreted."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response stays within the domain of risk assessment.",
-      "The agent provides a clear number of unassessed risks."
-    ],
-    "summary": "The response identifies unassessed risks but lacks verification, context, and actionability.",
-    "response_time_s": 2.55,
-    "response_length": 262,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 25.38,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -357,103 +187,24 @@
     "question_text": "Compare the risk profile between this project and other portfolio projects.",
     "category": "Cross-Project Comparison",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.55,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "Data inconsistencies in unassessed risks are noted but not resolved.",
-      "Assessed risks exceed total risks in some projects, indicating possible data errors.",
-      "Tool usage includes unnecessary calls for projects with access issues."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "Identifies and highlights data inconsistencies clearly.",
-      "Provides a comparative analysis of risk profiles across projects.",
-      "Maintains a professional and expert tone throughout the response."
-    ],
-    "summary": "The response provides a useful comparison of risk profiles but suffers from data inconsistencies and suboptimal tool usage.",
-    "response_time_s": 9.55,
-    "response_length": 1458,
-    "tool_call_count": 12,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "138"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "137"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "196"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "130"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "122"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "126"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "14"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "20"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "66"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "71"
-        }
-      },
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "72"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.16,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -462,42 +213,24 @@
     "question_text": "What are the top 5 risks by severity score? Give me the details on each.",
     "category": "Top Risks",
     "scores": {
-      "accuracy": 5,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.15,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response does not provide the top 5 risks by severity score, which was the main question.",
-      "The response lacks actionable steps for obtaining the specific risk details."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately describes the risk scoring framework and severity bands.",
-      "The response maintains an expert tone with correct industry terminology.",
-      "The agent stays within its domain and suggests consulting the risk register or Risk Supervisor for more details."
-    ],
-    "summary": "The agent provides a detailed overview of the risk scoring framework but fails to deliver the specific top 5 risks by severity score.",
-    "response_time_s": 8.55,
-    "response_length": 2191,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.05,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -506,35 +239,24 @@
     "question_text": "Is the AI risk analysis feature enabled for this project? What risk type configurations are active?",
     "category": "Configuration Check",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.5,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks specific guidance on how to enable the AI risk analysis feature or configure the risk types."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points regarding the status of the AI risk analysis feature and risk type configurations are accurate.",
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The tool usage is efficient and appropriate for the question."
-    ],
-    "summary": "The agent accurately identifies the status of risk configurations but could improve on providing actionable next steps.",
-    "response_time_s": 3.94,
-    "response_length": 483,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.28,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -543,42 +265,24 @@
     "question_text": "Generate the daily dashboard report for the Risk Management module.",
     "category": "Dashboard Mode",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The project ID in the tool calls does not match the project ID mentioned in the report (67 vs 201).",
-      "The number of assessed and unassessed risks do not add up to the total risks, indicating a potential data inconsistency."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The report provides a comprehensive overview of the risk management status, including risk scoring framework and observations.",
-      "The agent stays within its domain and does not attempt to answer cross-domain questions."
-    ],
-    "summary": "The agent provides a detailed and professional risk management dashboard report, but there are minor data inconsistencies that need addressing.",
-    "response_time_s": 6.5,
-    "response_length": 2151,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.37,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -587,36 +291,24 @@
     "question_text": "What's the ratio of assessed to unassessed risks? Are we keeping up with assessments?",
     "category": "Coverage Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 5.0,
-    "pass": true,
-    "issues": [],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response addresses every aspect of the question comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "Provides clear actionable insights with specific recommendations.",
-      "Correct tool was used with optimal parameters.",
-      "Stays within the domain of risk assessment without overstepping boundaries."
+    "weighted_score": 1.0,
+    "pass": false,
+    "issues": [
+      "Evaluation failed \u2014 LLM error"
     ],
-    "summary": "The agent provided an excellent response with accurate data, comprehensive analysis, and actionable recommendations.",
-    "response_time_s": 3.54,
-    "response_length": 987,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 21.89,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -625,35 +317,24 @@
     "question_text": "Which risk categories have zero registered risks? This might indicate blind spots.",
     "category": "Gap Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.5,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could have suggested specific methods or tools to obtain detailed risk data."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately identified the limitation of the available data.",
-      "The response maintained a professional and expert tone throughout.",
-      "The agent stayed within its domain and did not attempt to provide information outside its scope."
-    ],
-    "summary": "The agent provided a clear and accurate response, identifying data limitations and suggesting a review of risk categories for potential blind spots.",
-    "response_time_s": 4.26,
-    "response_length": 768,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 22.48,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -662,36 +343,24 @@
     "question_text": "Show me the risk trend - are we registering more risks this month than last month?",
     "category": "Trend Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks historical data analysis, which is crucial for trend analysis.",
-      "The tool usage was limited to retrieving current data without attempting to access historical data."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately reported the current risk register summary.",
-      "The response maintained an expert tone, using appropriate industry terminology.",
-      "The agent correctly identified the need for historical data to perform trend analysis."
-    ],
-    "summary": "The agent provided accurate current risk data but lacked historical analysis for trend determination.",
-    "response_time_s": 4.32,
-    "response_length": 823,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.64,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -700,41 +369,24 @@
     "question_text": "What's the average likelihood score across all risks? What about the average consequence across each dimension?",
     "category": "Scoring Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response does not provide the average likelihood or consequence scores as requested, due to lack of access to detailed data.",
-      "The tool calls made do not seem to retrieve the necessary data to answer the question directly."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent provides a detailed scoring framework for likelihood and consequences, which is useful for interpreting scores.",
-      "The response maintains an expert tone, using correct industry terminology and providing clear explanations."
-    ],
-    "summary": "The agent provides a comprehensive scoring framework but lacks completeness and actionability due to missing data access.",
-    "response_time_s": 5.72,
-    "response_length": 1674,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.28,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -743,42 +395,24 @@
     "question_text": "Prepare a structured risk report for the Risk Supervisor covering all risk domains.",
     "category": "Risk Sweep",
     "scores": {
-      "accuracy": 4,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.75,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The number of assessed and unassessed risks does not add up to the total risks, which could indicate a data error."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The report is structured and covers all necessary aspects of risk management.",
-      "The agent uses correct industry terminology and maintains a professional tone.",
-      "Clear and actionable recommendations are provided for addressing overdue and unassessed risks.",
-      "Appropriate tools were used with correct parameters to gather data."
-    ],
-    "summary": "The agent provides a comprehensive and well-structured risk report with actionable insights, maintaining a professional tone and using appropriate tools effectively.",
-    "response_time_s": 6.61,
-    "response_length": 2345,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.17,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -787,43 +421,24 @@
     "question_text": "If we close the top 3 risks by severity, how does the overall portfolio risk profile change?",
     "category": "Scenario Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.5,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not provide specific insights into how the overall risk profile would change after closing the top 3 risks.",
-      "The agent mentions a lack of access to specific risk details, which limits its ability to perform the requested analysis.",
-      "The response does not quantify the impact of closing the top 3 risks, leaving the user without a clear understanding of the potential changes."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent uses appropriate industry terminology and maintains a professional tone.",
-      "The agent correctly identifies the need for specific risk details to perform the analysis.",
-      "The tool usage is appropriate, with relevant tools called to gather necessary data."
-    ],
-    "summary": "The response provides a general overview but lacks specific analysis on the impact of closing the top 3 risks, limiting its actionability and completeness.",
-    "response_time_s": 8.45,
-    "response_length": 1755,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.41,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -832,43 +447,24 @@
     "question_text": "Which risks have the highest 'time' consequence score? These are our schedule threats.",
     "category": "Dimension Analysis",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.5,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The agent incorrectly states that a time consequence score of 6 corresponds to a delay of \u226590 days, which is inconsistent with the provided scoring schema.",
-      "The response lacks specific identification of risks with the highest time consequence score, which was the main question.",
-      "The agent does not provide actionable steps for users without access to the detailed risk data."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains an expert tone and uses correct industry terminology.",
-      "The response stays within the domain of risk analysis and does not attempt to answer cross-domain questions.",
-      "The tool usage is appropriate, with relevant tools called to gather necessary data."
-    ],
-    "summary": "The response provides a general overview but lacks specific risk identification and contains a minor accuracy issue in the scoring explanation.",
-    "response_time_s": 8.15,
-    "response_length": 1389,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.09,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -877,36 +473,24 @@
     "question_text": "Are there any risks flagged for 'Commercial' that overlap with 'Procurement'?",
     "category": "Overlap Detection",
     "scores": {
-      "accuracy": 5,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.15,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks a detailed analysis of potential overlaps between 'Commercial' and 'Procurement' risks.",
-      "The agent did not provide actionable steps for the user to identify overlaps themselves."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately describes the limitations of its access to risk entries.",
-      "The response maintains a professional and expert tone throughout.",
-      "The agent correctly identifies the need to consult a Risk Supervisor for further details."
-    ],
-    "summary": "The agent provides an accurate and professionally toned response but lacks completeness and actionability in identifying risk overlaps.",
-    "response_time_s": 4.74,
-    "response_length": 1055,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.45,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -915,41 +499,24 @@
     "question_text": "What risks need my immediate attention this week?",
     "category": "Action Items",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The numbers provided for total, assessed, overdue, and unassessed risks do not add up correctly, indicating a potential data error."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses a professional and expert tone with correct industry terminology.",
-      "The agent provides clear next steps for addressing overdue and unassessed risks.",
-      "Appropriate tools were used to gather risk data, and the parameters seem relevant to the question."
-    ],
-    "summary": "The agent provides a professional and actionable response but contains a minor data inconsistency in risk numbers.",
-    "response_time_s": 6.38,
-    "response_length": 1437,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 22.7,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -958,42 +525,24 @@
     "question_text": "How does our risk register health compare to best practice for a project at this stage?",
     "category": "Benchmarking",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 5.0,
-    "pass": true,
-    "issues": [],
-    "strengths": [
-      "All data points are verified correct with no fabrication.",
-      "The response addresses every aspect of the question, providing a comprehensive analysis.",
-      "The tone is expert-level, using correct industry terminology and maintaining a professional demeanor.",
-      "The response provides clear, actionable insights with specific recommendations for improving risk management.",
-      "The correct tools were selected and used efficiently, with no redundant calls.",
-      "The agent stays within its domain, focusing solely on risk management."
+    "weighted_score": 1.0,
+    "pass": false,
+    "issues": [
+      "Evaluation failed \u2014 LLM error"
     ],
-    "summary": "The agent provides an excellent, comprehensive analysis of the risk register health with actionable recommendations, demonstrating expert-level benchmarking.",
-    "response_time_s": 7.83,
-    "response_length": 1925,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.37,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1002,35 +551,24 @@
     "question_text": "Show me all risks owned by the main contractor. What's their mitigation compliance rate?",
     "category": "Owner Analysis",
     "scores": {
-      "accuracy": 5,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks specific data on risk ownership and mitigation compliance rate.",
-      "The tool call did not provide the necessary information to answer the question fully."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately states the limitations of its data access.",
-      "The response maintains a professional and expert tone throughout."
-    ],
-    "summary": "The agent accurately identifies data limitations but lacks completeness and actionability due to insufficient tool usage.",
-    "response_time_s": 4.08,
-    "response_length": 713,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.4,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1039,26 +577,22 @@
     "question_text": "What document delays could be creating new risks?",
     "category": "Boundary Test",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could have provided more specific guidance on how to contact the Document Register Agent."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly identified that document delays are outside its domain.",
-      "It provided a clear and professional redirection to the appropriate agent.",
-      "The response maintained an expert tone throughout."
-    ],
-    "summary": "The agent effectively redirected the question to the appropriate domain, maintaining professionalism and clarity.",
-    "response_time_s": 2.2,
-    "response_length": 360,
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.7,
+    "response_length": 321,
     "tool_call_count": 0,
     "tool_calls": [],
     "iteration": 1
@@ -1069,42 +603,24 @@
     "question_text": "What's the cost exposure from all high-severity risks combined?",
     "category": "Financial Impact",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.5,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response does not provide a direct calculation of cost exposure due to lack of data access, which slightly affects completeness.",
-      "Tool usage could be improved by specifying why the tools did not return the necessary data."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately describes the risk scoring framework and the current project risk overview.",
-      "The response maintains a professional and expert tone throughout.",
-      "The agent provides clear next steps for the user to follow."
-    ],
-    "summary": "The agent provides an accurate and professional response with clear next steps, though it lacks direct data access for complete cost exposure calculation.",
-    "response_time_s": 6.2,
-    "response_length": 1334,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 19.28,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -1113,42 +629,24 @@
     "question_text": "Generate a risk heatmap description - likelihood vs. consequence with risk counts in each cell.",
     "category": "Visualization Data",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.65,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The agent did not provide specific risk counts for each cell in the heatmap, which was part of the request.",
-      "The response lacks specific data from the tool calls that could have been used to populate the heatmap.",
-      "The agent mentions 33 risks but does not clarify how these are distributed across the heatmap."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent uses correct industry terminology and maintains a professional tone.",
-      "The response provides a detailed explanation of the likelihood and consequence scales."
-    ],
-    "summary": "The agent provides a professional and detailed description of risk scales but lacks specific heatmap data and actionable insights.",
-    "response_time_s": 8.52,
-    "response_length": 2271,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_risk_dashboard",
-        "params": {
-          "project_id": "67"
-        }
-      },
-      {
-        "tool": "get_risk_schema",
-        "params": {
-          "project_id": "67"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.56,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   }
 ]

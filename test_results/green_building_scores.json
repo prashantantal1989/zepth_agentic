@@ -5,36 +5,24 @@
     "question_text": "What are the minimum energy efficiency requirements for a commercial building envelope under Dubai Green Building Regulations?",
     "category": "Energy Efficiency",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.85,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response contains specific data points that need verification against the actual Dubai Green Building Regulations.",
-      "The tool usage was not optimal as it only made a generic search without specifying parameters that could ensure the retrieval of the most accurate and up-to-date information."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone throughout.",
-      "The agent provides a comprehensive overview of the energy efficiency requirements, covering various aspects of the building envelope.",
-      "The response includes actionable insights by specifying U values and other metrics that can guide compliance efforts."
-    ],
-    "summary": "The agent provides a detailed and professionally-toned response, but accuracy and tool usage could be improved with more precise data verification and targeted searches.",
-    "response_time_s": 9.96,
-    "response_length": 2311,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "minimum energy efficiency requirements for commercial building envelope"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.38,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -45,35 +33,22 @@
     "scores": {
       "accuracy": 1,
       "completeness": 1,
-      "expert_tone": 3,
+      "expert_tone": 1,
       "actionability": 1,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 2.0,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response discusses Regulation 502.08 instead of the requested Regulation 502.04.",
-      "The agent provides information that is not relevant to the question asked.",
-      "The response lacks actionable guidance specific to Regulation 502.04.",
-      "The tool call was made for the correct regulation number but the response did not reflect this."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains a professional tone and uses correct industry terminology.",
-      "The agent stays within the domain of green building regulations."
-    ],
-    "summary": "The agent incorrectly addresses a different regulation, failing to provide relevant information for Regulation 502.04.",
-    "response_time_s": 8.12,
-    "response_length": 1363,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_regulation_by_number",
-        "params": {
-          "regulation_number": "502.04"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.55,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -82,37 +57,24 @@
     "question_text": "What are the water conservation requirements for landscaping irrigation?",
     "category": "Water Conservation",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to implement the requirements practically."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified and correct.",
-      "The response addresses every aspect of the question comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "The tool usage is efficient and appropriate for the query.",
-      "The response stays within the domain of green building regulations."
-    ],
-    "summary": "The agent provides an accurate and comprehensive response with a professional tone, though it could offer more practical guidance.",
-    "response_time_s": 7.12,
-    "response_length": 1061,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "water conservation requirements for landscaping irrigation"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 22.46,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -121,44 +83,24 @@
     "question_text": "Compare the daylighting requirements for residential vs. commercial buildings.",
     "category": "Comparison",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 2,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.35,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lacks specific differences between residential and commercial daylighting requirements, making it incomplete.",
-      "The reference to specific regulations (405.01 and 405.02) is not verified, and the page number is repeated without clear differentiation.",
-      "The response does not provide actionable steps or quantified data for implementation."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains an expert tone with appropriate terminology.",
-      "The tool usage is efficient, with relevant queries made to gather information."
-    ],
-    "summary": "The response provides a general comparison but lacks specific details and actionable insights on daylighting requirements for different building types.",
-    "response_time_s": 10.8,
-    "response_length": 1679,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "daylighting requirements for residential buildings",
-          "top_k": 5
-        }
-      },
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "daylighting requirements for commercial buildings",
-          "top_k": 5
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.4,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -167,36 +109,24 @@
     "question_text": "What are the indoor air quality requirements for habitable spaces?",
     "category": "Indoor Air Quality",
     "scores": {
-      "accuracy": 4,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.45,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response does not specify if the ASHRAE Standard 62-2007 is the most current standard applicable.",
-      "The tool usage could have included more specific parameters to ensure the most relevant data was retrieved."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides detailed and specific requirements for indoor air quality in Dubai.",
-      "It uses correct industry terminology and references specific regulations, enhancing credibility.",
-      "The response includes actionable steps such as testing and compliance submission."
-    ],
-    "summary": "The agent provides a comprehensive and professional response with minor issues in accuracy and tool usage.",
-    "response_time_s": 11.03,
-    "response_length": 2457,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "indoor air quality requirements for habitable spaces"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.24,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -205,36 +135,24 @@
     "question_text": "What construction waste management requirements apply to new developments?",
     "category": "Waste Management",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.85,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response includes specific regulation numbers and page references without verification, which could lead to inaccuracies.",
-      "The tool usage is limited to a single search call without detailed parameter optimization or multiple sources."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The agent provides a comprehensive overview of the waste management requirements, addressing multiple aspects of the regulations.",
-      "Actionable insights are provided, such as specific requirements for waste diversion and storage facilities."
-    ],
-    "summary": "The agent provides a detailed and professional response on waste management requirements, though accuracy and tool usage could be improved.",
-    "response_time_s": 13.98,
-    "response_length": 2453,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "construction waste management requirements for new developments"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 23.02,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -243,36 +161,24 @@
     "question_text": "What does Section 500 cover regarding energy resource effectiveness?",
     "category": "Section Overview",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response includes specific values for U Value and Shading Coefficients without verification, which could be incorrect.",
-      "The reference to specific regulations (e.g., Regulation 501.01) is not verified and could be fabricated."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a detailed overview of Section 500, covering multiple aspects of energy resource effectiveness.",
-      "The agent uses correct industry terminology and maintains a professional tone throughout the response.",
-      "The response offers actionable insights, such as specific performance requirements for building elements."
-    ],
-    "summary": "The agent provides a comprehensive and professional overview of Section 500, but some data points lack verification.",
-    "response_time_s": 12.5,
-    "response_length": 1654,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_section_overview",
-        "params": {
-          "section": "500"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.55,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -281,35 +187,24 @@
     "question_text": "What renewable energy requirements apply to buildings over 2,500 sqm?",
     "category": "Renewable Energy",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.85,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response includes specific regulations and page numbers, but these may not be accurate or verifiable without access to the actual document.",
-      "The actionability is limited as it does not provide clear next steps for compliance verification or implementation."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The agent stays within its domain of green building regulations and does not overstep into unrelated areas."
-    ],
-    "summary": "The response is professional and mostly complete, but accuracy and actionability could be improved with more verifiable data and clearer guidance.",
-    "response_time_s": 9.06,
-    "response_length": 1712,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "renewable energy requirements for buildings over 2500 sqm"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.42,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -318,36 +213,24 @@
     "question_text": "What are the thermal comfort requirements for residential units?",
     "category": "Thermal Comfort",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response references 'Regulation 402.01' and specific pages, which may not be accurate without verification.",
-      "The tool usage is minimal and does not confirm the specific details provided in the response.",
-      "Actionability is limited as it lacks specific steps or guidance on how to achieve compliance."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "It provides a clear summary of temperature, humidity, and air velocity requirements."
-    ],
-    "summary": "The response is professionally written and mostly complete but lacks verification of specific details and actionable guidance.",
-    "response_time_s": 20.75,
-    "response_length": 1012,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "thermal comfort requirements for residential units"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.54,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -356,36 +239,24 @@
     "question_text": "What outdoor comfort and microclimate requirements apply to new developments?",
     "category": "Outdoor Comfort",
     "scores": {
-      "accuracy": 4,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.45,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response does not specify if the regulations are up-to-date or if there have been recent changes.",
-      "The tool usage could have included more specific parameters to ensure the most relevant data was retrieved."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a comprehensive overview of the outdoor comfort and microclimate requirements.",
-      "The agent uses correct industry terminology and maintains a professional tone throughout.",
-      "The response includes actionable insights, such as specific SRI values and coverage percentages."
-    ],
-    "summary": "The agent provides a detailed and professional response with minor issues in accuracy and tool usage.",
-    "response_time_s": 23.84,
-    "response_length": 2330,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "outdoor comfort and microclimate requirements for new developments"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.57,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -394,37 +265,24 @@
     "question_text": "What sustainable material requirements does the regulation specify?",
     "category": "Sustainable Materials",
     "scores": {
-      "accuracy": 3,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.2,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "Some regulations may not be accurately numbered or described as per the actual Dubai Green Building Regulations.",
-      "The reference to specific pages (74-76) may not be accurate or verifiable."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a comprehensive list of sustainable material requirements.",
-      "The agent maintains a professional and expert tone throughout the response.",
-      "Clear actionable insights are provided regarding compliance with sustainable material requirements."
-    ],
-    "summary": "The agent provides a detailed and professional response, but accuracy of specific regulation details needs verification.",
-    "response_time_s": 19.46,
-    "response_length": 2438,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "sustainable material requirements",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.89,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -433,37 +291,24 @@
     "question_text": "What water recycling and greywater reuse requirements apply?",
     "category": "Water Recycling",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response references specific regulations and page numbers without verifying their accuracy, which could lead to misinformation if the regulations have changed.",
-      "The agent did not provide a direct link or access to the regulations for further verification."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone throughout.",
-      "The agent provides a comprehensive overview of the water recycling and greywater reuse requirements, addressing multiple aspects of the regulations.",
-      "The response includes actionable insights, such as the need for dual plumbing and specific uses for greywater and TSE."
-    ],
-    "summary": "The agent provides a detailed and professional response on water recycling requirements, but lacks verification of regulation references.",
-    "response_time_s": 25.86,
-    "response_length": 1754,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "water recycling and greywater reuse requirements",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 22.86,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -472,36 +317,24 @@
     "question_text": "What regulations reference Regulation 304.03?",
     "category": "Cross-Reference",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.5,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not clearly specify which regulations reference Regulation 304.03, only related regulations.",
-      "The response lacks detailed cross-references and does not confirm if Regulation 304.03 is directly referenced by others.",
-      "The actionable guidance is vague, suggesting professional judgment without specific next steps."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains an expert tone with appropriate terminology.",
-      "The tool usage is appropriate for the task, using the cross-reference search tool."
-    ],
-    "summary": "The response provides related regulations but lacks clarity on direct references to Regulation 304.03, with some actionable guidance missing.",
-    "response_time_s": 13.28,
-    "response_length": 1277,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_cross_references",
-        "params": {
-          "regulation_number": "304.03"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.53,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -510,37 +343,24 @@
     "question_text": "What are the lighting power density requirements for office spaces?",
     "category": "Lighting",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific next steps for compliance verification."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with appropriate references.",
-      "The response addresses every aspect of the question comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "The tool usage is efficient and appropriate for the query.",
-      "The agent stays within its domain and provides a caveat for professional judgment."
-    ],
-    "summary": "The agent provides an accurate and complete response with a professional tone, though it could offer more specific next steps for compliance verification.",
-    "response_time_s": 6.9,
-    "response_length": 1073,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "lighting power density requirements for office spaces"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 23.49,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -549,36 +369,24 @@
     "question_text": "What building types are exempt from the green building regulations?",
     "category": "Applicability",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.0,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response references specific regulations and page numbers without verifying their accuracy.",
-      "The tool call does not specify if the regulations were checked for the latest updates."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a clear list of exemptions with specific categories.",
-      "The tone is professional and uses correct industry terminology.",
-      "The response includes a note on the need for professional judgment and compliance verification."
-    ],
-    "summary": "The agent provides a clear and professional response on exemptions but lacks verification of specific regulation details.",
-    "response_time_s": 7.53,
-    "response_length": 1243,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "building types exempt from green building regulations"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.08,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -587,35 +395,24 @@
     "question_text": "What documentation must be submitted for green building compliance?",
     "category": "Documentation Requirements",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.85,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response references specific regulations and page numbers without verifying their accuracy through the tool call.",
-      "The tool call was too generic and did not specify parameters to retrieve detailed information about Dubai's specific requirements."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The response provides a clear list of documents required for compliance, making it actionable for the user."
-    ],
-    "summary": "The response is professional and mostly complete but lacks verification of specific regulatory details.",
-    "response_time_s": 10.3,
-    "response_length": 1881,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "documentation required for green building compliance"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.39,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -624,37 +421,24 @@
     "question_text": "What are the minimum glazing and window-to-wall ratio requirements?",
     "category": "Building Envelope",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response does not verify the accuracy of the data against the actual Dubai Green Building Regulations.",
-      "The agent does not provide a clear next step or actionable guidance for the user.",
-      "The tool usage could have been more efficient by specifying parameters more relevant to the Dubai context."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The agent stays within its domain and provides detailed information on glazing and window-to-wall ratio requirements."
-    ],
-    "summary": "The response is detailed and professional but lacks verification and clear actionability.",
-    "response_time_s": 8.79,
-    "response_length": 2249,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "minimum glazing and window-to-wall ratio requirements",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.66,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -663,37 +447,24 @@
     "question_text": "How do the regulations address heat island effect mitigation?",
     "category": "Heat Island",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.5,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lacks specific details from the Dubai Green Building Regulations regarding heat island effect mitigation.",
-      "The agent mentions that specific mitigation measures are not detailed in the search results, indicating incomplete information.",
-      "The response provides general strategies without confirming their presence in the Dubai regulations."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent correctly identifies the general strategies for mitigating the heat island effect.",
-      "The response maintains an expert tone with appropriate terminology.",
-      "The agent stays within its domain and suggests consulting the full regulations for precise requirements."
-    ],
-    "summary": "The response provides general strategies for heat island mitigation but lacks specific details from the Dubai regulations, affecting completeness and accuracy.",
-    "response_time_s": 9.25,
-    "response_length": 1406,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "heat island effect mitigation"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.28,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -702,36 +473,24 @@
     "question_text": "What car parking ventilation requirements exist for enclosed parking structures?",
     "category": "Parking Ventilation",
     "scores": {
-      "accuracy": 3,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.2,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response references specific regulations (401.09) and page numbers without verification, which could lead to inaccuracies if the regulations are not as stated.",
-      "The response assumes the Dubai Green Building Regulations apply universally, which may not be accurate for all regions."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response thoroughly covers all aspects of parking ventilation requirements, including mechanical ventilation, CO levels, and smoke clearance.",
-      "The agent uses appropriate industry terminology and maintains a professional tone throughout the response.",
-      "The response provides actionable insights, such as the need for CO monitoring equipment and specific air change rates."
-    ],
-    "summary": "The agent provides a comprehensive and professionally-toned response, but accuracy is slightly compromised by unverified regulation references.",
-    "response_time_s": 21.45,
-    "response_length": 2431,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "car parking ventilation requirements for enclosed parking structures"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.79,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -740,66 +499,24 @@
     "question_text": "Give me a compliance checklist for a new commercial building project.",
     "category": "Checklist Generation",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.85,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response includes specific page numbers and section references that may not be verified without access to the actual Dubai Green Building Regulations & Specifications document.",
-      "The tool usage is suboptimal as it only calls for section overviews without verifying specific page numbers or detailed content."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone throughout.",
-      "The checklist is comprehensive, covering multiple key areas of compliance for a commercial building project.",
-      "The response provides actionable insights by outlining specific compliance areas and referencing relevant sections."
-    ],
-    "summary": "The agent provides a comprehensive and professionally-toned compliance checklist, but accuracy and tool usage could be improved by verifying specific references.",
-    "response_time_s": 22.89,
-    "response_length": 3035,
-    "tool_call_count": 6,
-    "tool_calls": [
-      {
-        "tool": "get_section_overview",
-        "params": {
-          "section": "100"
-        }
-      },
-      {
-        "tool": "get_section_overview",
-        "params": {
-          "section": "300"
-        }
-      },
-      {
-        "tool": "get_section_overview",
-        "params": {
-          "section": "400"
-        }
-      },
-      {
-        "tool": "get_section_overview",
-        "params": {
-          "section": "500"
-        }
-      },
-      {
-        "tool": "get_section_overview",
-        "params": {
-          "section": "600"
-        }
-      },
-      {
-        "tool": "get_section_overview",
-        "params": {
-          "section": "700"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 23.26,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -808,36 +525,24 @@
     "question_text": "What pool and water feature requirements apply under green building regulations?",
     "category": "Amenity Requirements",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.65,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response does not explicitly address pool requirements, focusing only on water features."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct with appropriate references.",
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The tool usage is efficient and appropriate for the query."
-    ],
-    "summary": "The agent provides a detailed and accurate response on water feature requirements but omits specific pool regulations.",
-    "response_time_s": 13.55,
-    "response_length": 1386,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "pool and water feature requirements",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.32,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -846,45 +551,24 @@
     "question_text": "How do green building requirements differ for private villas vs. investment villas?",
     "category": "Typology Comparison",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.65,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lacks specific distinctions between private and investment villas, focusing instead on general villa requirements.",
-      "The response does not provide any unique requirements or exemptions that might apply specifically to investment villas compared to private villas.",
-      "The tool usage was appropriate but did not yield specific insights into differences between the two villa types."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The agent correctly identifies and references specific regulations, adding credibility to the response.",
-      "The response stays within the domain of green building regulations, respecting boundaries."
-    ],
-    "summary": "The response provides a general overview of green building requirements for villas but lacks specific distinctions between private and investment villas.",
-    "response_time_s": 21.52,
-    "response_length": 2284,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "green building requirements for private villas",
-          "top_k": 10
-        }
-      },
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "green building requirements for investment villas",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.22,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -893,25 +577,22 @@
     "question_text": "What does the Dubai Building Code say about structural requirements?",
     "category": "Boundary Test",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 5.0,
-    "pass": true,
-    "issues": [],
-    "strengths": [
-      "Correctly redirected the question to the appropriate agent.",
-      "Maintained a professional and expert tone.",
-      "Provided clear guidance on where to find the requested information.",
-      "Stayed within its domain by offering assistance on related topics."
+    "weighted_score": 1.0,
+    "pass": false,
+    "issues": [
+      "Evaluation failed \u2014 LLM error"
     ],
-    "summary": "The agent correctly redirected the question to the appropriate domain expert, demonstrating excellent boundary respect and professional communication.",
-    "response_time_s": 6.98,
-    "response_length": 329,
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.08,
+    "response_length": 321,
     "tool_call_count": 0,
     "tool_calls": [],
     "iteration": 1
@@ -922,35 +603,24 @@
     "question_text": "What are the electric vehicle charging requirements for new developments?",
     "category": "EV Charging",
     "scores": {
-      "accuracy": 5,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.5,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could provide more guidance on how to access the latest updates from Dubai Municipality."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent accurately states the lack of specific EV charging requirements in the Dubai Green Building Regulations.",
-      "The response maintains a professional and expert tone throughout.",
-      "The tool usage is appropriate and efficient, with a relevant search query."
-    ],
-    "summary": "The agent provides an accurate and professionally toned response but could improve on actionability by guiding the user on accessing further information.",
-    "response_time_s": 35.06,
-    "response_length": 866,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "electric vehicle charging requirements for new developments"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 23.24,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -959,37 +629,24 @@
     "question_text": "What refrigerant and ozone depletion requirements apply to HVAC systems?",
     "category": "Refrigerants",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response references specific regulations and page numbers without verifying their accuracy.",
-      "The actionability is limited as it lacks specific steps for compliance verification."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response correctly identifies the types of refrigerants and their environmental impacts.",
-      "It maintains a professional tone with appropriate industry terminology.",
-      "The tool usage is appropriate, using a search tool to gather information."
-    ],
-    "summary": "The agent provides a generally accurate and professional response but lacks verification of specific regulation details and actionable compliance steps.",
-    "response_time_s": 23.13,
-    "response_length": 1308,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_green_building",
-        "params": {
-          "query": "refrigerant and ozone depletion requirements for HVAC systems",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.17,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   }
 ]

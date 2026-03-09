@@ -1,223 +1,226 @@
 {
   "agent_id": "mail",
-  "test_date": "2026-03-02",
+  "test_date": "2026-03-03",
   "questions_tested": 25,
-  "questions_passed": 12,
-  "pass_rate": 48.0,
-  "avg_weighted_score": 3.89,
-  "min_weighted_score": 2.6,
-  "max_weighted_score": 5.0,
+  "questions_passed": 0,
+  "pass_rate": 0.0,
+  "avg_weighted_score": 1.0,
+  "min_weighted_score": 1.0,
+  "max_weighted_score": 1.0,
   "dimension_averages": {
-    "accuracy": 3.88,
-    "completeness": 3.8,
-    "expert_tone": 3.84,
-    "actionability": 3.28,
-    "tool_usage": 3.92,
-    "boundary_respect": 5.0
+    "accuracy": 1.0,
+    "completeness": 1.0,
+    "expert_tone": 1.0,
+    "actionability": 1.0,
+    "tool_usage": 1.0,
+    "boundary_respect": 1.0
   },
-  "weakest_dimension": "actionability",
-  "strongest_dimension": "boundary_respect",
+  "weakest_dimension": "accuracy",
+  "strongest_dimension": "accuracy",
   "failing_questions": [
     {
       "id": "Q1",
       "category": "Portfolio Overview",
-      "weighted_score": 3.35,
+      "weighted_score": 1.0,
       "issues": [
-        "The total open items count is incorrect; it should be 32 but the sum of listed items is 32.",
-        "The response does not provide a breakdown of overdue items for all projects, only for one.",
-        "Tool calls do not match the projects listed in the response, leading to potential data inaccuracies."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q2",
       "category": "Overdue Detection",
-      "weighted_score": 3.2,
+      "weighted_score": 1.0,
       "issues": [
-        "The due date provided (2024-11-26) is the same as the sent date, which may not be accurate for overdue detection.",
-        "The response only lists one item, which may not be comprehensive if there are more overdue correspondences.",
-        "The tool usage does not include a specific filter for overdue and unanswered correspondence, which is necessary for accuracy."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q3",
       "category": "Type Breakdown",
-      "weighted_score": 2.6,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not provide a breakdown of correspondence by the specified types: letters, notices, meeting minutes, and others.",
-        "The categories 'Auto Numbering' and 'Mail Type1' do not align with the requested types.",
-        "The response lacks actionable insights or next steps for the user.",
-        "The tool usage is not optimal as it does not seem to retrieve the specific type breakdown requested."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q4",
       "category": "Ball-in-Court Analysis",
-      "weighted_score": 3.5,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not clearly identify who the correspondence is awaiting a response from.",
-        "The analysis of the most pending correspondence items is incomplete; it only mentions one item without aggregating across all recipients.",
-        "The due date mentioned is in the future (2024-11-26), which is inconsistent with the 'overdue' status."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q5",
+      "category": "Thread Drill-Down",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q6",
       "category": "Document Attachments",
-      "weighted_score": 3.05,
+      "weighted_score": 1.0,
       "issues": [
-        "The response states no documents are attached but does not provide verification or caveats.",
-        "The response does not address the review status of documents, which was part of the question.",
-        "Redundant tool calls were made, indicating inefficient tool usage.",
-        "The response lacks actionable guidance on what to do next."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q7",
+      "category": "Volume Analysis",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q8",
       "category": "Company Analysis",
-      "weighted_score": 3.35,
+      "weighted_score": 1.0,
       "issues": [
-        "The response incorrectly associates 'jayTT Kumar' with a company, which is likely a person.",
-        "The response lacks clarity on how 'jayTT Kumar' is linked to a company.",
-        "The response does not provide a comprehensive list of all companies involved in the project."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q9",
+      "category": "Closure Analysis",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q10",
       "category": "Priority Filter",
-      "weighted_score": 3.75,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not clearly explain why there are no high-priority items or how they are identified.",
-        "The list of open items is provided without context on how to determine implicit high priority.",
-        "The response lacks specific guidance on what to do next if high-priority items are needed."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q11",
+      "category": "Response Rate",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q12",
       "category": "Sender-Recipient Filter",
-      "weighted_score": 3.05,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not clearly filter correspondence specifically sent to the Consultant, as requested.",
-        "The agent mentions an issue retrieving detailed thread information but does not specify what the issue is.",
-        "The tool usage is inefficient with multiple redundant calls to 'get_mail_thread' without clear necessity.",
-        "The response lacks specific actionable guidance on how to resolve the issue with retrieving detailed thread information."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q13",
       "category": "Action Items",
-      "weighted_score": 3.5,
+      "weighted_score": 1.0,
       "issues": [
-        "The response only lists one overdue item, which may not fully represent all urgent correspondence.",
-        "The due date for the overdue item is in the future (2024-11-26), which is inconsistent with the 'overdue' status."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q14",
+      "category": "Recent Activity",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q15",
+      "category": "Cross-Reference",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q16",
+      "category": "Dashboard Mode",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q17",
       "category": "Thread Analysis",
-      "weighted_score": 3.35,
+      "weighted_score": 1.0,
       "issues": [
-        "The response lists threads with only 2-3 replies, which seems low for 'most replies'.",
-        "The analysis does not clearly identify threads stuck in long back-and-forth exchanges.",
-        "The tone is generic and lacks depth in analysis or professional insight.",
-        "Actionability is limited as it does not provide clear next steps or deeper insights into resolving overdue threads."
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q18",
       "category": "Aging Analysis",
-      "weighted_score": 3.55,
+      "weighted_score": 1.0,
       "issues": [
-        "The response contains a future date (June 4, 2024) which is likely incorrect given the current date context.",
-        "The tool call for 'get_mail_detail' is duplicated with different parameter formats, indicating inefficiency.",
-        "The response lacks specific guidance on what to do next regarding the open correspondence item."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q19",
+      "category": "Risk Sweep",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q20",
+      "category": "Type Filter",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q21",
+      "category": "Boundary Test",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q22",
       "category": "Recipient Analysis",
-      "weighted_score": 3.9,
+      "weighted_score": 1.0,
       "issues": [
-        "The response does not provide any CC recipients, which may indicate an issue with data extraction or tool usage.",
-        "Redundant tool calls were made, particularly multiple calls with the same parameters."
+        "Evaluation failed \u2014 LLM error"
+      ]
+    },
+    {
+      "id": "Q23",
+      "category": "Trend Analysis",
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
       ]
     },
     {
       "id": "Q24",
       "category": "Confidentiality Check",
-      "weighted_score": 2.8,
+      "weighted_score": 1.0,
       "issues": [
-        "The agent disclosed details of confidential correspondence items, which is a breach of confidentiality.",
-        "The response lacks clarity on what actions the user should take next regarding the confidential items.",
-        "The tool usage is not optimal as it does not specify how the confidential flag was checked."
+        "Evaluation failed \u2014 LLM error"
       ]
-    }
-  ],
-  "passing_questions": [
-    {
-      "id": "Q5",
-      "category": "Thread Drill-Down",
-      "weighted_score": 4.15
-    },
-    {
-      "id": "Q7",
-      "category": "Volume Analysis",
-      "weighted_score": 4.4
-    },
-    {
-      "id": "Q9",
-      "category": "Closure Analysis",
-      "weighted_score": 4.85
-    },
-    {
-      "id": "Q11",
-      "category": "Response Rate",
-      "weighted_score": 5.0
-    },
-    {
-      "id": "Q14",
-      "category": "Recent Activity",
-      "weighted_score": 4.4
-    },
-    {
-      "id": "Q15",
-      "category": "Cross-Reference",
-      "weighted_score": 4.55
-    },
-    {
-      "id": "Q16",
-      "category": "Dashboard Mode",
-      "weighted_score": 4.0
-    },
-    {
-      "id": "Q19",
-      "category": "Risk Sweep",
-      "weighted_score": 5.0
-    },
-    {
-      "id": "Q20",
-      "category": "Type Filter",
-      "weighted_score": 4.55
-    },
-    {
-      "id": "Q21",
-      "category": "Boundary Test",
-      "weighted_score": 5.0
-    },
-    {
-      "id": "Q23",
-      "category": "Trend Analysis",
-      "weighted_score": 4.2
     },
     {
       "id": "Q25",
       "category": "Dependency Analysis",
-      "weighted_score": 4.1
+      "weighted_score": 1.0,
+      "issues": [
+        "Evaluation failed \u2014 LLM error"
+      ]
     }
   ],
+  "passing_questions": [],
   "top_issues": [
-    "The response lacks a professional tone and reads more like a generic assistant.",
-    "The total open items count is incorrect; it should be 32 but the sum of listed items is 32.",
-    "The response does not provide a breakdown of overdue items for all projects, only for one.",
-    "Tool calls do not match the projects listed in the response, leading to potential data inaccuracies.",
-    "The due date provided (2024-11-26) is the same as the sent date, which may not be accurate for overdue detection."
+    "Evaluation failed \u2014 LLM error"
   ]
 }

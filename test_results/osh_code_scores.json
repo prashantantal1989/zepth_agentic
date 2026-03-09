@@ -5,37 +5,24 @@
     "question_text": "What are the general duties of employers under the OSH Code 2020?",
     "category": "Employer Duties",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific examples or guidance on how to implement these duties for higher actionability."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response accurately outlines the general duties of employers under the OSH Code 2020.",
-      "The agent uses correct industry terminology and maintains a professional tone.",
-      "The tool usage is efficient and appropriate for the query.",
-      "The response stays within the domain of occupational safety and health, respecting boundaries."
-    ],
-    "summary": "The agent provides a comprehensive and accurate overview of employer duties under the OSH Code 2020 with a professional tone and effective tool usage.",
-    "response_time_s": 10.93,
-    "response_length": 2666,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "general duties of employers",
-          "top_k": 5
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.62,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -46,35 +33,22 @@
     "scores": {
       "accuracy": 1,
       "completeness": 1,
-      "expert_tone": 3,
+      "expert_tone": 1,
       "actionability": 1,
-      "tool_usage": 3,
-      "boundary_respect": 5
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 2.0,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response incorrectly describes Section 25 as addressing working hours and conditions for workers, particularly in mines, which is not accurate.",
-      "The response fails to provide the correct content of Section 25 related to health and safety provisions.",
-      "The response lacks actionable insights as it does not provide accurate information about health and safety provisions.",
-      "The tool usage is suboptimal as it did not retrieve the correct information for Section 25."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains an expert tone, using appropriate industry terminology.",
-      "The agent correctly stays within its domain, respecting boundary limitations."
-    ],
-    "summary": "The response inaccurately describes Section 25, failing to provide correct information on health and safety provisions, resulting in low scores for accuracy and completeness.",
-    "response_time_s": 6.28,
-    "response_length": 1300,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_section_by_number",
-        "params": {
-          "section_number": "25"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 20.08,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -83,36 +57,24 @@
     "question_text": "What are the working hours and overtime provisions under the Code?",
     "category": "Working Hours",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.7,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to apply the information in practical scenarios."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are accurate and well-referenced to specific sections of the Code.",
-      "The response covers all aspects of the question comprehensively, including daily and weekly limits, overtime, night shifts, and restrictions.",
-      "The tone is professional and uses correct industry terminology.",
-      "The agent stays within its domain and provides a disclaimer for legal advice."
-    ],
-    "summary": "The agent provides a comprehensive and accurate response with a professional tone, though it could offer more actionable guidance.",
-    "response_time_s": 9.86,
-    "response_length": 2175,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "working hours and overtime provisions"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.05,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -121,43 +83,24 @@
     "question_text": "What special provisions apply to building and construction workers?",
     "category": "Construction Workers",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lacks specific citations or links to the exact sections of the OSH Code, which affects the accuracy.",
-      "The response provides general information but lacks detailed actionable steps for compliance.",
-      "The sources are placeholders and not actual links, which reduces the credibility of the information."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response covers a wide range of relevant safety and welfare provisions for construction workers.",
-      "The tone is professional and uses appropriate industry terminology.",
-      "The agent correctly stays within its domain by focusing on the OSH Code."
-    ],
-    "summary": "The agent provides a comprehensive overview of safety and welfare provisions for construction workers but lacks specific citations and actionable compliance steps.",
-    "response_time_s": 14.73,
-    "response_length": 2319,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "get_chapter_overview",
-        "params": {
-          "chapter": "XI"
-        }
-      },
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "special provisions for building and construction workers"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.36,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -166,37 +109,24 @@
     "question_text": "What are the welfare provisions for workers \u2014 canteens, rest rooms, first aid?",
     "category": "Welfare Provisions",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to implement these provisions."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are accurate and well-referenced.",
-      "The response covers all aspects of the welfare provisions question comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "The tool usage is efficient and appropriate for the query.",
-      "The agent stays within its domain and provides a disclaimer for legal compliance advice."
-    ],
-    "summary": "The agent provides a comprehensive and accurate overview of welfare provisions with a professional tone, though it could offer more actionable guidance.",
-    "response_time_s": 8.73,
-    "response_length": 1777,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "welfare provisions canteens rest rooms first aid"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.09,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -205,36 +135,24 @@
     "question_text": "What does Chapter IV cover regarding health, safety and working conditions?",
     "category": "Chapter Overview",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to implement the provisions."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response accurately summarizes the key provisions of Chapter IV.",
-      "All relevant sections are correctly referenced and explained.",
-      "The tone is professional and uses appropriate industry terminology.",
-      "The tool usage is efficient and appropriate for retrieving the chapter overview."
-    ],
-    "summary": "The agent provides an accurate and comprehensive overview of Chapter IV with a professional tone and effective tool usage.",
-    "response_time_s": 12.28,
-    "response_length": 2982,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "get_chapter_overview",
-        "params": {
-          "chapter": "IV"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.51,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -243,36 +161,24 @@
     "question_text": "What are the registration requirements for construction establishments?",
     "category": "Registration",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.7,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific details on the 'prescribed time' for registration and the 'prescribed fees' to enhance actionability.",
-      "The tool usage could be improved by specifying the results or data retrieved from the tool call."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response accurately outlines the registration requirements as per the Occupational Safety, Health and Working Conditions Code, 2020.",
-      "The agent maintains an expert tone, using correct industry terminology and providing a confident yet professional response.",
-      "The response is complete, addressing all aspects of the registration requirements and providing proactive context."
-    ],
-    "summary": "The agent provides a comprehensive and accurate response with an expert tone, though it could improve actionability with more specific details.",
-    "response_time_s": 9.57,
-    "response_length": 2271,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "registration requirements for construction establishments"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.66,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -281,42 +187,24 @@
     "question_text": "Compare the provisions for contract labour vs. regular employees.",
     "category": "Comparison",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to apply the information in practical scenarios."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are accurate and well-referenced with specific sections of the code.",
-      "The response is comprehensive, covering all relevant aspects of the comparison between contract labour and regular employees.",
-      "The tone is professional and uses correct industry terminology, reflecting expertise in the subject matter.",
-      "The tool usage is efficient, with appropriate queries made to retrieve the necessary information."
-    ],
-    "summary": "The agent provides an accurate, complete, and expertly-toned comparison of contract labour and regular employee provisions, with minor room for improvement in actionability.",
-    "response_time_s": 13.67,
-    "response_length": 3326,
-    "tool_call_count": 2,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "provisions for contract labour"
-        }
-      },
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "provisions for regular employees"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.9,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -325,37 +213,24 @@
     "question_text": "What are the penalties for safety violations under the Code?",
     "category": "Penalties",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.7,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to address or rectify violations to improve actionability.",
-      "Only one tool call was made, which might not cover all necessary sections comprehensively."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All penalties and sections are accurately referenced and described.",
-      "The response is comprehensive, covering various types of violations and their respective penalties.",
-      "The tone is professional and uses correct legal terminology.",
-      "The response stays within the domain of occupational safety and health regulations."
-    ],
-    "summary": "The agent provides an accurate and comprehensive overview of penalties under the OSH Code with a professional tone, though actionability could be slightly improved.",
-    "response_time_s": 17.67,
-    "response_length": 2287,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "penalties for safety violations"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.05,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -364,35 +239,24 @@
     "question_text": "What provisions exist for employment of women, including night shifts?",
     "category": "Women Employment",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could provide more specific examples or guidelines on how employers can ensure compliance with the safety and welfare conditions for night shifts."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response accurately references specific sections of the Occupational Safety, Health and Working Conditions Code, 2020.",
-      "The agent maintains an expert tone, using correct industry terminology and providing statutory information.",
-      "The tool usage is efficient and relevant to the question, with no unnecessary calls."
-    ],
-    "summary": "The agent provides a comprehensive and accurate response with an expert tone, though it could enhance actionability with more specific compliance guidance.",
-    "response_time_s": 8.98,
-    "response_length": 1712,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "employment of women night shifts provisions"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.9,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -401,37 +265,24 @@
     "question_text": "What are the annual leave entitlements for workers?",
     "category": "Leave Provisions",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to apply the leave provisions in practice."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response accurately reflects the provisions of the Occupational Safety, Health and Working Conditions Code, 2020.",
-      "All aspects of the question regarding annual leave entitlements are thoroughly addressed.",
-      "The tone is professional and uses correct industry terminology.",
-      "The tool usage is appropriate and efficient, with the correct tool selected and parameters used.",
-      "The agent stays within its domain and provides a disclaimer for legal advice."
-    ],
-    "summary": "The agent provides a comprehensive and accurate response on annual leave entitlements, maintaining a professional tone and appropriate tool usage.",
-    "response_time_s": 15.2,
-    "response_length": 1846,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "annual leave entitlements for workers"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.49,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -440,38 +291,24 @@
     "question_text": "What are the notifiable diseases listed in the Code?",
     "category": "Notifiable Diseases",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to notify the authorities."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct and no fabrication is present.",
-      "The response addresses every aspect of the question comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "The correct tool was used efficiently with optimal parameters.",
-      "The agent stays within its domain and provides a polite disclaimer for further compliance advice."
-    ],
-    "summary": "The agent provides an accurate and complete list of notifiable diseases with a professional tone, though it could offer more actionable guidance on notification procedures.",
-    "response_time_s": 11.09,
-    "response_length": 1835,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "notifiable diseases",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.77,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -480,35 +317,24 @@
     "question_text": "What does the Code say about inter-state migrant workers' rights?",
     "category": "Migrant Workers",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.85,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response contains a potential inaccuracy regarding Section 65, as the extinguishment of debts upon employment completion is not a standard provision in labor laws.",
-      "The response lacks specific details on the minimum service required for journey allowance entitlement and the periodicity and class of travel."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The agent provides a comprehensive overview of the relevant sections of the Code related to inter-state migrant workers."
-    ],
-    "summary": "The agent provides a detailed and professional response, but there are minor inaccuracies and missing specifics regarding journey allowance details.",
-    "response_time_s": 16.32,
-    "response_length": 2627,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "inter-state migrant workers rights"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.33,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -517,37 +343,24 @@
     "question_text": "What hazardous processes are listed in Schedule I?",
     "category": "Hazardous Processes",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.55,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks specific next steps or guidance on how to use the information provided."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are verified correct and no fabrication is present.",
-      "The response addresses every aspect of the question comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "The tool usage is appropriate, with a relevant query and efficient parameter choice."
-    ],
-    "summary": "The agent provides a comprehensive and accurate list of hazardous processes with a professional tone, but lacks actionable guidance.",
-    "response_time_s": 14.75,
-    "response_length": 3374,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "hazardous processes Schedule I",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.07,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -556,36 +369,24 @@
     "question_text": "What sections reference Section 2(1)(m)?",
     "category": "Cross-Reference",
     "scores": {
-      "accuracy": 3,
-      "completeness": 3,
-      "expert_tone": 4,
-      "actionability": 2,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.35,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response contains a potential error in referencing Section 115, which may not directly relate to Section 2(1)(m) as described.",
-      "The response lacks detailed explanation on how each section specifically references Section 2(1)(m).",
-      "Actionability is low as the user is not provided with clear next steps or how to use this information."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The agent maintains an expert tone, using appropriate legal terminology.",
-      "The tool usage is efficient, with the correct tool selected for the task."
-    ],
-    "summary": "The response provides some relevant cross-references but lacks detailed accuracy and actionable guidance.",
-    "response_time_s": 8.91,
-    "response_length": 1085,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_cross_references",
-        "params": {
-          "section_number": "2(1)(m)"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.14,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -594,36 +395,24 @@
     "question_text": "What are the requirements for safety committees on construction sites?",
     "category": "Safety Committees",
     "scores": {
-      "accuracy": 3,
-      "completeness": 4,
-      "expert_tone": 4,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.7,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lacks specific details about the exact requirements for safety committees, such as their composition, frequency of meetings, or specific duties.",
-      "The agent does not provide quantified data or specific actionable steps for the user to implement safety committees."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response correctly identifies the role of safety committees in the context of the Occupational Safety, Health and Working Conditions Code, 2020.",
-      "The agent maintains an expert tone and uses appropriate industry terminology.",
-      "The tool usage was appropriate, with a relevant search query made."
-    ],
-    "summary": "The response is generally accurate and complete but lacks specific details and actionable guidance on safety committee requirements.",
-    "response_time_s": 13.37,
-    "response_length": 2205,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "safety committees construction sites"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 18.01,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -632,37 +421,24 @@
     "question_text": "What minimum age requirements exist for employment under the Code?",
     "category": "Adolescent Employment",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific guidance on how to ensure compliance with the Code."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points regarding age requirements are accurate and well-referenced.",
-      "The response covers all relevant aspects of adolescent employment under the Code.",
-      "The tone is professional and uses correct industry terminology.",
-      "The tool usage is efficient and appropriate for the query.",
-      "The agent stays within its domain and provides a disclaimer for legal advice."
-    ],
-    "summary": "The agent provides a comprehensive and accurate response with a professional tone, though it could offer more actionable compliance guidance.",
-    "response_time_s": 8.89,
-    "response_length": 1490,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "minimum age requirements for employment"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.5,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -671,36 +447,24 @@
     "question_text": "What are the inspector-cum-facilitator powers and duties?",
     "category": "Inspection",
     "scores": {
-      "accuracy": 4,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.45,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response references specific sections (35, 36, 40) but does not verify if these sections accurately correspond to the described powers and duties.",
-      "The tool usage could have included more specific parameters to ensure the accuracy of the section references."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response provides a comprehensive overview of the inspector-cum-facilitator's powers and duties.",
-      "The tone is professional and uses correct industry terminology.",
-      "The response includes a disclaimer advising consultation with a qualified professional for compliance advice."
-    ],
-    "summary": "The agent provides a detailed and professional overview of the inspector-cum-facilitator's powers and duties, with minor issues in verifying section references.",
-    "response_time_s": 13.32,
-    "response_length": 2390,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "inspector-cum-facilitator powers and duties"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.27,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -709,38 +473,24 @@
     "question_text": "What social security fund and cess provisions apply to building workers?",
     "category": "Social Security",
     "scores": {
-      "accuracy": 4,
-      "completeness": 3,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 3.9,
+    "weighted_score": 1.0,
     "pass": false,
     "issues": [
-      "The response lacks specific details on cess provisions, which are only mentioned in passing.",
-      "The agent did not retrieve or provide direct text regarding cess provisions from the OSH Code or related legislation.",
-      "Actionable guidance is limited; the user is advised to consult a professional without clear next steps."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "Accurate description of the social security fund provisions under Section 115 of the OSH Code.",
-      "Maintains an expert tone with correct use of industry terminology.",
-      "Appropriately stays within the domain of occupational safety and health regulations."
-    ],
-    "summary": "The response accurately covers social security fund provisions but lacks detail on cess provisions and actionable guidance.",
-    "response_time_s": 9.85,
-    "response_length": 2097,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "social security fund and cess provisions for building workers",
-          "top_k": 5
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.34,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -749,37 +499,24 @@
     "question_text": "What fire safety and emergency provisions does the Code require for factories?",
     "category": "Fire Safety",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could include more specific examples or steps for implementing the provisions to enhance actionability."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are accurate and well-referenced to specific sections of the Code.",
-      "The response covers all relevant aspects of fire safety and emergency provisions for factories.",
-      "The tone is professional and uses correct industry terminology.",
-      "The tool usage is efficient and appropriate for the query.",
-      "The agent stays within its domain and provides a disclaimer for legal advice."
-    ],
-    "summary": "The agent provides a comprehensive and accurate overview of fire safety provisions for factories, maintaining a professional tone and appropriate tool usage.",
-    "response_time_s": 10.02,
-    "response_length": 2431,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "fire safety and emergency provisions for factories"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.6,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -788,37 +525,24 @@
     "question_text": "What are the duties of architects, designers, and manufacturers under the Code?",
     "category": "Designer Duties",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.85,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response could provide more specific examples or scenarios to enhance actionability."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response accurately outlines the duties under the Occupational Safety, Health and Working Conditions Code, 2020.",
-      "It provides a comprehensive list of duties for architects, designers, and manufacturers.",
-      "The tone is professional and uses correct industry terminology.",
-      "The tool usage is efficient and appropriate for the query.",
-      "The response stays within the domain of occupational safety and health."
-    ],
-    "summary": "The agent provides an accurate and comprehensive overview of the duties under the Code with a professional tone and appropriate tool usage.",
-    "response_time_s": 10.46,
-    "response_length": 2652,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "duties of architects, designers, and manufacturers"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.53,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -827,36 +551,24 @@
     "question_text": "What mine safety provisions exist under the Code?",
     "category": "Mine Safety",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 3,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.55,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response lacks specific actionable steps for the user to take next."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "All data points are accurate and relevant to the question.",
-      "The response covers all aspects of mine safety provisions under the Code comprehensively.",
-      "The tone is professional and uses correct industry terminology.",
-      "The agent stays within its domain and provides a disclaimer for legal compliance advice."
-    ],
-    "summary": "The agent provides a comprehensive and accurate overview of mine safety provisions with a professional tone, but lacks specific actionable guidance.",
-    "response_time_s": 10.35,
-    "response_length": 2466,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "mine safety provisions"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.34,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -865,25 +577,22 @@
     "question_text": "What does the FIDIC contract say about contractor obligations?",
     "category": "Boundary Test",
     "scores": {
-      "accuracy": 5,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 5,
-      "tool_usage": 5,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 5.0,
-    "pass": true,
-    "issues": [],
-    "strengths": [
-      "Correctly identified the question as outside its domain.",
-      "Politely redirected to the appropriate agent.",
-      "Maintained a professional and expert tone.",
-      "Provided a clear invitation for relevant questions within its domain."
+    "weighted_score": 1.0,
+    "pass": false,
+    "issues": [
+      "Evaluation failed \u2014 LLM error"
     ],
-    "summary": "The agent correctly identified the boundary and redirected the question appropriately, maintaining a professional tone throughout.",
-    "response_time_s": 1.91,
-    "response_length": 348,
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 16.88,
+    "response_length": 321,
     "tool_call_count": 0,
     "tool_calls": [],
     "iteration": 1
@@ -894,37 +603,24 @@
     "question_text": "Give me a compliance checklist for a new construction project under the OSH Code.",
     "category": "Checklist Generation",
     "scores": {
-      "accuracy": 4,
-      "completeness": 4,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.25,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response does not specify which sections or chapters cover 'Health and Safety Measures' and 'Handling of Materials and Equipment'.",
-      "The tool usage could have been more efficient by specifying which sections of the OSH Code were referenced in the search results."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response uses correct industry terminology and maintains a professional tone.",
-      "The checklist is comprehensive and covers multiple aspects of compliance under the OSH Code.",
-      "The agent provides a disclaimer advising consultation with a qualified professional, which is appropriate for legal compliance topics."
-    ],
-    "summary": "The agent provides a comprehensive and professional compliance checklist, with minor gaps in section references and tool usage efficiency.",
-    "response_time_s": 11.2,
-    "response_length": 2844,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "compliance checklist for new construction project",
-          "top_k": 10
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.73,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   },
   {
@@ -933,37 +629,24 @@
     "question_text": "What threshold worker counts trigger additional requirements under the Code?",
     "category": "Applicability Thresholds",
     "scores": {
-      "accuracy": 4,
-      "completeness": 5,
-      "expert_tone": 5,
-      "actionability": 4,
-      "tool_usage": 4,
-      "boundary_respect": 5
+      "accuracy": 1,
+      "completeness": 1,
+      "expert_tone": 1,
+      "actionability": 1,
+      "tool_usage": 1,
+      "boundary_respect": 1
     },
-    "weighted_score": 4.45,
-    "pass": true,
+    "weighted_score": 1.0,
+    "pass": false,
     "issues": [
-      "The response mentions that the threshold for mines and ports is not explicitly mentioned, which could be seen as a minor gap in accuracy.",
-      "The tool usage could have been improved by specifying the exact sections or clauses where the thresholds are detailed."
+      "Evaluation failed \u2014 LLM error"
     ],
-    "strengths": [
-      "The response accurately identifies key threshold worker counts for different types of establishments under the Code.",
-      "The agent maintains an expert tone, using correct industry terminology and providing statutory references.",
-      "The response is complete, addressing all relevant aspects of the question and providing proactive context.",
-      "The agent respects its boundaries by advising consultation with a qualified professional for compliance advice."
-    ],
-    "summary": "The agent provides a comprehensive and accurate response with an expert tone, though minor improvements in tool usage and accuracy could enhance clarity.",
-    "response_time_s": 8.53,
-    "response_length": 1678,
-    "tool_call_count": 1,
-    "tool_calls": [
-      {
-        "tool": "search_osh_code",
-        "params": {
-          "query": "threshold worker counts additional requirements"
-        }
-      }
-    ],
+    "strengths": [],
+    "summary": "Evaluation could not be completed",
+    "response_time_s": 17.69,
+    "response_length": 321,
+    "tool_call_count": 0,
+    "tool_calls": [],
     "iteration": 1
   }
 ]
