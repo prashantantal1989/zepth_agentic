@@ -7,7 +7,6 @@ from datetime import datetime, timezone
 
 import httpx
 
-from backend.auth.manager import AuthManager
 
 logger = logging.getLogger(__name__)
 
@@ -15,11 +14,7 @@ _TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
 def _get_subdomain(auth) -> str:
-    """Extract subdomain from auth object (AuthManager or UserTokenAuth)."""
-    # AuthManager stores subdomain on config
-    if hasattr(auth, "config") and hasattr(auth.config, "subdomain"):
-        return auth.config.subdomain
-    # Direct attribute (UserTokenAuth)
+    """Extract subdomain from auth object."""
     if hasattr(auth, "subdomain") and auth.subdomain:
         return auth.subdomain
     return "zepth"
@@ -92,7 +87,7 @@ def _try_index_api(
 
 
 def compute_risk_module_kpis(
-    auth_manager: AuthManager,
+    auth,
     base_url: str,
     project_id: int,
 ) -> dict:
@@ -104,10 +99,10 @@ def compute_risk_module_kpis(
     Returns:
         {project_id, timestamp, kpis: {total_risks, overdue_risks, unassessed_risks}}
     """
-    headers = auth_manager.get_auth_headers()
+    headers = auth.get_auth_headers()
     now = datetime.now(timezone.utc)
-    subdomain = _get_subdomain(auth_manager)
-    token = auth_manager.get_valid_token()
+    subdomain = _get_subdomain(auth)
+    token = auth.get_valid_token()
 
     logger.info(
         "Fetching risk KPIs for project %s (subdomain=%s)", project_id, subdomain,
@@ -115,14 +110,14 @@ def compute_risk_module_kpis(
 
     # Try dashboard API first (has risk_count, assessment_count, overdue_count)
     data = _try_dashboard_api(
-        headers, base_url, project_id, auth_manager.user_id, subdomain, token,
+        headers, base_url, project_id, auth.user_id, subdomain, token,
     )
 
     # Fallback to index API (may have the same counts)
     if data is None:
         logger.info("Falling back to /risk/index for project %s", project_id)
         data = _try_index_api(
-            headers, base_url, project_id, auth_manager.user_id, subdomain, token,
+            headers, base_url, project_id, auth.user_id, subdomain, token,
         )
 
     # Extract counts from whichever API responded (or use zeros)

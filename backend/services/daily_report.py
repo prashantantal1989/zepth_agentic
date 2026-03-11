@@ -9,7 +9,6 @@ from typing import Any
 
 import httpx
 
-from backend.auth.manager import AuthManager
 from backend.services.kpi import compute_dashboard_kpis
 from backend.services.submittal_kpi import compute_submittal_kpis
 from backend.services.authority_approval_kpi import compute_authority_approval_kpis
@@ -35,15 +34,15 @@ def get_cached_report(project_id: int) -> dict[str, Any] | None:
 
 
 def _fetch_pending_discipline_breakdown(
-    auth_manager: AuthManager,
+    auth,
     base_url: str,
     project_id: int,
 ) -> dict[str, int]:
     """Fetch pending-review docs and group counts by discipline."""
-    headers = auth_manager.get_auth_headers()
+    headers = auth.get_auth_headers()
     body = {
         "project_id": project_id,
-        "user_id": str(auth_manager.user_id),
+        "user_id": str(auth.user_id),
         "page": 1,
         "length": 200,
         "sort_column_idx": None,
@@ -58,7 +57,7 @@ def _fetch_pending_discipline_breakdown(
         "status": _PENDING_REVIEW_IDS,
         "stage": [],
         "get_previous_check": 0,
-        "token": auth_manager.get_valid_token(),
+        "token": auth.get_valid_token(),
     }
 
     resp = httpx.post(
@@ -219,7 +218,7 @@ def _generate_insights_via_llm(
 
 
 def generate_daily_report(
-    auth_manager: AuthManager,
+    auth,
     base_url: str,
     project_id: int,
     llm,
@@ -227,40 +226,40 @@ def generate_daily_report(
     """Compute KPIs, generate LLM insights, cache and return the report."""
 
     # 1. Compute document register KPIs (reuse existing kpi.py)
-    kpi_data = compute_dashboard_kpis(auth_manager, base_url, project_id)
+    kpi_data = compute_dashboard_kpis(auth, base_url, project_id)
 
     # 2. Compute submittal KPIs (graceful — doc KPIs still work if this fails)
     submittal_kpi_data = None
     try:
-        submittal_kpi_data = compute_submittal_kpis(auth_manager, base_url, project_id)
+        submittal_kpi_data = compute_submittal_kpis(auth, base_url, project_id)
     except Exception:
         logger.exception("Submittal KPI computation failed, continuing with doc KPIs only")
 
     # 3. Compute authority approval KPIs (graceful)
     authority_kpi_data = None
     try:
-        authority_kpi_data = compute_authority_approval_kpis(auth_manager, base_url, project_id)
+        authority_kpi_data = compute_authority_approval_kpis(auth, base_url, project_id)
     except Exception:
         logger.exception("Authority approval KPI computation failed, continuing without it")
 
     # 4. Compute RFI KPIs (graceful)
     rfi_kpi_data = None
     try:
-        rfi_kpi_data = compute_rfi_kpis(auth_manager, base_url, project_id)
+        rfi_kpi_data = compute_rfi_kpis(auth, base_url, project_id)
     except Exception:
         logger.exception("RFI KPI computation failed, continuing without it")
 
     # 5. Compute risk module KPIs (graceful)
     risk_kpi_data = None
     try:
-        risk_kpi_data = compute_risk_module_kpis(auth_manager, base_url, project_id)
+        risk_kpi_data = compute_risk_module_kpis(auth, base_url, project_id)
     except Exception:
         logger.exception("Risk module KPI computation failed, continuing without it")
 
     # 6. Fetch discipline breakdown for extra LLM context
     try:
         discipline_breakdown = _fetch_pending_discipline_breakdown(
-            auth_manager, base_url, project_id
+            auth, base_url, project_id
         )
     except Exception:
         logger.exception("Discipline breakdown fetch failed, continuing without it")

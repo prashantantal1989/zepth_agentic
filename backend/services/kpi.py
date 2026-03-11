@@ -7,7 +7,6 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from backend.auth.manager import AuthManager
 from backend.tools.middleware import transform_filter_response
 
 logger = logging.getLogger(__name__)
@@ -19,7 +18,7 @@ _PENDING_REVIEW_IDS = [225, 226]  # Issued For Review, Forwarded To Reviewer
 
 
 def compute_dashboard_kpis(
-    auth_manager: AuthManager,
+    auth,
     base_url: str,
     project_id: int,
 ) -> dict:
@@ -28,7 +27,7 @@ def compute_dashboard_kpis(
     Returns:
         {project_id, timestamp, kpis: {documents_pending_review, overdue_document_reviews, documents_uploaded_24h}}
     """
-    headers = auth_manager.get_auth_headers()
+    headers = auth.get_auth_headers()
     now = datetime.now(timezone.utc)
 
     # ---------------------------------------------------------------
@@ -36,7 +35,7 @@ def compute_dashboard_kpis(
     # ---------------------------------------------------------------
     pending_body = {
         "project_id": project_id,
-        "user_id": str(auth_manager.user_id),
+        "user_id": str(auth.user_id),
         "page": 1,
         "length": 50,
         "sort_column_idx": None,
@@ -51,7 +50,7 @@ def compute_dashboard_kpis(
         "status": _PENDING_REVIEW_IDS,
         "stage": [],
         "get_previous_check": 0,
-        "token": auth_manager.get_valid_token(),
+        "token": auth.get_valid_token(),
     }
 
     resp = httpx.post(
@@ -84,7 +83,7 @@ def compute_dashboard_kpis(
     # ---------------------------------------------------------------
     recent_body = {
         "project_id": project_id,
-        "user_id": str(auth_manager.user_id),
+        "user_id": str(auth.user_id),
         "page": 1,
         "length": 50,
         "sort_column_idx": None,
@@ -99,7 +98,7 @@ def compute_dashboard_kpis(
         "status": [],
         "stage": [],
         "get_previous_check": 0,
-        "token": auth_manager.get_valid_token(),
+        "token": auth.get_valid_token(),
     }
 
     resp2 = httpx.post(

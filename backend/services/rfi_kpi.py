@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 
 import httpx
 
-from backend.auth.manager import AuthManager
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +22,7 @@ _CLOSED_STATUS = 4
 
 
 def compute_rfi_kpis(
-    auth_manager: AuthManager,
+    auth,
     base_url: str,
     project_id: int,
 ) -> dict:
@@ -32,7 +31,7 @@ def compute_rfi_kpis(
     Returns:
         {project_id, timestamp, kpis: {open_rfis, overdue_rfis, avg_response_time_days}}
     """
-    headers = auth_manager.get_auth_headers()
+    headers = auth.get_auth_headers()
     now = datetime.now(timezone.utc)
 
     open_count = 0
@@ -45,8 +44,8 @@ def compute_rfi_kpis(
             headers=headers,
             json={
                 "project_id": project_id,
-                "user_id": str(auth_manager.user_id),
-                "token": auth_manager.get_valid_token(),
+                "user_id": str(auth.user_id),
+                "token": auth.get_valid_token(),
                 "filter_type": "item",
                 "filter_rfi_status": "all",
                 "filter_responsible_company": 0,

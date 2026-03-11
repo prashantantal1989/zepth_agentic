@@ -7,7 +7,6 @@ from datetime import datetime, timezone
 
 import httpx
 
-from backend.auth.manager import AuthManager
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +17,7 @@ _OPEN_STATUS_ID = 1
 
 
 def compute_submittal_kpis(
-    auth_manager: AuthManager,
+    auth,
     base_url: str,
     project_id: int,
 ) -> dict:
@@ -27,7 +26,7 @@ def compute_submittal_kpis(
     Returns:
         {project_id, timestamp, kpis: {open_submittals, overdue_submittals, ball_in_court_items}}
     """
-    headers = auth_manager.get_auth_headers()
+    headers = auth.get_auth_headers()
     now = datetime.now(timezone.utc)
     today = now.date()
 
@@ -37,7 +36,7 @@ def compute_submittal_kpis(
     # -------------------------------------------------------------------
     filter_body = {
         "project_id": project_id,
-        "user_id": str(auth_manager.user_id),
+        "user_id": str(auth.user_id),
         "get_previous_revision": 0,
         "type_filter": 0,
         "status_filter": -1,
@@ -48,7 +47,7 @@ def compute_submittal_kpis(
         "search_keywords": "",
         "columns": [{}],
         "draw": 0,
-        "token": auth_manager.get_valid_token(),
+        "token": auth.get_valid_token(),
     }
 
     resp = httpx.post(
@@ -95,13 +94,13 @@ def compute_submittal_kpis(
     try:
         bic_body = {
             "project_id": project_id,
-            "user_id": str(auth_manager.user_id),
+            "user_id": str(auth.user_id),
             "type_filter": 0,
             "responsible_company": 0,
             "status_filter": -1,
             "created_users": [],
             "search_keywords": "",
-            "token": auth_manager.get_valid_token(),
+            "token": auth.get_valid_token(),
         }
 
         resp2 = httpx.post(

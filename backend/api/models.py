@@ -5,12 +5,6 @@ from typing import Any, Optional
 from pydantic import BaseModel, Field
 
 
-class ChatRequest(BaseModel):
-    query: str
-    project_id: str
-    history: list[dict[str, str]] = Field(default_factory=list)
-
-
 class AgentChatRequest(BaseModel):
     """Request from the React app — includes the user's own Zepth JWT."""
 
@@ -32,10 +26,26 @@ class ChatResponse(BaseModel):
     response: dict[str, Any]
 
 
+class KPIRequest(BaseModel):
+    """Request body for KPI endpoint — carries user auth."""
+
+    token: str
+    user_id: str
+    client_id: str = ""
+
+
 class KPIResponse(BaseModel):
     project_id: int
     timestamp: str
     kpis: dict[str, Any]
+
+
+class DailyReportRequest(BaseModel):
+    """Request body for daily report endpoint — carries user auth."""
+
+    token: str
+    user_id: str
+    client_id: str = ""
 
 
 class DailyReportResponse(BaseModel):
@@ -82,6 +92,3 @@ class SupervisorChatResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
-    authenticated: bool
-    user_id: Optional[int] = None
-    default_project_id: Optional[int] = None

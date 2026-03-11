@@ -7,7 +7,6 @@ from datetime import datetime, timezone
 
 import httpx
 
-from backend.auth.manager import AuthManager
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +17,7 @@ _STALE_DAYS = 90
 
 
 def compute_authority_approval_kpis(
-    auth_manager: AuthManager,
+    auth,
     base_url: str,
     project_id: int,
 ) -> dict:
@@ -27,7 +26,7 @@ def compute_authority_approval_kpis(
     Returns:
         {project_id, timestamp, kpis: {draft_trackers, stale_trackers, avg_publish_version}}
     """
-    headers = auth_manager.get_auth_headers()
+    headers = auth.get_auth_headers()
     now = datetime.now(timezone.utc)
     today = now.date()
 
@@ -37,8 +36,8 @@ def compute_authority_approval_kpis(
         headers=headers,
         json={
             "project_id": project_id,
-            "user_id": auth_manager.user_id,
-            "token": auth_manager.get_valid_token(),
+            "user_id": auth.user_id,
+            "token": auth.get_valid_token(),
         },
         timeout=_TIMEOUT,
     )

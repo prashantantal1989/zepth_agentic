@@ -9,8 +9,6 @@ _ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
 class Settings(BaseSettings):
-    zepth_email: str
-    zepth_password: str
     zepth_subdomain: str = "dev3.zepth.io"
     zepth_base_url: str = "https://dev2.zepth.io/api"
     openai_api_key: str
@@ -18,6 +16,9 @@ class Settings(BaseSettings):
     refresh_buffer: int = 120  # seconds before token expiry to trigger refresh
     qdrant_url: str = ""
     qdrant_api_key: str = ""
+    langchain_tracing_v2: str = "false"
+    langchain_api_key: str = ""
+    langchain_project: str = "Document_AI"
 
     @field_validator("zepth_base_url")
     @classmethod
