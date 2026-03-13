@@ -43,6 +43,7 @@ def make_build_report_node(llm: Any):
                 elif section_type == "table":
                     section = build_table_section(spec, datasets)
                 elif section_type == "kpi_card":
+                    _ensure_kpi_data(spec, datasets)
                     section = build_kpi_section(spec, datasets)
                 elif section_type == "insight":
                     section = await generate_insight(
@@ -96,6 +97,16 @@ def _ensure_chart_data(spec: dict, datasets: dict) -> None:
         y_field = spec.get("y_field", "y")
         arr = to_syncfusion_series(raw, x_field, y_field)
         datasets[data_key] = arr
+
+
+def _ensure_kpi_data(spec: dict, datasets: dict) -> None:
+    """Inject 'total' key into count_by dicts for KPI resolution."""
+    data_key = spec.get("data_source", "")
+    raw = datasets.get(data_key)
+    if isinstance(raw, dict) and "total" not in raw:
+        nums = [v for v in raw.values() if isinstance(v, (int, float))]
+        if nums:
+            raw["total"] = sum(nums)
 
 
 def _generate_summary(metadata: dict, sections: list[dict]) -> str:

@@ -108,3 +108,9 @@ def _validate_kpi(section: dict, title: str, errors: list[str]) -> None:
     cards = section.get("cards", [])
     if not cards:
         errors.append(f"KPI section '{title}' has no cards")
+        return
+    zero_count = sum(1 for c in cards if c.get("rawValue") in (0, None, ""))
+    if zero_count == len(cards):
+        errors.append(
+            f"KPI section '{title}' has all zero/empty values — likely a data_source mismatch"
+        )

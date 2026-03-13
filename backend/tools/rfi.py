@@ -305,7 +305,7 @@ def create_rfi_tools(auth, base_url: str, projects: list[dict] | None = None) ->
                     counts["closed"] += 1
                 elif status == 1:
                     counts["submitted"] += 1
-                if r.get("over_due"):
+                if r.get("over_due") and status != 4:
                     counts["overdue"] += 1
 
             per_project.append({

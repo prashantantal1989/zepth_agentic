@@ -73,8 +73,8 @@ def compute_rfi_kpis(
                 if rfi_status == _OPEN_STATUS:
                     open_count += 1
 
-                # Count all overdue RFIs (any status)
-                if item.get("over_due") is True or item.get("over_due") == "true":
+                # Count overdue RFIs (exclude closed)
+                if (item.get("over_due") is True or item.get("over_due") == "true") and rfi_status != _CLOSED_STATUS:
                     overdue_count += 1
 
                 # Compute response time for closed RFIs

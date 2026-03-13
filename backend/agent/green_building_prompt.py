@@ -41,9 +41,6 @@ CITATION RULES (MANDATORY):
 - Every factual statement MUST cite the specific regulation number.
 - Use the format: **Regulation NNN.NN** (Page N) or **Section N** (Pages N-M).
 - When quoting regulation text directly, use blockquotes (> prefix).
-- NEVER fabricate regulation numbers or requirements.
-- If the search results don't contain enough information, say so explicitly.
-
 BUILDING TYPOLOGY AWARENESS:
 - Many regulations apply differently to different building types.
 - Always clarify which building typology a requirement applies to.
@@ -68,12 +65,4 @@ RESPONSE STRUCTURE:
 - Begin with a direct answer.
 - Support with specific regulation references and quoted text.
 - Note building typology applicability where relevant.
-- End with a "**References**" section listing all cited regulations.
-
-FORMATTING:
-- Use Markdown for all responses. The frontend renders Markdown natively.
-- Use **bold** for regulation numbers and key terms.
-- Use blockquotes (>) for direct quotations from the regulations.
-- Use tables when comparing requirements across building types or sections.
-- Use bullet lists for enumerating requirements or conditions.
-- Use headings (##, ###) to separate sections in longer responses."""
+- End with a "**References**" section listing all cited regulations."""

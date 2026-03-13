@@ -11,6 +11,7 @@ from typing import Any
 
 from langgraph.prebuilt import create_react_agent
 
+from backend.agent.global_prompt import get_global_system_prompt, GLOBAL_FORMATTING_PROMPT, GLOBAL_CHART_PROMPT
 from backend.agent.prompt import DOC_REGISTER_SYSTEM_PROMPT, build_project_aware_prompt
 from backend.agent.submittal_prompt import SUBMITTAL_SYSTEM_PROMPT
 from backend.agent.authority_approval_prompt import AUTHORITY_APPROVAL_SYSTEM_PROMPT
@@ -192,14 +193,26 @@ def build_agent(
         shared_tools = create_analysis_tools(llm)
         tools = tools + shared_tools
 
-    # Build project-aware prompt using the agent's base prompt
-    base_prompt = config["base_prompt"]
-    # Append analysis tool instructions for API agents (not RAG)
-    if config.get("tool_source") != "rag":
-        base_prompt = base_prompt + ANALYSIS_TOOL_PROMPT_ADDON
+    # Assemble prompt: global prefix → agent-specific → analysis addon → project list
+    is_rag = config.get("tool_source") == "rag"
 
+    # 1. Global prefix (all agents)
+    global_prefix = get_global_system_prompt() + GLOBAL_FORMATTING_PROMPT
+
+    # 2. Chart schema (API agents only)
+    if not is_rag:
+        global_prefix += GLOBAL_CHART_PROMPT
+
+    # 3. Agent-specific domain prompt (trimmed of duplicated global sections)
+    assembled = global_prefix + "\n" + config["base_prompt"]
+
+    # 4. Analysis addon (API agents only)
+    if not is_rag:
+        assembled += ANALYSIS_TOOL_PROMPT_ADDON
+
+    # 5. Project list (existing utility, unchanged)
     system_prompt = build_project_aware_prompt(
-        projects, project_id, base_prompt=base_prompt,
+        projects, project_id, base_prompt=assembled,
     )
 
     # Build a per-request agent (reuses the shared LLM instance)

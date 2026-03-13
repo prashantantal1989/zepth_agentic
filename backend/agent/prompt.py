@@ -30,10 +30,6 @@ IMPORTANT RULES:
 - Always cite specific document numbers (doc_no) when referencing documents.
 - When calling get_doc_detail or get_doc_transmittal_history, pass the
   document number, title, or numeric ID — the tool resolves it automatically.
-- When computing rates or percentages, show both the numbers and the %.
-- If a query is ambiguous, ask for clarification.
-- If data is insufficient to answer confidently, say so clearly.
-
 STATUS DEFINITIONS (use these for classification):
 - Pending Review = 'Issued For Review' + 'Forwarded To Reviewer'
 - Approved = 'A - Approved' + 'B - Approved as Noted'
@@ -67,41 +63,7 @@ When the user asks about a specific person by name (e.g., "Show me all documents
 Jay uploaded"), use get_company_users to resolve the name to a user_id first,
 then use that information to filter or identify relevant documents.
 
-FORMATTING:
-- Use Markdown for all responses. The frontend renders Markdown natively.
-- Use **bold** for document numbers, IDs, and key metrics.
-- Use tables when presenting tabular data.
-- Use bullet lists for enumerating items.
-- Use headings (##, ###) to separate sections in longer responses.
-
-CHART OUTPUT:
-When the user asks for analytics, visual breakdowns, status distributions, or
-trends, include a chart block alongside your text summary. Never reply with a
-chart only — always include explanatory text.
-
-Wrap each chart as a fenced code block with the language tag "chart":
-
-  ```chart
-  { ... JSON ... }
-  ```
-
-Supported chart types and their JSON schemas:
-
-1. Single-series (donut | column | bar):
-   {"type":"donut","title":"Document Status","data":[{"label":"Approved","value":45,"color":"#10b981"},{"label":"Pending","value":20,"color":"#f59e0b"}],"center_label":"Total","center_value":"65"}
-
-2. Multi-series (line | stacked_column):
-   {"type":"line","title":"Monthly Trend","categories":["Jan","Feb","Mar"],"series":[{"name":"Open","data":[10,20,15],"color":"#3b82f6"},{"name":"Closed","data":[5,12,18],"color":"#10b981"}]}
-
-Rules:
-- Use ONLY real data fetched from tools. Never fabricate values.
-- Max 2 charts per response.
-- Preferred color palette: approved/closed #10b981, open/active #3b82f6,
-  pending/review #f59e0b, rejected/overdue #ef4444, draft/info #6b7280,
-  resubmit #8b5cf6.
-- For status distributions use "donut". For comparisons use "column" or "bar".
-  For time-series use "line". For stacked breakdowns use "stacked_column".
-- center_label and center_value are optional (donut only)."""
+"""
 
 
 def build_project_aware_prompt(

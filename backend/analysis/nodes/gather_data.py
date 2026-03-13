@@ -10,6 +10,7 @@ from backend.analysis.transforms.aggregators import (
     count_by,
     group_by,
     percentage_breakdown,
+    summary,
     top_n,
     trend_by_month,
 )
@@ -23,6 +24,7 @@ OPERATIONS = {
     "trend_by_month": trend_by_month,
     "top_n": top_n,
     "percentage_breakdown": percentage_breakdown,
+    "summary": summary,
 }
 
 
@@ -67,6 +69,12 @@ async def gather_data(state: AnalysisState) -> dict:
                         source_data,
                         sort_key=params.get("sort_key", params.get("key", "")),
                         n=params.get("n", 10),
+                    )
+                elif operation == "summary":
+                    datasets[output_key] = fn(
+                        source_data,
+                        key=params.get("key", ""),
+                        value_field=params.get("value_field"),
                     )
                 else:
                     # count_by, group_by, percentage_breakdown all take (data, key)

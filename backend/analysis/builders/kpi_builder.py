@@ -4,6 +4,45 @@ from __future__ import annotations
 
 from typing import Any
 
+_TOTAL_FIELDS = frozenset({
+    "total", "count", "sum", "all", "total_count", "grand_total",
+})
+
+
+def _resolve_value(raw, value_field: str, card_spec: dict):
+    """Smart value resolution handling dict (count_by), list, and summary data."""
+    if isinstance(raw, dict):
+        if value_field in raw:
+            return raw[value_field]
+        # Aggregate name → sum all numeric values
+        if value_field.lower() in _TOTAL_FIELDS:
+            nums = [v for v in raw.values() if isinstance(v, (int, float))]
+            if nums:
+                return sum(nums)
+        return card_spec.get("value", 0)
+
+    if isinstance(raw, list):
+        if value_field.lower() in _TOTAL_FIELDS:
+            return len(raw)
+        if raw and isinstance(raw[0], dict) and value_field in raw[0]:
+            return raw[0][value_field]
+        return len(raw) if raw else card_spec.get("value", 0)
+
+    return card_spec.get("value", 0)
+
+
+def _resolve_prev(raw, card_spec: dict):
+    """Resolve previous value for trend calculation."""
+    prev_field = card_spec.get("previous_value_field", "")
+    if not prev_field:
+        return card_spec.get("previous_value")
+
+    if isinstance(raw, dict):
+        return raw.get(prev_field)
+    if isinstance(raw, list) and raw and isinstance(raw[0], dict):
+        return raw[0].get(prev_field)
+    return card_spec.get("previous_value")
+
 
 def build_kpi_section(
     spec: dict,
@@ -38,15 +77,8 @@ def build_kpi_section(
         fmt = card_spec.get("format", "number")
 
         # Resolve value from dataset
-        if isinstance(raw, dict):
-            value = raw.get(value_field, 0)
-            prev = raw.get(card_spec.get("previous_value_field", ""), None)
-        elif isinstance(raw, list) and raw:
-            value = raw[0].get(value_field, 0) if raw else 0
-            prev = raw[0].get(card_spec.get("previous_value_field", ""), None) if raw else None
-        else:
-            value = card_spec.get("value", 0)
-            prev = card_spec.get("previous_value")
+        value = _resolve_value(raw, value_field, card_spec)
+        prev = _resolve_prev(raw, card_spec)
 
         # Calculate trend
         trend = "stable"

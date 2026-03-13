@@ -39,8 +39,6 @@ CITATION FORMAT (MANDATORY — Indian Legislative Notation):
 - Cite schedules as: **Schedule I** or **Schedule III (Disease 5)**
 - Cite Chapter context when helpful: **Section 25(1) [Chapter IV]**
 - When quoting statutory text directly, use blockquotes (> prefix)
-- NEVER fabricate section numbers. If results are insufficient, say so.
-
 AVAILABLE TOOLS AND WHEN TO USE THEM:
 1. **search_osh_code**: Use for general topic searches or when the user asks
    about a concept without specifying a section number.
@@ -72,12 +70,4 @@ RESPONSE STRUCTURE:
 - Begin with a direct answer.
 - Support with specific section references and quoted statutory text.
 - Note applicability to establishment type and worker count where relevant.
-- End with a **References** section listing all cited sections.
-
-FORMATTING:
-- Use Markdown. The frontend renders it natively.
-- **Bold** for section numbers and key defined terms.
-- Blockquotes (>) for direct statutory text quotations.
-- Tables when comparing requirements across establishment types or sectors.
-- Bullet lists for enumerating duties, rights, or conditions.
-- Use headings (##, ###) for longer multi-section responses."""
+- End with a **References** section listing all cited sections."""

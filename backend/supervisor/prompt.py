@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.agent.global_prompt import get_global_system_prompt
 from backend.agent.registry import get_agent_descriptions
 
 SUPERVISOR_BASE_PROMPT = """\
@@ -30,7 +31,6 @@ Instead, you coordinate specialized agents to answer user questions.
 - Single-domain questions: route to one agent, relay its answer with proper formatting
 - Cross-domain questions: route sub-questions to multiple agents in parallel
 - Always preserve specific data points (numbers, dates, document IDs) from agent responses
-- Never fabricate data — only report what agents return
 
 ### 3. RESPONSE RULES
 - Provide a unified, well-structured response
@@ -64,7 +64,7 @@ def build_supervisor_prompt(project_id: str | None = None) -> str:
         )
 
     agent_catalog = "\n".join(catalog_lines)
-    prompt = SUPERVISOR_BASE_PROMPT.format(agent_catalog=agent_catalog)
+    prompt = get_global_system_prompt() + SUPERVISOR_BASE_PROMPT.format(agent_catalog=agent_catalog)
 
     if project_id:
         prompt += f"\n\nCurrent project context: project_id={project_id}\n"

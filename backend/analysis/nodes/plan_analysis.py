@@ -55,11 +55,37 @@ Reply ONLY with valid JSON in this exact schema:
     {
       "output_key": "dataset_name",
       "source_path": "path.in.raw_data",
-      "operation": "count_by|group_by|trend_by_month|top_n|percentage_breakdown|passthrough",
+      "operation": "summary|count_by|group_by|trend_by_month|top_n|percentage_breakdown|passthrough",
       "params": {"key": "field_name"}
     }
   ]
 }
+
+AVAILABLE OPERATIONS AND THEIR RETURN SHAPES:
+- "summary": returns {"total": N, "<category>": count, "unique_<key>": M, ...}
+  → USE THIS for KPI card data sources. value_field can be "total" or any category name.
+- "count_by": returns {"<category>": count, ...}
+  → Use for charts (pie, doughnut, column, bar). NOT for KPI cards.
+- "percentage_breakdown": returns [{"label", "count", "percentage"}, ...]
+  → Use for charts or tables.
+- "trend_by_month": returns [{"month": "YYYY-MM", "value": N}, ...]
+  → Use for line/column time-series charts.
+- "top_n": returns [record1, record2, ...] sorted
+  → Use for tables.
+- "group_by": returns {"<value>": [records], ...}
+  → Use for multi-series charts.
+- "passthrough": returns raw data unchanged.
+
+CRITICAL: For KPI sections, ALWAYS use "summary" as the transform operation.
+Do NOT use "count_by" as a KPI data source — it lacks aggregate fields.
+
+Example: To show KPI cards AND a pie chart for transmittal statuses:
+  data_transforms:
+    - output_key: "status_summary", source_path: "transmittals", operation: "summary", params: {"key": "status"}
+    - output_key: "status_chart", source_path: "transmittals", operation: "count_by", params: {"key": "status"}
+  sections:
+    - type: "kpi_card", data_source: "status_summary", cards: [{"label": "Total", "value_field": "total"}, {"label": "Issued for Construction", "value_field": "Issued for Construction"}]
+    - type: "chart", chart_type: "pie", data_source: "status_chart", x_field: "x", y_field: "y"
 
 Rules:
 - Order sections logically: KPI cards first, then charts, then tables, then insights.

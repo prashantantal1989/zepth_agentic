@@ -105,6 +105,30 @@ def percentage_breakdown(data: list[dict], key: str) -> list[dict[str, Any]]:
     ]
 
 
+def summary(
+    data: list[dict],
+    key: str = "",
+    value_field: str | None = None,
+) -> dict[str, Any]:
+    """Produce a KPI-friendly summary dict from raw records.
+
+    Returns {"total": N, "<category>": count, "unique_<key>": M, ...}.
+    """
+    result: dict[str, Any] = {"total": len(data)}
+    if key:
+        counts = count_by(data, key)
+        for k, v in counts.items():
+            result[k] = v
+        result[f"unique_{key}"] = len(counts)
+    if value_field:
+        vals = [item[value_field] for item in data
+                if isinstance(item.get(value_field), (int, float))]
+        if vals:
+            result["sum"] = sum(vals)
+            result["average"] = round(sum(vals) / len(vals), 2)
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------

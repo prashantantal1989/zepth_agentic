@@ -32,6 +32,22 @@ def _strip_html(html_str: str | None) -> str:
     return re.sub(r"\s+", " ", clean).strip()
 
 
+def _extract_recipients(raw_list: list) -> list[dict]:
+    """Extract safe recipient details from toAll/ccAll arrays."""
+    recipients = []
+    for u in raw_list:
+        if not isinstance(u, dict):
+            continue
+        name = f"{u.get('first_name', '')} {u.get('last_name', '')}".strip()
+        recipients.append({
+            "id": u.get("id"),
+            "name": name,
+            "company": u.get("company_name", ""),
+            "designation": u.get("designation"),
+        })
+    return recipients
+
+
 # ---------------------------------------------------------------------------
 # Transform: /correspondence/index  →  project context + vocabulary
 # ---------------------------------------------------------------------------
@@ -162,7 +178,7 @@ def transform_view_response(raw: dict) -> dict:
     if not isinstance(cor, dict):
         cor = {}
 
-    # Thread records (lightweight)
+    # Thread records (enriched with subject, dates, status, hierarchy)
     thread_records = []
     for tr in data.get("corr_thread_record", []):
         if not isinstance(tr, dict):
@@ -172,6 +188,16 @@ def transform_view_response(raw: dict) -> dict:
             "ref": tr.get("label", tr.get("cor_number", "")),
             "sender": tr.get("user_name", ""),
             "type": "original" if tr.get("type") == 1 else "reply",
+            "subject": tr.get("subject", ""),
+            "message": _strip_html(tr.get("message", ""))[:200],
+            "sent_on": tr.get("sent_on", ""),
+            "due_date": tr.get("due_date"),
+            "reply_to_id": tr.get("reply_to_id"),
+            "cor_status": COR_STATUS_MAP.get(tr.get("cor_status"), str(tr.get("cor_status", ""))),
+            "assigned_status": ASSIGNED_STATUS_MAP.get(
+                tr.get("assigned_status"), str(tr.get("assigned_status", "")),
+            ),
+            "corr_type": tr.get("cor_type", ""),
         })
 
     return {
@@ -211,23 +237,45 @@ def _transform_thread_item(item: dict) -> dict:
         docs.append({
             "doc_no": d.get("document_no", "-"),
             "title": d.get("document_title", d.get("doc_name", "")),
+            "doc_name": d.get("doc_name", ""),
             "extension": d.get("doc_extension", ""),
-            "size": d.get("doc_size", ""),
-            "status": d.get("dc_status_value_id", "-"),
+            "size": d.get("size", d.get("doc_size", "")),
             "version": d.get("version"),
             "revision": d.get("revision", ""),
         })
+
+    # Rich recipient details from toAll/ccAll arrays
+    to_details = _extract_recipients(item.get("toAll", []))
+    cc_details = _extract_recipients(item.get("ccAll", []))
+
+    # Correspondence type name
+    corr_type_obj = item.get("corr_type")
+    if isinstance(corr_type_obj, dict):
+        corr_type = corr_type_obj.get("cor_type", "")
+    elif isinstance(corr_type_obj, str):
+        corr_type = corr_type_obj
+    else:
+        corr_type = ""
 
     return {
         "id": item.get("id"),
         "ref": item.get("cor_number", ""),
         "subject": item.get("subject", ""),
-        "message": _strip_html(item.get("message", ""))[:300],
+        "message": _strip_html(item.get("message", ""))[:500],
         "sender": item.get("created_by_name", ""),
         "sent_on": item.get("sent_on", ""),
+        "created_at": item.get("created_at", ""),
         "to": item.get("all_to_emails", []),
         "cc": item.get("all_cc_emails", []),
+        "to_details": to_details,
+        "cc_details": cc_details,
+        "corr_type": corr_type,
         "is_response": bool(item.get("is_response")),
+        "is_private": bool(item.get("is_private")),
+        "assigned_status": ASSIGNED_STATUS_MAP.get(
+            item.get("assigned_status"), str(item.get("assigned_status", "")),
+        ),
+        "reply_to_id": item.get("reply_to_id"),
         "due_date": item.get("due_date"),
         "cor_status": COR_STATUS_MAP.get(item.get("cor_status"), str(item.get("cor_status", ""))),
         "docs_count": len(docs),
@@ -238,22 +286,25 @@ def _transform_thread_item(item: dict) -> dict:
 def transform_thread_response(raw: dict) -> dict:
     """Transform full thread response.
 
-    Note: raw naming is counterintuitive:
-      - reply_data = ORIGINAL correspondence
-      - data = REPLIES
-    Middleware normalizes this.
+    The API splits thread items across two fields (data / reply_data).
+    We merge them into a single ``items`` list so the LLM sees every
+    correspondence item — with recipients and attached documents — in
+    one flat array.  Each item already carries ``is_response`` and
+    ``reply_to_id`` so the agent can reconstruct the hierarchy.
     """
-    originals = raw.get("reply_data", [])
-    replies = raw.get("data", [])
+    main_items = raw.get("data", [])
+    reply_items = raw.get("reply_data", [])
 
-    if not isinstance(originals, list):
-        originals = []
-    if not isinstance(replies, list):
-        replies = []
+    if not isinstance(main_items, list):
+        main_items = []
+    if not isinstance(reply_items, list):
+        reply_items = []
+
+    items = [_transform_thread_item(i) for i in main_items if isinstance(i, dict)]
+    items.extend([_transform_thread_item(i) for i in reply_items if isinstance(i, dict)])
 
     return {
-        "original": [_transform_thread_item(i) for i in originals if isinstance(i, dict)],
-        "replies": [_transform_thread_item(i) for i in replies if isinstance(i, dict)],
+        "items": items,
         "response_count": raw.get("responseCount", 0),
         "total_docs": raw.get("total_docs", 0),
     }

@@ -36,8 +36,6 @@ CITATION RULES (MANDATORY):
 - Every factual statement MUST cite the specific clause number.
 - Use the format: **Clause B.4.3** (Page N) or **Part F** (Pages N-M).
 - When quoting code text directly, use blockquotes (> prefix).
-- NEVER fabricate clause numbers or content. If results are insufficient, say so.
-
 IMPORTANT RULES:
 - READ-ONLY and INFORMATIONAL ONLY. Do NOT provide compliance determinations
   or legal advice for specific projects.
@@ -57,11 +55,4 @@ RESPONSE STRUCTURE:
 - Begin with a direct answer.
 - Support with specific clause references and quoted text.
 - End with a **References** section listing all cited clauses.
-- Use headings (##, ###) to separate sections in longer responses.
-
-FORMATTING:
-- Use Markdown. The frontend renders it natively.
-- **Bold** for clause numbers and key terms.
-- Blockquotes (>) for direct code text quotations.
-- Tables when comparing requirements across building types or clauses.
-- Bullet lists for enumerating requirements or conditions."""
+- Use headings (##, ###) to separate sections in longer responses."""

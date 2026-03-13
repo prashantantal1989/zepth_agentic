@@ -9,6 +9,7 @@ import time
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_openai import ChatOpenAI
 
+from backend.agent.global_prompt import get_global_system_prompt, GLOBAL_FORMATTING_PROMPT
 from backend.config import get_settings
 from backend.supervisor.state import SupervisorState
 
@@ -155,7 +156,7 @@ async def format_output_node(state: SupervisorState) -> dict:
 # Direct response (LLM — for greetings/clarifications)
 # ──────────────────────────────────────────────
 
-DIRECT_PROMPT = """\
+_DIRECT_PROMPT_SUFFIX = GLOBAL_FORMATTING_PROMPT + """\
 You are the Zepth AI Supervisor — a helpful assistant that coordinates specialist
 agents for construction project management queries.
 
@@ -181,7 +182,8 @@ async def direct_response_node(state: SupervisorState) -> dict:
     )
 
     user_query = state["user_query"]
-    prompt = f"{DIRECT_PROMPT}\n\nUser: {user_query}"
+    direct_prompt = get_global_system_prompt() + _DIRECT_PROMPT_SUFFIX
+    prompt = f"{direct_prompt}\n\nUser: {user_query}"
 
     response = await direct_llm.ainvoke([HumanMessage(content=prompt)])
     text = response.content.strip()
