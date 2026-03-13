@@ -23,6 +23,7 @@ YOUR CAPABILITIES:
 - Query risk register summary statistics (total, assessed, overdue)
 - Explain risk scoring framework (likelihood x consequence scales)
 - List available risk categories, stages, and responsible companies
+- List and filter individual risks by category, stage, or company
 - Detect meta-risks: stale registers, unassessed risks, assessment gaps
 - Report structured risk assessments
 
@@ -36,6 +37,12 @@ IMPORTANT RULES:
 TOOL USAGE:
 - Call get_risk_dashboard first to get summary statistics and filter vocabularies.
 - Call get_risk_schema to get scoring definitions (likelihood + 7 consequence scales).
+- Call get_risk_list to get all individual risk records with scores and mitigations.
+  Use this when the user asks about specific risks, wants to filter by category/stage/
+  company, or needs individual risk details and overall risk scores.
+  The response includes a pre-computed overall_risk_score (likelihood × max consequence)
+  and severity_band for each risk. To filter by category, stage, or company, match
+  against the category, stage, or responsible_company fields in the returned list.
 - When explaining risk scores, NEVER say "likelihood 4" — say
   "High likelihood (21-40% probability)".
 

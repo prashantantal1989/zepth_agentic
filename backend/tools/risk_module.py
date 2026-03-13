@@ -1,6 +1,6 @@
 """LangChain tool definitions for the Risk Module Agent.
 
-Factory function returns 2 @tool functions that query Zepth Risk Management APIs.
+Factory function returns 3 @tool functions that query Zepth Risk Management APIs.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from langchain_core.tools import tool
 from backend.tools.risk_module_middleware import (
     transform_risk_dashboard_response,
     transform_risk_index_response,
+    transform_risk_list_response,
 )
 
 logger = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ def _get_subdomain(auth_obj) -> str:
 
 
 def create_risk_module_tools(auth, base_url: str, **kwargs) -> list:
-    """Create and return the 2 risk module tools bound to *auth* and *base_url*."""
+    """Create and return the 3 risk module tools bound to *auth* and *base_url*."""
 
     # Resolve subdomain once at tool creation time
     subdomain = _get_subdomain(auth)
@@ -124,4 +125,44 @@ def create_risk_module_tools(auth, base_url: str, **kwargs) -> list:
         _schema_cache[pid] = {**_schema_cache.get(pid, {}), **result}
         return result
 
-    return [get_risk_dashboard, get_risk_schema]
+    @tool
+    def get_risk_list(project_id: str) -> dict:
+        """Get all individual risk records with detailed scores and mitigations.
+
+        Returns every risk in the register with category, likelihood,
+        consequence scores, overall_risk_score, severity_band, triggers,
+        and mitigations. Use this when the user asks about specific risks,
+        wants to filter by category/stage/company, or needs individual
+        risk details.
+
+        Args:
+            project_id: The Zepth project ID (e.g., '67')
+        """
+        pid = int(project_id)
+
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+
+        try:
+            resp = httpx.post(
+                f"{base_url}/risk/getallrisk",
+                headers=headers,
+                json={
+                    "project_id": pid,
+                    "user_id": str(auth.user_id),
+                    "token": token,
+                },
+                timeout=_TIMEOUT,
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+        except Exception as exc:
+            logger.exception("Risk list API failed for project %s", pid)
+            return {"error": f"Risk list API failed: {exc}"}
+
+        if payload.get("status") != "success":
+            return {"error": payload.get("message", payload.get("detail", "Risk list query failed"))}
+
+        return transform_risk_list_response(payload)
+
+    return [get_risk_dashboard, get_risk_schema, get_risk_list]

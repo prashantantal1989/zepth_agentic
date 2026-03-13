@@ -198,3 +198,101 @@ def transform_risk_index_response(raw: dict) -> dict:
         "stages": stages,
         "categories": categories,
     }
+
+
+# ---------------------------------------------------------------------------
+# Transform: /risk/getallrisk  →  individual risk records
+# ---------------------------------------------------------------------------
+
+def _severity_band(score: int) -> str:
+    """Map an overall risk score to a severity band label."""
+    if score <= 6:
+        return "Low"
+    if score <= 12:
+        return "Medium"
+    if score <= 24:
+        return "High"
+    return "Critical"
+
+
+def transform_risk_list_response(raw: dict) -> dict:
+    """Extract individual risk records with computed scores."""
+    if raw.get("status") != "success" or "data" not in raw:
+        raise ValueError(raw.get("message", "Risk list query failed"))
+
+    data = raw["data"]
+    if not isinstance(data, list):
+        data = [data] if data else []
+
+    risks: list[dict[str, Any]] = []
+    for r in data:
+        if not isinstance(r, dict):
+            continue
+
+        # Consequence values (use 0 for None/missing)
+        consequence_fields = [
+            "loss_in_cost", "loss_in_time", "loss_in_safety",
+            "loss_in_quality", "loss_in_legal", "loss_of_repution",
+            "loss_in_project_req",
+        ]
+        consequence_values = []
+        consequence_dict: dict[str, int] = {}
+        for f in consequence_fields:
+            val = r.get(f)
+            val = int(val) if val is not None else 0
+            consequence_dict[f] = val
+            if val > 0:
+                consequence_values.append(val)
+
+        likelihood = int(r.get("likelihood") or 0)
+        max_consequence = max(consequence_values) if consequence_values else 0
+        overall_risk_score = likelihood * max_consequence
+
+        # Triggers
+        all_triggers = r.get("alltriggers") or []
+        triggers = [
+            {
+                "trigger_id": t.get("id"),
+                "details": t.get("details", t.get("trigger_details", "")),
+            }
+            for t in all_triggers
+            if isinstance(t, dict)
+        ]
+
+        # Mitigations
+        all_mitigations = r.get("allmitigation") or []
+        mitigations = [
+            {
+                "mitigation_id": m.get("id"),
+                "mitigation_plan": m.get("mitigation_plan", ""),
+                "status": m.get("status", ""),
+                "target_date": m.get("target_date", ""),
+                "action_by": m.get("action_by", ""),
+            }
+            for m in all_mitigations
+            if isinstance(m, dict)
+        ]
+
+        risks.append({
+            "id": r.get("id"),
+            "risk_id": r.get("risk_id"),
+            "title": r.get("title", ""),
+            "description": r.get("description", ""),
+            "category": r.get("category", ""),
+            "stage": r.get("stage", ""),
+            "risk_level": r.get("risk_level", ""),
+            "likelihood": likelihood,
+            **consequence_dict,
+            "date_of_issue": r.get("date_of_issue", ""),
+            "created_by": r.get("created_by", ""),
+            "responsible_company": r.get("cmp_name", ""),
+            "overdue_mitigation": r.get("overduemitigation", 0),
+            "triggers_count": len(triggers),
+            "mitigations_count": len(mitigations),
+            "triggers": triggers,
+            "mitigations": mitigations,
+            "overall_risk_score": overall_risk_score,
+            "severity_band": _severity_band(overall_risk_score),
+        })
+
+    return {"total_risks": len(risks), "risks": risks}
