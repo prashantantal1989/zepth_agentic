@@ -9,11 +9,12 @@ import logging
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-import httpx
 from langchain_core.tools import tool
 
+from backend.tools.http_client import safe_request, EXTENDED_TIMEOUT
 from backend.tools.middleware import (
     build_filter_request,
+    build_count_request,
     transform_filter_response,
     transform_index_response,
     transform_company_users,
@@ -25,9 +26,6 @@ logger = logging.getLogger(__name__)
 
 # Module-level schema cache: {project_id: clean_schema_dict}
 _schema_cache: dict[int, dict] = {}
-
-# Shared httpx timeout for slow Zepth APIs
-_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
 def create_doc_tools(auth, base_url: str, **kwargs) -> list:
@@ -59,25 +57,25 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
 
         # 1) Try exact document_no match
         body = {**base_body, "document_no": identifier}
-        resp = httpx.post(
-            f"{base_url}/document-register/filterDocs",
-            headers=headers, json=body, timeout=_TIMEOUT,
+        raw = safe_request(
+            "POST", f"{base_url}/document-register/filterDocs",
+            headers=headers, json=body, context="resolving document ID",
         )
-        resp.raise_for_status()
-        docs = transform_filter_response(resp.json())["documents"]
-        if docs:
-            return docs[0]["id"]
+        if not isinstance(raw, dict) or "error" not in raw:
+            docs = transform_filter_response(raw)["documents"]
+            if docs:
+                return docs[0]["id"]
 
         # 2) Fall back to free-text search
         body = {**base_body, "advanced_search_text": identifier}
-        resp = httpx.post(
-            f"{base_url}/document-register/filterDocs",
-            headers=headers, json=body, timeout=_TIMEOUT,
+        raw = safe_request(
+            "POST", f"{base_url}/document-register/filterDocs",
+            headers=headers, json=body, context="resolving document ID",
         )
-        resp.raise_for_status()
-        docs = transform_filter_response(resp.json())["documents"]
-        if docs:
-            return docs[0]["id"]
+        if not isinstance(raw, dict) or "error" not in raw:
+            docs = transform_filter_response(raw)["documents"]
+            if docs:
+                return docs[0]["id"]
 
         raise ValueError(f"No document found matching '{identifier}' in project {project_id}")
 
@@ -97,15 +95,15 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
             return _schema_cache[pid]
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/document-register/index",
+        raw = safe_request(
+            "POST", f"{base_url}/document-register/index",
             headers=headers,
             json={"project_id": pid, "user_id": auth.user_id},
-            timeout=_TIMEOUT,
+            context="fetching doc register schema",
         )
-        
-        resp.raise_for_status()
-        clean = transform_index_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        clean = transform_index_response(raw)
         _schema_cache[pid] = clean
         return clean
 
@@ -120,7 +118,7 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         date_to: Optional[str] = None,
         search: Optional[str] = None,
         page: int = 1,
-        limit: int = 50,
+        limit: int = 200,
     ) -> dict:
         """Get filtered list of documents from the register.
 
@@ -141,7 +139,7 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
             date_to: ISO date string to filter docs created before this date
             search: Free text search across document fields
             page: Page number (starts at 1)
-            limit: Results per page (10, 25, or 50)
+            limit: Results per page (default 200)
         """
         pid = int(project_id)
 
@@ -168,17 +166,31 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         
        
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/document-register/filterDocs",
-            headers=headers,
-            json=body,
-            timeout=_TIMEOUT,
+        raw = safe_request(
+            "POST", f"{base_url}/document-register/filterDocs",
+            headers=headers, json=body, context="filtering documents",
         )
-        resp.raise_for_status()
-        result = transform_filter_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        result = transform_filter_response(raw)
 
         # Client-side date filtering (Zepth API has no native date params)
         if date_from or date_to:
+            from_dt = None
+            to_dt = None
+            try:
+                if date_from:
+                    from_dt = datetime.fromisoformat(date_from).replace(tzinfo=timezone.utc)
+            except ValueError:
+                return {"error": f"Invalid date_from value: {date_from!r}. Use YYYY-MM-DD format with a valid calendar date.", "documents": [], "total": 0}
+            try:
+                if date_to:
+                    to_dt = datetime.fromisoformat(date_to).replace(
+                        hour=23, minute=59, second=59, tzinfo=timezone.utc,
+                    )
+            except ValueError:
+                return {"error": f"Invalid date_to value: {date_to!r}. Use YYYY-MM-DD format with a valid calendar date.", "documents": [], "total": 0}
+
             filtered = []
             for doc in result["documents"]:
                 created = doc.get("created_at", "")
@@ -186,16 +198,14 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
                     continue
                 try:
                     doc_dt = datetime.fromisoformat(created)
+                    if doc_dt.tzinfo is None:
+                        doc_dt = doc_dt.replace(tzinfo=timezone.utc)
                 except ValueError:
                     continue
-                if date_from:
-                    from_dt = datetime.fromisoformat(date_from).replace(tzinfo=timezone.utc)
-                    if doc_dt < from_dt:
-                        continue
-                if date_to:
-                    to_dt = datetime.fromisoformat(date_to).replace(tzinfo=timezone.utc)
-                    if doc_dt > to_dt:
-                        continue
+                if from_dt and doc_dt < from_dt:
+                    continue
+                if to_dt and doc_dt > to_dt:
+                    continue
                 filtered.append(doc)
             result["documents"] = filtered
             result["total"] = len(filtered)
@@ -217,21 +227,21 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         doc_id = int(document_id) if document_id.isdigit() else _resolve_doc_id(pid, document_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/document-register/details",
+        raw = safe_request(
+            "POST", f"{base_url}/document-register/details",
             headers=headers,
             json={
                 "document_id": doc_id,
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching document details",
         )
-        resp.raise_for_status()
-        data = resp.json()
-        if isinstance(data, dict) and "data" in data:
-            return data["data"]
-        return data
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        if isinstance(raw, dict) and "data" in raw:
+            return raw["data"]
+        return raw
 
     @tool
     def get_doc_transmittal_history(project_id: str, document_id: str) -> dict:
@@ -250,17 +260,17 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         doc_id = int(document_id) if document_id.isdigit() else _resolve_doc_id(pid, document_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.get(
-            f"{base_url}/document-register/{doc_id}/transmittal-history",
+        raw = safe_request(
+            "GET", f"{base_url}/document-register/{doc_id}/transmittal-history",
             headers=headers,
             params={"project_id": pid},
-            timeout=_TIMEOUT,
+            context="fetching transmittal history",
         )
-        resp.raise_for_status()
-        data = resp.json()
-        if isinstance(data, dict) and "data" in data:
-            return data["data"]
-        return data
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        if isinstance(raw, dict) and "data" in raw:
+            return raw["data"]
+        return raw
 
     @tool
     def get_company_users(project_id: str, search_term: str) -> dict:
@@ -275,18 +285,19 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         """
         pid = int(project_id)
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/document-register/getcompanyusers",
+        raw = safe_request(
+            "POST", f"{base_url}/document-register/getcompanyusers",
             headers=headers,
             json={
                 "project_id": pid,
                 "user_id": auth.user_id,
                 "term": search_term,
             },
-            timeout=_TIMEOUT,
+            context="searching company users",
         )
-        resp.raise_for_status()
-        return transform_company_users(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_company_users(raw)
 
     @tool
     def get_audit_logs(project_id: str, document_id: str) -> dict:
@@ -307,18 +318,19 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         doc_id = int(document_id) if document_id.isdigit() else _resolve_doc_id(pid, document_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/document-register/auditLogs",
+        raw = safe_request(
+            "POST", f"{base_url}/document-register/auditLogs",
             headers=headers,
             json={
                 "document_id": doc_id,
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching audit logs",
         )
-        resp.raise_for_status()
-        return transform_audit_logs(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_audit_logs(raw)
 
     @tool
     def get_document_register_list(
@@ -344,8 +356,8 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         """
         pid = int(project_id)
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/document-register/getProjectDocumentRegisterList",
+        raw = safe_request(
+            "POST", f"{base_url}/document-register/getProjectDocumentRegisterList",
             headers=headers,
             json={
                 "project_id": pid,
@@ -356,10 +368,229 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
                 "zepth_module": zepth_module,
                 "zepth_module_data_id": zepth_module_data_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching document register list",
         )
-        resp.raise_for_status()
-        return transform_register_list(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_register_list(raw)
+
+    @tool
+    def get_document_stats(
+        project_id: str,
+        group_by: str = "discipline",
+        status_filter: Optional[str] = None,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
+    ) -> dict:
+        """Get aggregate document counts grouped by a field (discipline, status, type, stage).
+
+        For large projects with thousands of documents, use this instead of
+        get_documents to compute statistics like rejection rates, counts by
+        discipline, or status breakdowns.
+
+        Without date filters: uses server-side totals (fast, one lightweight
+        API call per group value). Each call transfers only 1 record.
+        With date filters: auto-paginates internally to count all matching
+        records (slower, but accurate across the full dataset).
+
+        Args:
+            project_id: The Zepth project ID (e.g., '249')
+            group_by: Field to group by — 'discipline', 'status', 'type', or 'stage'
+            status_filter: Optional status to cross-tabulate (e.g., 'D - Rejected').
+                When provided, each group also includes a filtered count.
+            date_from: ISO date string (YYYY-MM-DD) — only count docs created on/after this date
+            date_to: ISO date string (YYYY-MM-DD) — only count docs created on/before this date
+        """
+        pid = int(project_id)
+
+        # Ensure schema is cached
+        if pid not in _schema_cache:
+            get_doc_schema.invoke(project_id)
+
+        schema = _schema_cache.get(pid)
+        if not schema:
+            return {"error": "Could not load document register schema."}
+
+        # Map group_by to the correct filter key and schema options
+        group_map = {
+            "discipline": ("disciplines", "discipline"),
+            "status": ("statuses", "status"),
+            "type": ("types", "doc_type"),
+            "stage": ("stages", "stage"),
+        }
+        if group_by not in group_map:
+            return {"error": f"Invalid group_by value: {group_by!r}. Use one of: discipline, status, type, stage."}
+
+        filter_list_key, filter_param_key = group_map[group_by]
+        options = schema.get("filters", {}).get(filter_list_key, [])
+        if not options:
+            return {"error": f"No {group_by} options found in schema."}
+
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+
+        needs_date_filter = bool(date_from or date_to)
+
+        if not needs_date_filter:
+            # ── Fast path: server-side totals via length=1 requests ──
+            groups = {}
+            for opt in options:
+                name = opt.get("alias") or opt.get("name", "")
+                code = opt.get("code", "")
+                label = name or code
+
+                # Build count-only request for this group value
+                filter_kwargs = {filter_param_key: name}
+                body = build_count_request(
+                    project_id=pid,
+                    user_id=auth.user_id,
+                    token=token,
+                    schema_cache=schema,
+                    **filter_kwargs,
+                )
+                raw = safe_request(
+                    "POST", f"{base_url}/document-register/filterDocs",
+                    headers=headers, json=body,
+                    context=f"counting docs for {group_by}={label}",
+                )
+                if isinstance(raw, dict) and "error" in raw:
+                    groups[label] = {"total": 0, "error": raw["error"]}
+                    continue
+
+                total = raw.get("document_count", 0)
+                entry: dict = {"total": total}
+
+                # Cross-tabulation with status_filter
+                if status_filter and filter_param_key != "status":
+                    cross_kwargs = {filter_param_key: name, "status": status_filter}
+                    cross_body = build_count_request(
+                        project_id=pid,
+                        user_id=auth.user_id,
+                        token=token,
+                        schema_cache=schema,
+                        **cross_kwargs,
+                    )
+                    cross_raw = safe_request(
+                        "POST", f"{base_url}/document-register/filterDocs",
+                        headers=headers, json=cross_body,
+                        context=f"counting {status_filter} for {group_by}={label}",
+                    )
+                    if isinstance(cross_raw, dict) and "error" not in cross_raw:
+                        entry["filtered_count"] = cross_raw.get("document_count", 0)
+                        entry["filter_applied"] = status_filter
+
+                if code:
+                    entry["code"] = code
+                groups[label] = entry
+
+            return {"group_by": group_by, "groups": groups}
+
+        else:
+            # ── Paginated path: date filtering requires fetching all docs ──
+            from_dt = None
+            to_dt = None
+            if date_from:
+                try:
+                    from_dt = datetime.fromisoformat(date_from).replace(tzinfo=timezone.utc)
+                except ValueError:
+                    return {"error": f"Invalid date_from: {date_from!r}. Use YYYY-MM-DD."}
+            if date_to:
+                try:
+                    to_dt = datetime.fromisoformat(date_to).replace(
+                        hour=23, minute=59, second=59, tzinfo=timezone.utc,
+                    )
+                except ValueError:
+                    return {"error": f"Invalid date_to: {date_to!r}. Use YYYY-MM-DD."}
+
+            # Fetch all pages with larger page size
+            page_size = 500
+            base_body = build_filter_request(
+                project_id=pid,
+                user_id=auth.user_id,
+                token=token,
+                schema_cache=schema,
+                page=1,
+                limit=page_size,
+            )
+
+            # First page to get total_pages
+            raw = safe_request(
+                "POST", f"{base_url}/document-register/filterDocs",
+                headers=headers, json=base_body,
+                timeout=EXTENDED_TIMEOUT,
+                context="paginating documents for stats",
+            )
+            if isinstance(raw, dict) and "error" in raw:
+                return raw
+
+            total_pages = raw.get("total_page_number", 1)
+            all_docs = raw.get("data", [])
+
+            # Fetch remaining pages
+            for pg in range(2, total_pages + 1):
+                page_body = {**base_body, "page": pg}
+                page_raw = safe_request(
+                    "POST", f"{base_url}/document-register/filterDocs",
+                    headers=headers, json=page_body,
+                    timeout=EXTENDED_TIMEOUT,
+                    context=f"paginating documents page {pg}/{total_pages}",
+                )
+                if isinstance(page_raw, dict) and "error" in page_raw:
+                    continue
+                all_docs.extend(page_raw.get("data", []))
+
+            # Client-side date + group aggregation
+            from collections import Counter
+
+            # Map group_by to raw API field names
+            raw_field_map = {
+                "discipline": "discipline",
+                "status": "dc_status_value",
+                "type": "doc_type",
+                "stage": "status",
+            }
+            raw_field = raw_field_map[group_by]
+
+            group_counts: Counter = Counter()
+            filtered_counts: Counter = Counter()
+
+            for doc in all_docs:
+                created = doc.get("created_at", "") or doc.get("created_date", "")
+                if not created:
+                    continue
+                try:
+                    doc_dt = datetime.fromisoformat(str(created))
+                    if doc_dt.tzinfo is None:
+                        doc_dt = doc_dt.replace(tzinfo=timezone.utc)
+                except ValueError:
+                    continue
+                if from_dt and doc_dt < from_dt:
+                    continue
+                if to_dt and doc_dt > to_dt:
+                    continue
+
+                group_val = doc.get(raw_field, "") or "Unknown"
+                group_counts[group_val] += 1
+
+                if status_filter:
+                    doc_status = doc.get("dc_status_value", doc.get("status_value", ""))
+                    if doc_status and status_filter.lower() in doc_status.lower():
+                        filtered_counts[group_val] += 1
+
+            groups = {}
+            for label, total in group_counts.most_common():
+                entry = {"total": total}
+                if status_filter:
+                    entry["filtered_count"] = filtered_counts.get(label, 0)
+                    entry["filter_applied"] = status_filter
+                groups[label] = entry
+
+            return {
+                "group_by": group_by,
+                "date_range": {"from": date_from, "to": date_to},
+                "total_docs_scanned": len(all_docs),
+                "groups": groups,
+            }
 
     return [get_doc_schema, get_documents, get_doc_detail, get_doc_transmittal_history,
-            get_company_users, get_audit_logs, get_document_register_list]
+            get_company_users, get_audit_logs, get_document_register_list, get_document_stats]

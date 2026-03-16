@@ -8,9 +8,9 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-import httpx
 from langchain_core.tools import tool
 
+from backend.tools.http_client import safe_request
 from backend.tools.transmittal_middleware import (
     build_transmittal_list_request,
     transform_draft_list,
@@ -24,9 +24,6 @@ logger = logging.getLogger(__name__)
 
 # Module-level schema cache: {project_id: clean_schema_dict}
 _schema_cache: dict[int, dict] = {}
-
-# Shared httpx timeout for slow Zepth APIs
-_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
 def create_transmittal_tools(auth, base_url: str, **kwargs) -> list:
@@ -48,14 +45,15 @@ def create_transmittal_tools(auth, base_url: str, **kwargs) -> list:
             return _schema_cache[pid]
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/transmittal/index",
+        raw = safe_request(
+            "POST", f"{base_url}/transmittal/index",
             headers=headers,
             json={"project_id": pid, "user_id": auth.user_id},
-            timeout=_TIMEOUT,
+            context="fetching transmittal schema",
         )
-        resp.raise_for_status()
-        clean = transform_transmittal_index(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        clean = transform_transmittal_index(raw)
         _schema_cache[pid] = clean
         return clean
 
@@ -120,14 +118,13 @@ def create_transmittal_tools(auth, base_url: str, **kwargs) -> list:
         )
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/transmittal/getTransmittalByTab",
-            headers=headers,
-            json=body,
-            timeout=_TIMEOUT,
+        raw = safe_request(
+            "POST", f"{base_url}/transmittal/getTransmittalByTab",
+            headers=headers, json=body, context="fetching transmittal list",
         )
-        resp.raise_for_status()
-        return transform_transmittal_list(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_transmittal_list(raw)
 
     @tool
     def get_transmittal_detail(project_id: str, transmittal_id: str) -> dict:
@@ -146,23 +143,23 @@ def create_transmittal_tools(auth, base_url: str, **kwargs) -> list:
         tid = int(transmittal_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/transmittal/view",
+        raw = safe_request(
+            "POST", f"{base_url}/transmittal/view",
             headers=headers,
             json={
                 "project_id": pid,
                 "user_id": auth.user_id,
                 "transmittal_id": tid,
             },
-            timeout=_TIMEOUT,
+            context="fetching transmittal detail",
         )
-        resp.raise_for_status()
-        payload = resp.json()
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
 
-        if isinstance(payload, dict) and payload.get("status") != "success":
-            return {"error": payload.get("message", "Transmittal not found")}
+        if isinstance(raw, dict) and raw.get("status") != "success":
+            return {"error": raw.get("message", "Transmittal not found")}
 
-        return transform_transmittal_view(payload)
+        return transform_transmittal_view(raw)
 
     @tool
     def get_email_history(project_id: str, transmittal_id: str) -> dict:
@@ -180,17 +177,18 @@ def create_transmittal_tools(auth, base_url: str, **kwargs) -> list:
         tid = int(transmittal_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/transmittal/getSentEmailHistory",
+        raw = safe_request(
+            "POST", f"{base_url}/transmittal/getSentEmailHistory",
             headers=headers,
             json={
                 "project_id": pid,
                 "transmittal_id": tid,
             },
-            timeout=_TIMEOUT,
+            context="fetching email history",
         )
-        resp.raise_for_status()
-        return transform_email_history(resp.json(), transmittal_id=tid)
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_email_history(raw, transmittal_id=tid)
 
     @tool
     def get_draft_list(project_id: str) -> dict:
@@ -207,17 +205,18 @@ def create_transmittal_tools(auth, base_url: str, **kwargs) -> list:
         pid = int(project_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/transmittal/transmittalDraftList",
+        raw = safe_request(
+            "POST", f"{base_url}/transmittal/transmittalDraftList",
             headers=headers,
             json={
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching draft transmittals",
         )
-        resp.raise_for_status()
-        return transform_draft_list(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_draft_list(raw)
 
     return [get_transmittal_index, get_transmittal_list, get_transmittal_detail,
             get_email_history, get_draft_list]

@@ -17,6 +17,7 @@ class SupervisorState(TypedDict):
     base_url: str
     llm: object
     projects: list
+    user_profile: Optional[dict]
     qdrant_client: object
 
     # Conversation

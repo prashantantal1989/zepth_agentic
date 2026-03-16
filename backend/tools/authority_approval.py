@@ -8,9 +8,9 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-import httpx
 from langchain_core.tools import tool
 
+from backend.tools.http_client import safe_request
 from backend.tools.authority_approval_middleware import (
     transform_authority_approvals_response,
     transform_authority_index_response,
@@ -20,9 +20,6 @@ logger = logging.getLogger(__name__)
 
 # Module-level schema cache: {project_id: clean_schema_dict}
 _schema_cache: dict[int, dict] = {}
-
-# Shared httpx timeout for slow Zepth APIs
-_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
 def create_authority_approval_tools(auth, base_url: str, **kwargs) -> list:
@@ -45,14 +42,15 @@ def create_authority_approval_tools(auth, base_url: str, **kwargs) -> list:
 
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/authority-approval-tracker/index",
+        raw = safe_request(
+            "POST", f"{base_url}/authority-approval-tracker/index",
             headers=headers,
             json={"project_id": pid, "user_id": auth.user_id, "token": token},
-            timeout=_TIMEOUT,
+            context="fetching authority approval schema",
         )
-        resp.raise_for_status()
-        clean = transform_authority_index_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        clean = transform_authority_index_response(raw)
         _schema_cache[pid] = clean
         return clean
 
@@ -83,14 +81,15 @@ def create_authority_approval_tools(auth, base_url: str, **kwargs) -> list:
 
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/authority-approval-tracker/getAuthorityApprovals",
+        raw = safe_request(
+            "POST", f"{base_url}/authority-approval-tracker/getAuthorityApprovals",
             headers=headers,
             json={"project_id": pid, "user_id": auth.user_id, "token": token},
-            timeout=_TIMEOUT,
+            context="fetching authority approvals",
         )
-        resp.raise_for_status()
-        result = transform_authority_approvals_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        result = transform_authority_approvals_response(raw)
 
         # Client-side filtering
         trackers = result["trackers"]

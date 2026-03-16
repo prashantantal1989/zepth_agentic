@@ -25,6 +25,7 @@ async def _invoke_agent(
     projects: list,
     project_id: str,
     qdrant_client: object,
+    user_profile: dict | None = None,
 ) -> tuple[str, str | None, str | None]:
     """Invoke a single agent and return (agent_id, response, error)."""
     try:
@@ -36,6 +37,7 @@ async def _invoke_agent(
             projects=projects,
             project_id=project_id,
             qdrant_client=qdrant_client,
+            user_profile=user_profile,
         )
         result = await asyncio.wait_for(
             agent.ainvoke({"messages": [HumanMessage(content=question)]}),
@@ -77,6 +79,7 @@ async def invoke_single_node(state: SupervisorState) -> dict:
         projects=state["projects"],
         project_id=state.get("project_id", ""),
         qdrant_client=state.get("qdrant_client"),
+        user_profile=state.get("user_profile"),
     )
 
     responses = {}
@@ -101,6 +104,7 @@ async def fan_out_parallel_node(state: SupervisorState) -> dict:
     projects = state["projects"]
     project_id = state.get("project_id", "")
     qdrant_client = state.get("qdrant_client")
+    user_profile = state.get("user_profile")
 
     tasks = [
         _invoke_agent(
@@ -112,6 +116,7 @@ async def fan_out_parallel_node(state: SupervisorState) -> dict:
             projects=projects,
             project_id=project_id,
             qdrant_client=qdrant_client,
+            user_profile=user_profile,
         )
         for q in queries
     ]

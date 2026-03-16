@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import logging
 
-import httpx
 from langchain_core.tools import tool
 
+from backend.tools.http_client import safe_request
 from backend.tools.risk_module_middleware import (
     transform_risk_dashboard_response,
     transform_risk_index_response,
@@ -20,9 +20,6 @@ logger = logging.getLogger(__name__)
 
 # Module-level schema cache: {project_id: clean_schema_dict}
 _schema_cache: dict[int, dict] = {}
-
-# Shared httpx timeout for slow Zepth APIs
-_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
 def _get_subdomain(auth_obj) -> str:
@@ -57,28 +54,24 @@ def create_risk_module_tools(auth, base_url: str, **kwargs) -> list:
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
 
-        try:
-            resp = httpx.post(
-                f"{base_url}/risk/dashboard",
-                headers=headers,
-                json={
-                    "project_id": pid,
-                    "user_id": str(auth.user_id),
-                    "subdomain": subdomain,
-                    "token": token,
-                },
-                timeout=_TIMEOUT,
-            )
-            resp.raise_for_status()
-            payload = resp.json()
-        except Exception as exc:
-            logger.exception("Risk dashboard API failed for project %s", pid)
-            return {"error": f"Risk dashboard API failed: {exc}"}
+        raw = safe_request(
+            "POST", f"{base_url}/risk/dashboard",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": str(auth.user_id),
+                "subdomain": subdomain,
+                "token": token,
+            },
+            context="fetching risk dashboard",
+        )
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
 
-        if payload.get("status") != "success":
-            return {"error": payload.get("message", payload.get("detail", "Risk dashboard query failed"))}
+        if raw.get("status") != "success":
+            return {"error": raw.get("message", raw.get("detail", "Risk dashboard query failed"))}
 
-        result = transform_risk_dashboard_response(payload)
+        result = transform_risk_dashboard_response(raw)
         _schema_cache[pid] = result
         return result
 
@@ -98,28 +91,24 @@ def create_risk_module_tools(auth, base_url: str, **kwargs) -> list:
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
 
-        try:
-            resp = httpx.post(
-                f"{base_url}/risk/index",
-                headers=headers,
-                json={
-                    "project_id": pid,
-                    "user_id": str(auth.user_id),
-                    "subdomain": subdomain,
-                    "token": token,
-                },
-                timeout=_TIMEOUT,
-            )
-            resp.raise_for_status()
-            payload = resp.json()
-        except Exception as exc:
-            logger.exception("Risk index API failed for project %s", pid)
-            return {"error": f"Risk index API failed: {exc}"}
+        raw = safe_request(
+            "POST", f"{base_url}/risk/index",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": str(auth.user_id),
+                "subdomain": subdomain,
+                "token": token,
+            },
+            context="fetching risk schema",
+        )
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
 
-        if payload.get("status") != "success":
-            return {"error": payload.get("message", payload.get("detail", "Risk index query failed"))}
+        if raw.get("status") != "success":
+            return {"error": raw.get("message", raw.get("detail", "Risk index query failed"))}
 
-        result = transform_risk_index_response(payload)
+        result = transform_risk_index_response(raw)
 
         # Merge with existing cache
         _schema_cache[pid] = {**_schema_cache.get(pid, {}), **result}
@@ -143,26 +132,22 @@ def create_risk_module_tools(auth, base_url: str, **kwargs) -> list:
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
 
-        try:
-            resp = httpx.post(
-                f"{base_url}/risk/getallrisk",
-                headers=headers,
-                json={
-                    "project_id": pid,
-                    "user_id": str(auth.user_id),
-                    "token": token,
-                },
-                timeout=_TIMEOUT,
-            )
-            resp.raise_for_status()
-            payload = resp.json()
-        except Exception as exc:
-            logger.exception("Risk list API failed for project %s", pid)
-            return {"error": f"Risk list API failed: {exc}"}
+        raw = safe_request(
+            "POST", f"{base_url}/risk/getallrisk",
+            headers=headers,
+            json={
+                "project_id": pid,
+                "user_id": str(auth.user_id),
+                "token": token,
+            },
+            context="fetching risk list",
+        )
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
 
-        if payload.get("status") != "success":
-            return {"error": payload.get("message", payload.get("detail", "Risk list query failed"))}
+        if raw.get("status") != "success":
+            return {"error": raw.get("message", raw.get("detail", "Risk list query failed"))}
 
-        return transform_risk_list_response(payload)
+        return transform_risk_list_response(raw)
 
     return [get_risk_dashboard, get_risk_schema, get_risk_list]

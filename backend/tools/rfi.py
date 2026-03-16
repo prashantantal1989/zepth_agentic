@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import logging
 
-import httpx
 from langchain_core.tools import tool
 
+from backend.tools.http_client import safe_request
 from backend.tools.rfi_middleware import (
     transform_rfi_detail_response,
     transform_rfi_index_response,
@@ -24,46 +24,41 @@ _schema_cache: dict[int, dict] = {}
 # Module-level RFI list cache: {project_id: raw_rfi_list (list of dicts)}
 _rfi_list_cache: dict[int, list[dict]] = {}
 
-# Shared httpx timeout for slow Zepth APIs
-_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
-
 
 def _fetch_rfi_list_raw(auth, base_url: str, pid: int) -> list[dict]:
     """Fetch and cache the raw RFI list for a project. Returns list of RFI dicts."""
     if pid in _rfi_list_cache:
         return _rfi_list_cache[pid]
 
-    try:
-        headers = auth.get_auth_headers()
-        token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/request-for-information/getRfiList",
-            headers=headers,
-            json={
-                "project_id": pid,
-                "user_id": str(auth.user_id),
-                "token": token,
-                "filter_type": "item",
-                "filter_rfi_status": "all",
-                "filter_responsible_company": 0,
-                "filter_rfi_ball_in_court": 0,
-                "bal_filter_rfi_status": "all",
-                "bal_filter_responsible_company": 0,
-            },
-            timeout=_TIMEOUT,
-        )
-        resp.raise_for_status()
-        payload = resp.json()
+    headers = auth.get_auth_headers()
+    token = auth.get_valid_token()
+    raw = safe_request(
+        "POST", f"{base_url}/request-for-information/getRfiList",
+        headers=headers,
+        json={
+            "project_id": pid,
+            "user_id": str(auth.user_id),
+            "token": token,
+            "filter_type": "item",
+            "filter_rfi_status": "all",
+            "filter_responsible_company": 0,
+            "filter_rfi_ball_in_court": 0,
+            "bal_filter_rfi_status": "all",
+            "bal_filter_responsible_company": 0,
+        },
+        context="fetching RFI list",
+    )
 
-        if payload.get("status") != "success" or "data" not in payload:
-            return []
-
-        records = payload["data"].get("rfi_list", [])
-        _rfi_list_cache[pid] = records
-        return records
-    except Exception:
-        logger.exception("Failed to fetch RFI list for project %s", pid)
+    if isinstance(raw, dict) and "error" in raw:
+        logger.warning("Failed to fetch RFI list for project %s: %s", pid, raw["error"])
         return []
+
+    if raw.get("status") != "success" or "data" not in raw:
+        return []
+
+    records = raw["data"].get("rfi_list", [])
+    _rfi_list_cache[pid] = records
+    return records
 
 
 def _resolve_rfi_database_id(records: list[dict], rfi_id_str: str) -> int | None:
@@ -141,18 +136,19 @@ def create_rfi_tools(auth, base_url: str, projects: list[dict] | None = None) ->
 
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/request-for-information/index",
+        raw = safe_request(
+            "POST", f"{base_url}/request-for-information/index",
             headers=headers,
             json={
                 "project_id": pid,
                 "user_id": str(auth.user_id),
                 "token": token,
             },
-            timeout=_TIMEOUT,
+            context="fetching RFI schema",
         )
-        resp.raise_for_status()
-        clean = transform_rfi_index_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        clean = transform_rfi_index_response(raw)
         _schema_cache[pid] = clean
         return clean
 
@@ -215,32 +211,26 @@ def create_rfi_tools(auth, base_url: str, projects: list[dict] | None = None) ->
                     f"Use get_rfi_list first to see available RFIs."
                 }
 
-        try:
-            headers = auth.get_auth_headers()
-            token = auth.get_valid_token()
-            resp = httpx.post(
-                f"{base_url}/request-for-information/details",
-                headers=headers,
-                json={
-                    "rfi_id": resolved_id,
-                    "project_id": pid,
-                    "user_id": str(auth.user_id),
-                    "token": token,
-                },
-                timeout=_TIMEOUT,
-            )
-            resp.raise_for_status()
-            payload = resp.json()
-        except Exception as exc:
-            logger.exception(
-                "Failed to fetch RFI detail (project=%s, rfi_id=%s)", pid, resolved_id
-            )
-            return {"error": f"Failed to fetch RFI details: {exc}"}
+        headers = auth.get_auth_headers()
+        token = auth.get_valid_token()
+        raw = safe_request(
+            "POST", f"{base_url}/request-for-information/details",
+            headers=headers,
+            json={
+                "rfi_id": resolved_id,
+                "project_id": pid,
+                "user_id": str(auth.user_id),
+                "token": token,
+            },
+            context="fetching RFI detail",
+        )
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
 
-        if payload.get("status") != "success":
-            return {"error": payload.get("message", "RFI not found")}
+        if raw.get("status") != "success":
+            return {"error": raw.get("message", "RFI not found")}
 
-        return transform_rfi_detail_response(payload)
+        return transform_rfi_detail_response(raw)
 
     @tool
     def get_rfi_portfolio_summary() -> dict:

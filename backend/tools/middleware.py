@@ -327,3 +327,33 @@ def build_filter_request(
         "get_previous_check": 1 if include_previous else 0,
         "token": token,
     }
+
+
+def build_count_request(
+    project_id: int,
+    user_id: int,
+    token: str,
+    schema_cache: dict,
+    *,
+    status: str | None = None,
+    discipline: str | None = None,
+    doc_type: str | None = None,
+    stage: str | None = None,
+) -> dict:
+    """Build a minimal filterDocs request body that returns only ``document_count``.
+
+    Sets ``length=1`` and ``page=1`` so the API transfers almost no document
+    data — we only need the server-side ``document_count`` field.
+    """
+    return build_filter_request(
+        project_id=project_id,
+        user_id=user_id,
+        token=token,
+        schema_cache=schema_cache,
+        status=status,
+        discipline=discipline,
+        doc_type=doc_type,
+        stage=stage,
+        page=1,
+        limit=1,
+    )

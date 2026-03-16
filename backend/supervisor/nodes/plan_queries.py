@@ -49,6 +49,9 @@ Your job is to decompose the user's question into sub-queries for specialist age
 - Keep sub-questions focused and specific — don't ask an agent about things outside its domain
 - Always include the project_id context if available
 
+## USER IDENTITY
+{user_identity}
+
 ## USER QUESTION
 {user_query}
 
@@ -77,10 +80,27 @@ async def plan_queries_node(state: SupervisorState) -> dict:
     user_query = state["user_query"]
     project_id = state.get("project_id", "not specified")
 
+    # Build user identity context for the planner
+    user_profile = state.get("user_profile")
+    if user_profile:
+        first = user_profile.get("first_name", "")
+        last = user_profile.get("last_name", "")
+        full_name = f"{first} {last}".strip() or "Unknown"
+        email = user_profile.get("email", "Unknown")
+        uid = user_profile.get("user_id", "Unknown")
+        user_identity = (
+            f"Name: {full_name}, Email: {email}, User ID: {uid}\n"
+            "When the user says \"me\", \"my\", or \"I\", rewrite sub-questions to use "
+            f"this user's name ({full_name}) or user_id ({uid}) explicitly."
+        )
+    else:
+        user_identity = "Not available"
+
     prompt = PLAN_PROMPT.format(
         agent_catalog=agent_catalog,
         user_query=user_query,
         project_id=project_id,
+        user_identity=user_identity,
     )
 
     response = await planner_llm.ainvoke([HumanMessage(content=prompt)])

@@ -25,6 +25,7 @@ from backend.tools.analysis_report import get_cached_report as get_cached_analys
 from backend.utils.chart_parser import extract_charts
 from backend.services.kpi import compute_dashboard_kpis
 from backend.services.projects import fetch_user_projects
+from backend.services.user_profile import fetch_user_profile
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +61,10 @@ async def get_kpis(project_id: int, body: KPIRequest, request: Request):
         return KPIResponse(**result)
     except Exception as exc:
         logger.exception("KPI computation failed")
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(
+            status_code=500,
+            detail="Sorry, something went wrong while computing KPIs. Please try again later.",
+        )
 
 
 @router.post("/agent/chat", response_model=ChatResponse)
@@ -85,8 +89,9 @@ async def agent_chat(body: AgentChatRequest, request: Request):
 
     # Validate agent_type
     try:
-        # Fetch user's accessible projects
+        # Fetch user's accessible projects and profile
         projects = fetch_user_projects(user_auth)
+        user_profile = fetch_user_profile(user_auth)
         logger.info(
             "Fetched %d projects for agent prompt (user=%s, client=%s, agent=%s)",
             len(projects), body.user_id, body.client_id, body.agent_type,
@@ -101,6 +106,7 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             projects=projects,
             project_id=body.project_id,
             qdrant_client=getattr(request.app.state, "qdrant_client", None),
+            user_profile=user_profile,
         )
     except KeyError:
         raise HTTPException(
@@ -177,7 +183,10 @@ async def agent_chat(body: AgentChatRequest, request: Request):
         )
     except Exception as exc:
         logger.exception("Agent chat invocation failed (agent=%s)", body.agent_type)
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(
+            status_code=500,
+            detail="Sorry, something went wrong while processing your request. Please try rephrasing your question or try again later.",
+        )
 
 
 @router.post("/supervisor/chat", response_model=SupervisorChatResponse)
@@ -208,13 +217,17 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
 
     try:
         projects = fetch_user_projects(user_auth)
+        user_profile = fetch_user_profile(user_auth)
         logger.info(
             "Supervisor: fetched %d projects (user=%s, client=%s)",
             len(projects), body.user_id, body.client_id,
         )
     except Exception as exc:
         logger.exception("Failed to fetch projects for supervisor")
-        raise HTTPException(status_code=500, detail=f"Project fetch failed: {exc}")
+        raise HTTPException(
+            status_code=500,
+            detail="Sorry, something went wrong while loading your projects. Please try again later.",
+        )
 
     # Build conversation history
     messages = []
@@ -241,6 +254,7 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
             "base_url": base_url,
             "llm": llm,
             "projects": projects,
+            "user_profile": user_profile,
             "qdrant_client": getattr(request.app.state, "qdrant_client", None),
             "messages": messages,
             "user_query": body.query,
@@ -287,7 +301,10 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
         )
     except Exception as exc:
         logger.exception("Supervisor chat invocation failed")
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(
+            status_code=500,
+            detail="Sorry, something went wrong while processing your request. Please try rephrasing your question or try again later.",
+        )
 
 
 @router.post("/daily-report/{project_id}", response_model=DailyReportResponse)
@@ -314,4 +331,7 @@ async def get_daily_report(project_id: int, body: DailyReportRequest, request: R
         return DailyReportResponse(**report)
     except Exception as exc:
         logger.exception("Daily report generation failed")
-        raise HTTPException(status_code=500, detail=str(exc))
+        raise HTTPException(
+            status_code=500,
+            detail="Sorry, something went wrong while generating the daily report. Please try again later.",
+        )

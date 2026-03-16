@@ -9,10 +9,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from langgraph.prebuilt import create_react_agent
+from langgraph.prebuilt import ToolNode, create_react_agent
 
 from backend.agent.global_prompt import get_global_system_prompt, GLOBAL_FORMATTING_PROMPT, GLOBAL_CHART_PROMPT
-from backend.agent.prompt import DOC_REGISTER_SYSTEM_PROMPT, build_project_aware_prompt
+from backend.agent.prompt import DOC_REGISTER_SYSTEM_PROMPT, build_project_aware_prompt, build_user_identity_prompt
 from backend.agent.submittal_prompt import SUBMITTAL_SYSTEM_PROMPT
 from backend.agent.authority_approval_prompt import AUTHORITY_APPROVAL_SYSTEM_PROMPT
 from backend.agent.rfi_prompt import RFI_SYSTEM_PROMPT
@@ -174,6 +174,7 @@ def build_agent(
     projects: list[dict[str, Any]],
     project_id: str,
     qdrant_client: Any = None,
+    user_profile: dict[str, Any] | None = None,
 ) -> Any:
     """Look up the registry, create tools, build a project-aware prompt, and return an agent.
 
@@ -210,14 +211,21 @@ def build_agent(
     if not is_rag:
         assembled += ANALYSIS_TOOL_PROMPT_ADDON
 
-    # 5. Project list (existing utility, unchanged)
+    # 5. User identity (all agents)
+    assembled += build_user_identity_prompt(user_profile)
+
+    # 6. Project list (existing utility, unchanged)
     system_prompt = build_project_aware_prompt(
         projects, project_id, base_prompt=assembled,
     )
 
+    # Wrap tools in a ToolNode with error handling so unexpected exceptions
+    # surface as ToolMessages instead of crashing the agent.
+    tool_node = ToolNode(tools, handle_tool_errors=True)
+
     # Build a per-request agent (reuses the shared LLM instance)
     return create_react_agent(
         model=llm,
-        tools=tools,
+        tools=tool_node,
         prompt=system_prompt,
     )

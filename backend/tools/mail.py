@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import logging
 
-import httpx
 from langchain_core.tools import tool
 
+from backend.tools.http_client import safe_request
 from backend.tools.mail_middleware import (
     transform_docs_response,
     transform_index_response,
@@ -22,9 +22,6 @@ logger = logging.getLogger(__name__)
 
 # Module-level schema cache: {project_id: clean_schema_dict}
 _schema_cache: dict[int, dict] = {}
-
-# Shared httpx timeout for slow Zepth APIs
-_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
 
 
 def create_mail_tools(auth, base_url: str, **kwargs) -> list:
@@ -46,17 +43,18 @@ def create_mail_tools(auth, base_url: str, **kwargs) -> list:
             return _schema_cache[pid]
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/correspondence/index",
+        raw = safe_request(
+            "POST", f"{base_url}/correspondence/index",
             headers=headers,
             json={
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching mail schema",
         )
-        resp.raise_for_status()
-        clean = transform_index_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        clean = transform_index_response(raw)
         _schema_cache[pid] = clean
         return clean
 
@@ -88,8 +86,8 @@ def create_mail_tools(auth, base_url: str, **kwargs) -> list:
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
 
-        resp = httpx.post(
-            f"{base_url}/correspondence/getCorrespondenceByTab",
+        raw = safe_request(
+            "POST", f"{base_url}/correspondence/getCorrespondenceByTab",
             headers=headers,
             json={
                 "project_id": pid,
@@ -105,10 +103,11 @@ def create_mail_tools(auth, base_url: str, **kwargs) -> list:
                 "daterange": daterange,
                 "token": token,
             },
-            timeout=_TIMEOUT,
+            context="fetching mail list",
         )
-        resp.raise_for_status()
-        return transform_list_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_list_response(raw)
 
     @tool
     def get_mail_detail(project_id: str, cor_id: str) -> dict:
@@ -126,8 +125,8 @@ def create_mail_tools(auth, base_url: str, **kwargs) -> list:
         cid = int(cor_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/correspondence/view",
+        raw = safe_request(
+            "POST", f"{base_url}/correspondence/view",
             headers=headers,
             json={
                 "cor_id": cid,
@@ -135,15 +134,15 @@ def create_mail_tools(auth, base_url: str, **kwargs) -> list:
                 "user_id": auth.user_id,
                 "node_id": 0,
             },
-            timeout=_TIMEOUT,
+            context="fetching mail detail",
         )
-        resp.raise_for_status()
-        payload = resp.json()
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
 
-        if payload.get("status") not in ("success", None) and "data" not in payload:
-            return {"error": payload.get("message", "Correspondence not found")}
+        if raw.get("status") not in ("success", None) and "data" not in raw:
+            return {"error": raw.get("message", "Correspondence not found")}
 
-        return transform_view_response(payload)
+        return transform_view_response(raw)
 
     @tool
     def get_mail_thread(project_id: str, thread_id: str) -> dict:
@@ -163,18 +162,19 @@ def create_mail_tools(auth, base_url: str, **kwargs) -> list:
         tid = int(thread_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/correspondence/getAllCorrByThreadId",
+        raw = safe_request(
+            "POST", f"{base_url}/correspondence/getAllCorrByThreadId",
             headers=headers,
             json={
                 "thread_id": tid,
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching mail thread",
         )
-        resp.raise_for_status()
-        return transform_thread_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_thread_response(raw)
 
     @tool
     def get_mail_docs(project_id: str, cor_id: str) -> dict:
@@ -192,17 +192,18 @@ def create_mail_tools(auth, base_url: str, **kwargs) -> list:
         cid = int(cor_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/correspondence/getCorDocs",
+        raw = safe_request(
+            "POST", f"{base_url}/correspondence/getCorDocs",
             headers=headers,
             json={
                 "cor_id": cid,
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching mail documents",
         )
-        resp.raise_for_status()
-        return transform_docs_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_docs_response(raw)
 
     return [get_mail_schema, get_mail_list, get_mail_detail, get_mail_thread, get_mail_docs]

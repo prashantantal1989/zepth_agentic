@@ -183,6 +183,16 @@ async def direct_response_node(state: SupervisorState) -> dict:
 
     user_query = state["user_query"]
     direct_prompt = get_global_system_prompt() + _DIRECT_PROMPT_SUFFIX
+
+    # Inject user identity so the supervisor can greet by name and resolve self-references
+    user_profile = state.get("user_profile")
+    if user_profile:
+        first = user_profile.get("first_name", "")
+        last = user_profile.get("last_name", "")
+        full_name = f"{first} {last}".strip()
+        if full_name:
+            direct_prompt += f"\n\nThe current user's name is {full_name}. Address them by name when appropriate. When they say \"me\", \"my\", or \"I\", they mean {full_name}."
+
     prompt = f"{direct_prompt}\n\nUser: {user_query}"
 
     response = await direct_llm.ainvoke([HumanMessage(content=prompt)])
@@ -325,6 +335,7 @@ async def followup_agent_node(state: SupervisorState) -> dict:
     projects = state["projects"]
     project_id = state.get("project_id", "")
     qdrant_client = state.get("qdrant_client")
+    user_profile = state.get("user_profile")
 
     import asyncio
 
@@ -338,6 +349,7 @@ async def followup_agent_node(state: SupervisorState) -> dict:
             projects=projects,
             project_id=project_id,
             qdrant_client=qdrant_client,
+            user_profile=user_profile,
         )
         for f in pending
     ]

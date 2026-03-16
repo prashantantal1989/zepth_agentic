@@ -6,11 +6,12 @@ Factory function returns 4 @tool functions that query Zepth Submittal APIs.
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 
-import httpx
 from langchain_core.tools import tool
 
+from backend.tools.http_client import safe_request
 from backend.tools.submittal_middleware import (
     build_submittal_filter_request,
     transform_ball_in_court_response,
@@ -31,8 +32,100 @@ logger = logging.getLogger(__name__)
 # Module-level schema cache: {project_id: clean_schema_dict}
 _schema_cache: dict[int, dict] = {}
 
-# Shared httpx timeout for slow Zepth APIs
-_TIMEOUT = httpx.Timeout(connect=30.0, read=60.0, write=30.0, pool=30.0)
+
+def _parse_boundary_date(
+    value: str, *, end_of_day: bool = False,
+) -> datetime | str:
+    """Parse an ISO date string into a timezone-aware datetime.
+
+    Returns a ``datetime`` on success or an error message string on failure.
+    """
+    try:
+        dt = datetime.fromisoformat(value)
+        if dt.tzinfo is None:
+            if end_of_day:
+                dt = dt.replace(hour=23, minute=59, second=59, tzinfo=timezone.utc)
+            else:
+                dt = dt.replace(tzinfo=timezone.utc)
+        return dt
+    except ValueError:
+        return f"Invalid date value: {value!r}. Use YYYY-MM-DD format with a valid calendar date (e.g. 2026-02-28, not 2026-02-31)."
+
+
+def _filter_by_date(
+    items: list[dict],
+    date_from: str | None,
+    date_to: str | None,
+) -> list[dict] | dict:
+    """Client-side date filter on the ``created_date`` field.
+
+    Accepts ISO date strings (YYYY-MM-DD). Returns filtered list on success
+    or an ``{"error": ...}`` dict if a date string is invalid.
+    """
+    from_dt = None
+    to_dt = None
+    if date_from:
+        from_dt = _parse_boundary_date(date_from)
+        if isinstance(from_dt, str):
+            return {"error": from_dt}
+    if date_to:
+        to_dt = _parse_boundary_date(date_to, end_of_day=True)
+        if isinstance(to_dt, str):
+            return {"error": to_dt}
+
+    filtered = []
+    for item in items:
+        created = item.get("created_date", "")
+        if not created:
+            continue
+        try:
+            item_dt = datetime.fromisoformat(str(created))
+            if item_dt.tzinfo is None:
+                item_dt = item_dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if from_dt and item_dt < from_dt:
+            continue
+        if to_dt and item_dt > to_dt:
+            continue
+        filtered.append(item)
+    return filtered
+
+
+def _resolve_status_names(items: list[dict], schema: dict) -> None:
+    """Replace numeric ``status`` values with human-readable names in-place.
+
+    Uses the schema's status list to map IDs.  If the status is already a
+    non-numeric string it is left unchanged.
+    """
+    statuses = schema.get("statuses", [])
+    if not statuses:
+        return
+
+    id_to_name: dict[int, str] = {}
+    for s in statuses:
+        sid = s.get("id")
+        name = s.get("name", "")
+        if sid is not None and name:
+            id_to_name[sid] = name
+
+    if not id_to_name:
+        return
+
+    for item in items:
+        val = item.get("status")
+        if val is None:
+            continue
+        # If it's already a readable string, skip
+        if isinstance(val, str) and not val.isdigit():
+            continue
+        # Convert to int for lookup
+        try:
+            numeric = int(val)
+        except (ValueError, TypeError):
+            continue
+        if numeric in id_to_name:
+            item["status"] = id_to_name[numeric]
 
 
 def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
@@ -54,14 +147,15 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
 
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/submittal/index",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/index",
             headers=headers,
             json={"project_id": pid, "user_id": auth.user_id, "token": token},
-            timeout=_TIMEOUT,
+            context="fetching submittal schema",
         )
-        resp.raise_for_status()
-        clean = transform_submittal_index_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        clean = transform_submittal_index_response(raw)
         _schema_cache[pid] = clean
         return clean
 
@@ -73,6 +167,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         responsible_company: Optional[str] = None,
         search: Optional[str] = None,
         include_previous_revisions: bool = False,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
         start: int = 0,
         limit: int = 50,
     ) -> dict:
@@ -85,11 +181,13 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
 
         Args:
             project_id: The Zepth project ID
-            status: Status filter (name from schema)
+            status: Status filter (name from schema, e.g. 'Active', 'Completed', 'Rejected')
             submittal_type: Submittal type filter (name from schema)
             responsible_company: Responsible company filter (name from schema)
             search: Free text search across submittal fields
             include_previous_revisions: Include older revisions (default False)
+            date_from: ISO date string (YYYY-MM-DD) — only return submittals created on or after this date
+            date_to: ISO date string (YYYY-MM-DD) — only return submittals created on or before this date
             start: Offset for pagination (starts at 0)
             limit: Results per page (default 50)
         """
@@ -116,14 +214,28 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         body["token"] = auth.get_valid_token()
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/submittal/getAllSubmittalItemFilter",
-            headers=headers,
-            json=body,
-            timeout=_TIMEOUT,
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/getAllSubmittalItemFilter",
+            headers=headers, json=body, context="filtering submittals",
         )
-        resp.raise_for_status()
-        return transform_submittal_filter_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        result = transform_submittal_filter_response(raw)
+
+        # Resolve numeric status values to human-readable names using schema
+        _resolve_status_names(result.get("submittals", []), schema)
+
+        # Client-side date filtering (Zepth API has no native date params)
+        if date_from or date_to:
+            date_result = _filter_by_date(
+                result.get("submittals", []), date_from, date_to,
+            )
+            if isinstance(date_result, dict):
+                return {"error": date_result["error"], "submittals": [], "total": 0}
+            result["submittals"] = date_result
+            result["total"] = len(result["submittals"])
+
+        return result
 
     @tool
     def get_submittal_detail(project_id: str, submittal_id: str) -> dict:
@@ -140,8 +252,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
 
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/submittal/view",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/view",
             headers=headers,
             json={
                 "submittal_id": sid,
@@ -149,17 +261,15 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
                 "user_id": str(auth.user_id),
                 "token": token,
             },
-            timeout=_TIMEOUT,
+            context="fetching submittal detail",
         )
-        resp.raise_for_status()
-        payload = resp.json()
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
 
-        # Return a clean error dict instead of raising, so the agent can
-        # explain the problem to the user rather than causing a 500.
-        if payload.get("status") != "success":
-            return {"error": payload.get("message", "Submittal not found")}
+        if raw.get("status") != "success":
+            return {"error": raw.get("message", "Submittal not found")}
 
-        return transform_submittal_detail_response(payload)
+        return transform_submittal_detail_response(raw)
 
     @tool
     def get_ball_in_court(
@@ -168,6 +278,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         status: Optional[str] = None,
         submittal_type: Optional[str] = None,
         search: Optional[str] = None,
+        date_from: Optional[str] = None,
+        date_to: Optional[str] = None,
     ) -> dict:
         """Get pending action items (ball-in-court) for submittals.
 
@@ -180,6 +292,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
             status: Filter by submittal status
             submittal_type: Filter by submittal type
             search: Free text search
+            date_from: ISO date string (YYYY-MM-DD) — only return items created on or after this date
+            date_to: ISO date string (YYYY-MM-DD) — only return items created on or before this date
         """
         pid = int(project_id)
 
@@ -206,14 +320,13 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         }
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/submittal/get-ball-in-court-submittal",
-            headers=headers,
-            json=body,
-            timeout=_TIMEOUT,
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/get-ball-in-court-submittal",
+            headers=headers, json=body, context="fetching ball-in-court submittals",
         )
-        resp.raise_for_status()
-        result = transform_ball_in_court_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        result = transform_ball_in_court_response(raw)
 
         # Client-side filter by user_name if provided
         if user_name:
@@ -222,6 +335,16 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
                 item for item in result["items"]
                 if user_lower in (item.get("ball_in_court") or "").lower()
             ]
+            result["total"] = len(result["items"])
+
+        # Client-side date filtering
+        if date_from or date_to:
+            date_result = _filter_by_date(
+                result.get("items", []), date_from, date_to,
+            )
+            if isinstance(date_result, dict):
+                return {"error": date_result["error"], "items": [], "total": 0}
+            result["items"] = date_result
             result["total"] = len(result["items"])
 
         return result
@@ -260,8 +383,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         company_ids = _resolve_ids(responsible_company, schema.get("responsible_companies", []))
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/submittal/getallsubmittalItemDashboard",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/getallsubmittalItemDashboard",
             headers=headers,
             json={
                 "project_id": pid,
@@ -272,10 +395,11 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
                 "responsible_company": company_ids[0] if company_ids else 0,
                 "created_filter": 0,
             },
-            timeout=_TIMEOUT,
+            context="fetching submittal dashboard",
         )
-        resp.raise_for_status()
-        return transform_dashboard_response(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_dashboard_response(raw)
 
     @tool
     def get_submittal_responses(
@@ -302,8 +426,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         sid = int(submittal_item_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/submittal-response/get-responses",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal-response/get-responses",
             headers=headers,
             json={
                 "submittal_item_id": sid,
@@ -311,10 +435,11 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching submittal responses",
         )
-        resp.raise_for_status()
-        return transform_responses(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_responses(raw)
 
     @tool
     def get_official_responses(
@@ -337,8 +462,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         sid = int(submittal_item_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/submittal-response/official-responses",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal-response/official-responses",
             headers=headers,
             json={
                 "submittal_item_id": sid,
@@ -346,10 +471,11 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching official responses",
         )
-        resp.raise_for_status()
-        return transform_responses(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_responses(raw)
 
     @tool
     def get_all_packages(project_id: str) -> dict:
@@ -365,8 +491,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         pid = int(project_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/submittal/getAllPackage",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/getAllPackage",
             headers=headers,
             json={
                 "project_id": pid,
@@ -376,10 +502,11 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
                 "responsible_company": 0,
                 "created_filter": 0,
             },
-            timeout=_TIMEOUT,
+            context="fetching submittal packages",
         )
-        resp.raise_for_status()
-        return transform_packages(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_packages(raw)
 
     @tool
     def get_package_detail(project_id: str, package_id: str) -> dict:
@@ -397,8 +524,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
 
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/submittal/view-package",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/view-package",
             headers=headers,
             json={
                 "id": pkg_id,
@@ -406,10 +533,11 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
                 "user_id": str(auth.user_id),
                 "token": token,
             },
-            timeout=_TIMEOUT,
+            context="fetching package detail",
         )
-        resp.raise_for_status()
-        return transform_package_detail(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_package_detail(raw)
 
     @tool
     def get_package_items(project_id: str, package_id: str) -> dict:
@@ -429,8 +557,8 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
 
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/submittal/get-exist-items",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/get-exist-items",
             headers=headers,
             json={
                 "pid": pkg_id,
@@ -438,10 +566,11 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
                 "user_id": str(auth.user_id),
                 "token": token,
             },
-            timeout=_TIMEOUT,
+            context="fetching package items",
         )
-        resp.raise_for_status()
-        return transform_package_items(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_package_items(raw)
 
     @tool
     def get_workflow_templates(project_id: str) -> dict:
@@ -457,17 +586,18 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
         pid = int(project_id)
 
         headers = auth.get_auth_headers()
-        resp = httpx.post(
-            f"{base_url}/submittals-workflow/get-templates",
+        raw = safe_request(
+            "POST", f"{base_url}/submittals-workflow/get-templates",
             headers=headers,
             json={
                 "project_id": pid,
                 "user_id": auth.user_id,
             },
-            timeout=_TIMEOUT,
+            context="fetching workflow templates",
         )
-        resp.raise_for_status()
-        return transform_workflow_templates(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_workflow_templates(raw)
 
     @tool
     def get_draft_submittals(project_id: str) -> dict:
@@ -484,18 +614,19 @@ def create_submittal_tools(auth, base_url: str, **kwargs) -> list:
 
         headers = auth.get_auth_headers()
         token = auth.get_valid_token()
-        resp = httpx.post(
-            f"{base_url}/submittal/getDraftSubmittals",
+        raw = safe_request(
+            "POST", f"{base_url}/submittal/getDraftSubmittals",
             headers=headers,
             json={
                 "project_id": pid,
                 "user_id": str(auth.user_id),
                 "token": token,
             },
-            timeout=_TIMEOUT,
+            context="fetching draft submittals",
         )
-        resp.raise_for_status()
-        return transform_draft_submittals(resp.json())
+        if isinstance(raw, dict) and "error" in raw:
+            return raw
+        return transform_draft_submittals(raw)
 
     return [
         get_submittal_schema, get_submittals, get_submittal_detail, get_ball_in_court,

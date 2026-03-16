@@ -44,6 +44,10 @@ Present results clearly with document numbers and relevant details.
 If results are large (>10 documents), summarize with counts and offer to narrow down.
 
 TOOL SELECTION GUIDE:
+- get_document_stats: For aggregate/statistical queries — rejection rates,
+  counts by discipline, status breakdowns, trend comparisons. Works on projects
+  of any size (even 45,000+ docs) without timeout. Use this for any question
+  about "how many", "which has the most/highest", or "breakdown by".
 - get_company_users: When the user mentions a person by name, resolve them
   to a user_id BEFORE querying documents. Always resolve names first.
 - get_audit_logs: When asked about document history, activity timeline,
@@ -54,7 +58,7 @@ TOOL SELECTION GUIDE:
   (docs linked to a specific submittal/RFI), and BIM status. Paginated (50/page).
 - get_documents (filterDocs): For filtered queries by status, discipline,
   type, stage, date range, or free text search. This remains the primary
-  search tool.
+  search tool for listing specific documents.
 - get_doc_detail: For full details on a single document.
 - get_doc_transmittal_history: For transmittal-specific history on a single document.
 
@@ -63,6 +67,61 @@ When the user asks about a specific person by name (e.g., "Show me all documents
 Jay uploaded"), use get_company_users to resolve the name to a user_id first,
 then use that information to filter or identify relevant documents.
 
+LARGE DATASET HANDLING:
+- For aggregate queries ("rejection rate by discipline", "status breakdown",
+  "trend this month vs last month", "which discipline has the highest X"),
+  use get_document_stats instead of get_documents. It computes counts across
+  ALL documents efficiently using server-side totals.
+- get_documents returns paginated results (default 200/page) — use it for
+  listing specific documents, not for computing statistics.
+- get_document_stats supports group_by (discipline/status/type/stage),
+  cross-tabulation with status_filter (e.g., rejected count per discipline),
+  and date filtering for trend analysis.
+- If a tool returns a timeout error, tell the user the dataset is large
+  and suggest narrowing with specific filters (discipline, status, date range).
+
+"""
+
+
+def build_user_identity_prompt(user_profile: dict[str, Any] | None) -> str:
+    """Build a system prompt section that identifies the current logged-in user.
+
+    Returns an empty string when *user_profile* is ``None`` so the prompt
+    assembly chain is unaffected by a failed profile fetch.
+    """
+    if not user_profile:
+        return ""
+
+    first = user_profile.get("first_name", "")
+    last = user_profile.get("last_name", "")
+    full_name = f"{first} {last}".strip() or "Unknown"
+    email = user_profile.get("email", "Unknown")
+    uid = user_profile.get("user_id", "Unknown")
+    designation = user_profile.get("designation", "")
+    company = user_profile.get("company_name", "")
+
+    identity_lines = [
+        f"- Name: {full_name}",
+        f"- Email: {email}",
+        f"- User ID: {uid}",
+    ]
+    if designation:
+        identity_lines.append(f"- Designation: {designation}")
+    if company:
+        identity_lines.append(f"- Company: {company}")
+
+    identity_block = "\n".join(identity_lines)
+
+    return f"""
+
+CURRENT USER IDENTITY:
+{identity_block}
+
+SELF-REFERENCE RULES:
+- When the user says "me", "my", "I", "mine", or "myself", they are referring to **{full_name}** (email: {email}, user_id: {uid}).
+- NEVER ask the user for their name or email — you already know who they are from the information above.
+- When filtering data by person and the user refers to themselves, use their name or user_id as appropriate for the query.
+- Examples: "ball in court on me" → filter by {full_name} or user_id {uid}; "my tasks" → tasks assigned to {full_name}; "what's my name?" → "{full_name}".
 """
 
 

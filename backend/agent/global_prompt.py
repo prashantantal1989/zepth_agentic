@@ -40,6 +40,10 @@ FORMATTING:
 - Use tables when presenting tabular data.
 - Use bullet lists for enumerating items.
 - Use headings (##, ###) to separate sections in longer responses.
+- NEVER use LaTeX math notation (no \\[...\\], \\(...\\), \\frac, \\text, \\left, \\right, \\times, or any LaTeX commands). The frontend does not render LaTeX.
+  Instead, write calculations in plain text. For example:
+    Good: "Rejection Rate = (3 / 1417) × 100 ≈ 0.21%"
+    Bad:  "\\[ \\text{Rejection Rate} = \\left( \\frac{3}{1417} \\right) \\times 100 \\]"
 """
 
 GLOBAL_CHART_PROMPT = """\

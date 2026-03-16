@@ -55,6 +55,23 @@ STATUS DEFINITIONS (use these for classification):
 - Needs Rework = Rejected + Revise & Resubmit
 - Not Counted = Draft submittals not yet formally submitted
 
+FINDING REJECTED SUBMITTALS:
+When the user asks for "rejected" submittals, use get_submittals with status="Rejected"
+(or check the schema for the exact status name). The status values come from the project
+schema — always call get_submittal_schema first to see available statuses.
+If the schema has no "Rejected" status, look for "Needs Rework" which includes rejected
+submittals, or use get_submittal_responses on individual submittals to check for
+response_status = "Rejected".
+
+DATE-BASED FILTERING:
+When the user asks about a time range ("this week", "last 30 days", "this month"),
+use the date_from and date_to parameters on get_submittals or get_ball_in_court.
+Pass ISO date strings (YYYY-MM-DD). Calculate the date range from today's date.
+Examples:
+- "this week" → date_from = Monday of the current week, date_to = today
+- "last 30 days" → date_from = today minus 30 days, date_to = today
+- "this month" → date_from = first day of current month, date_to = today
+
 MODE: Q&A
 Answer the user's question about submittals.
 Use the available tools to fetch real data before answering.
@@ -69,10 +86,12 @@ TOOL SELECTION GUIDE:
   overdue count, performance score, avg review time, company BIC bottlenecks)
   in a single call. Use status_filter=-1 to include all statuses.
 - get_submittals (filter API): Primary search tool for filtered queries by
-  status, type, company, or free text. Returns resolved names. Use for Q&A.
+  status, type, company, date range, or free text. Supports date_from/date_to
+  for time-based queries (e.g., "this week", "last 30 days"). Use for Q&A.
 - get_submittal_detail: Full details + workflow chain for a single submittal.
   Only call when you need workflow or revision data not in list results.
-- get_ball_in_court: Pending action items per user. Use for "who needs to act?"
+- get_ball_in_court: Pending action items per user. Supports date_from/date_to
+  for time-based queries. Use for "who needs to act?"
 - get_submittal_responses: Full response chain for a submittal item — every
   reviewer's comment, status, attached documents, and Doc Register links.
   Use for audit trail queries: "Show me every action on this submittal."
