@@ -56,6 +56,12 @@ def safe_request(
     """
     ctx = f" while {context}" if context else ""
     try:
+        print(f"\n[DEBUG] {method} {url}")
+        if json:
+            print(f"[DEBUG] Request body: {json}")
+        if params:
+            print(f"[DEBUG] Query params: {params}")
+
         resp = httpx.request(
             method,
             url,

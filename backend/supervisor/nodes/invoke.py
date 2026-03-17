@@ -15,6 +15,16 @@ logger = logging.getLogger(__name__)
 AGENT_TIMEOUT_SECONDS = 30
 PARALLEL_BATCH_TIMEOUT = 45
 
+_CHART_KEYWORDS = ("chart", "graph", "pie", "donut", "trend", "visualiz", "analytics", "distribution")
+
+
+_ANALYSIS_SUFFIX = (
+    "\n\nIMPORTANT: Include charts and visual analysis in your response. "
+    "Use ```chart blocks for data visualizations (donut for distributions, "
+    "column/bar for comparisons, line for trends). Only create charts when "
+    "you have real data — never generate empty charts."
+)
+
 
 async def _invoke_agent(
     agent_id: str,
@@ -26,6 +36,8 @@ async def _invoke_agent(
     project_id: str,
     qdrant_client: object,
     user_profile: dict | None = None,
+    project_context: dict | None = None,
+    analysis_mode: str | None = None,
 ) -> tuple[str, str | None, str | None]:
     """Invoke a single agent and return (agent_id, response, error)."""
     try:
@@ -38,9 +50,13 @@ async def _invoke_agent(
             project_id=project_id,
             qdrant_client=qdrant_client,
             user_profile=user_profile,
+            project_context=project_context,
         )
+        effective_question = question
+        if analysis_mode:
+            effective_question = question + _ANALYSIS_SUFFIX
         result = await asyncio.wait_for(
-            agent.ainvoke({"messages": [HumanMessage(content=question)]}),
+            agent.ainvoke({"messages": [HumanMessage(content=effective_question)]}),
             timeout=AGENT_TIMEOUT_SECONDS,
         )
         result_messages = result.get("messages", [])
@@ -69,6 +85,11 @@ async def invoke_single_node(state: SupervisorState) -> dict:
     q = queries[0]
     agent_id = q["agent"]
     question = q["question"]
+    analysis_mode = state.get("analysis_mode")
+    if not analysis_mode:
+        uq = (state.get("user_query") or "").lower()
+        if any(kw in uq for kw in _CHART_KEYWORDS):
+            analysis_mode = "auto"
 
     aid, resp, err = await _invoke_agent(
         agent_id=agent_id,
@@ -80,6 +101,8 @@ async def invoke_single_node(state: SupervisorState) -> dict:
         project_id=state.get("project_id", ""),
         qdrant_client=state.get("qdrant_client"),
         user_profile=state.get("user_profile"),
+        project_context=state.get("project_context"),
+        analysis_mode=analysis_mode,
     )
 
     responses = {}
@@ -105,6 +128,12 @@ async def fan_out_parallel_node(state: SupervisorState) -> dict:
     project_id = state.get("project_id", "")
     qdrant_client = state.get("qdrant_client")
     user_profile = state.get("user_profile")
+    project_context = state.get("project_context")
+    analysis_mode = state.get("analysis_mode")
+    if not analysis_mode:
+        uq = (state.get("user_query") or "").lower()
+        if any(kw in uq for kw in _CHART_KEYWORDS):
+            analysis_mode = "auto"
 
     tasks = [
         _invoke_agent(
@@ -117,6 +146,8 @@ async def fan_out_parallel_node(state: SupervisorState) -> dict:
             project_id=project_id,
             qdrant_client=qdrant_client,
             user_profile=user_profile,
+            project_context=project_context,
+            analysis_mode=analysis_mode,
         )
         for q in queries
     ]

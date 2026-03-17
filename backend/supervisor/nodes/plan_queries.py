@@ -55,8 +55,8 @@ Your job is to decompose the user's question into sub-queries for specialist age
 ## USER QUESTION
 {user_query}
 
-## PROJECT CONTEXT
-Project ID: {project_id}
+## CURRENT PROJECT
+{project_context_summary}
 """
 
 
@@ -80,6 +80,31 @@ async def plan_queries_node(state: SupervisorState) -> dict:
     user_query = state["user_query"]
     project_id = state.get("project_id", "not specified")
 
+    # Build project context summary for the planner
+    project_context = state.get("project_context")
+    if project_context:
+        ctx_projects = project_context.get("projects", [])
+        current = None
+        for p in ctx_projects:
+            if str(p.get("project_id")) == str(project_id):
+                current = p
+                break
+        if current:
+            ctx_parts = [f"Project ID: {project_id}"]
+            if current.get("project_name"):
+                ctx_parts.append(f"Name: {current['project_name']}")
+            if current.get("project_type"):
+                ctx_parts.append(f"Type: {current['project_type']}")
+            if current.get("city"):
+                ctx_parts.append(f"City: {current['city']}")
+            if current.get("status"):
+                ctx_parts.append(f"Status: {current['status']}")
+            project_context_summary = "\n".join(ctx_parts)
+        else:
+            project_context_summary = f"Project ID: {project_id}"
+    else:
+        project_context_summary = f"Project ID: {project_id}"
+
     # Build user identity context for the planner
     user_profile = state.get("user_profile")
     if user_profile:
@@ -99,7 +124,7 @@ async def plan_queries_node(state: SupervisorState) -> dict:
     prompt = PLAN_PROMPT.format(
         agent_catalog=agent_catalog,
         user_query=user_query,
-        project_id=project_id,
+        project_context_summary=project_context_summary,
         user_identity=user_identity,
     )
 

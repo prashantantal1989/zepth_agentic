@@ -88,6 +88,7 @@ def transform_filter_response(raw: dict) -> dict:
             "status": doc.get("dc_status_value", doc.get("status_value", "")),  # review status
             "is_confidential": bool(doc.get("is_confidential", 0)),
             "added_by": doc.get("created_name", ""),
+            "added_by_id": doc.get("created_by", doc.get("created_user_id")),
             "created_date": doc.get("created_date", ""),
             "created_at": doc.get("created_at", ""),
             "file_ext": doc.get("doc_extension", ""),
@@ -299,6 +300,9 @@ def build_filter_request(
     page: int = 1,
     limit: int = 50,
     include_previous: bool = False,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    created_by_user_id: int | None = None,
 ) -> dict:
     """Build the raw API request body from agent-friendly parameters."""
 
@@ -308,25 +312,38 @@ def build_filter_request(
     status_ids = _resolve_ids(status, filters.get("statuses", []))
     stage_ids = _resolve_ids(stage, filters.get("stages", []))
 
-    return {
+    body: dict[str, Any] = {
         "project_id": project_id,
         "user_id": str(user_id),
         "page": page,
         "length": limit,
         "sort_column_idx": None,
         "sort_by": "desc",
-        "filter_type": "",
-        "advanced_search_text": search or "",
-        "document_no": "",
-        "name": "",
-        "revision": "",
-        "type": type_ids,
-        "discipline": disc_ids,
-        "status": status_ids,
-        "stage": stage_ids,
+        "filter_type": "register",
         "get_previous_check": 1 if include_previous else 0,
         "token": token,
     }
+
+    # Only include filter fields when non-empty — API errors on empty strings/arrays
+    if search:
+        body["advanced_search_text"] = search
+    if type_ids:
+        body["type"] = type_ids
+    if disc_ids:
+        body["discipline"] = disc_ids
+    if status_ids:
+        body["status"] = status_ids
+    if stage_ids:
+        body["stage"] = stage_ids
+
+    if date_from is not None:
+        body["date_from"] = date_from
+    if date_to is not None:
+        body["date_to"] = date_to
+    if created_by_user_id is not None:
+        body["created_by_user_id"] = created_by_user_id
+
+    return body
 
 
 def build_count_request(

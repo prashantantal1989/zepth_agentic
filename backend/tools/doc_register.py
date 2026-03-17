@@ -42,15 +42,7 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
             "length": 10,
             "sort_column_idx": None,
             "sort_by": "desc",
-            "filter_type": "",
-            "advanced_search_text": "",
-            "document_no": "",
-            "name": "",
-            "revision": "",
-            "type": [],
-            "discipline": [],
-            "status": [],
-            "stage": [],
+            "filter_type": "register",
             "get_previous_check": 0,
             "token": token,
         }
@@ -118,7 +110,8 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         date_to: Optional[str] = None,
         search: Optional[str] = None,
         page: int = 1,
-        limit: int = 200,
+        limit: int = 50,
+        created_by_user_id: Optional[int] = None,
     ) -> dict:
         """Get filtered list of documents from the register.
 
@@ -135,11 +128,12 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
             discipline: Discipline filter (code or name)
             doc_type: Document type filter (code or name)
             stage: Stage filter (name)
-            date_from: ISO date string to filter docs created after this date
-            date_to: ISO date string to filter docs created before this date
+            date_from: ISO date string (YYYY-MM-DD) to filter docs created on/after this date
+            date_to: ISO date string (YYYY-MM-DD) to filter docs created on/before this date
             search: Free text search across document fields
             page: Page number (starts at 1)
-            limit: Results per page (default 200)
+            limit: Results per page (default 50)
+            created_by_user_id: Filter by the user ID who created the document
         """
         pid = int(project_id)
 
@@ -162,9 +156,11 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
             search=search,
             page=page,
             limit=limit,
+            date_from=date_from,
+            date_to=date_to,
+            created_by_user_id=created_by_user_id,
         )
-        
-       
+
         headers = auth.get_auth_headers()
         raw = safe_request(
             "POST", f"{base_url}/document-register/filterDocs",

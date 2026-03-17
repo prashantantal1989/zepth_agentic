@@ -74,6 +74,7 @@ class SupervisorChatRequest(BaseModel):
     token: str
     user_id: str
     client_id: str = ""
+    analysis_mode: Optional[str] = None
 
 
 class SupervisorChatResponse(BaseModel):

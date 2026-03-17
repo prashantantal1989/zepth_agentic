@@ -90,7 +90,8 @@ async def agent_chat(body: AgentChatRequest, request: Request):
     # Validate agent_type
     try:
         # Fetch user's accessible projects and profile
-        projects = fetch_user_projects(user_auth)
+        project_data = fetch_user_projects(user_auth)
+        projects = project_data.get("projects", [])
         user_profile = fetch_user_profile(user_auth)
         logger.info(
             "Fetched %d projects for agent prompt (user=%s, client=%s, agent=%s)",
@@ -107,6 +108,7 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             project_id=body.project_id,
             qdrant_client=getattr(request.app.state, "qdrant_client", None),
             user_profile=user_profile,
+            project_context=project_data,
         )
     except KeyError:
         raise HTTPException(
@@ -216,7 +218,8 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
     )
 
     try:
-        projects = fetch_user_projects(user_auth)
+        project_data = fetch_user_projects(user_auth)
+        projects = project_data.get("projects", [])
         user_profile = fetch_user_profile(user_auth)
         logger.info(
             "Supervisor: fetched %d projects (user=%s, client=%s)",
@@ -254,6 +257,7 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
             "base_url": base_url,
             "llm": llm,
             "projects": projects,
+            "project_context": project_data,
             "user_profile": user_profile,
             "qdrant_client": getattr(request.app.state, "qdrant_client", None),
             "messages": messages,
@@ -262,6 +266,7 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
             "query_plan": None,
             "target_agents": [],
             "parallel_queries": [],
+            "analysis_mode": body.analysis_mode,
             "agent_responses": {},
             "agent_errors": {},
             "pending_followups": [],

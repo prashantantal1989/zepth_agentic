@@ -80,6 +80,16 @@ LARGE DATASET HANDLING:
 - If a tool returns a timeout error, tell the user the dataset is large
   and suggest narrowing with specific filters (discipline, status, date range).
 
+CONTEXT OVERFLOW PREVENTION:
+- ALWAYS set an appropriate `limit` matching the user's request:
+  "recent 10 documents" → limit=10; "last 5" → limit=5; "latest docs" → limit=10
+- For "recent" or "latest" queries with no explicit date, default to last 30 days:
+  date_from=(today minus 30 days), date_to=(today), and a sensible limit (10-20)
+- When the user says "my documents", "uploaded by me", or "created by me",
+  use created_by_user_id with the user's user_id from USER IDENTITY section
+- NEVER fetch all documents without filters. Always apply at least a date range or limit ≤ 50.
+- Combine filters: "my recent docs" → created_by_user_id + date_from + limit=10
+
 """
 
 
@@ -165,3 +175,121 @@ PROJECT RULES:
 - If the user's project reference is ambiguous, list the matching projects and ask for clarification.
 - You can answer questions like "which projects do I have access to?" using the list above directly.
 - NEVER invent or add projects not in the list above. Only show projects that appear in this exact list."""
+
+
+def build_project_context_prompt(
+    project_context: dict[str, Any],
+    current_project_id: str,
+    base_prompt: str | None = None,
+) -> str:
+    """Build a rich project-context-aware system prompt.
+
+    Injects current project details, portfolio summary, active modules,
+    project list, and project rules into the agent prompt.
+
+    Gracefully degrades: returns *base_prompt* unchanged if project_context
+    is empty or missing data.
+    """
+    if base_prompt is None:
+        base_prompt = DOC_REGISTER_SYSTEM_PROMPT
+
+    projects = project_context.get("projects", [])
+    if not projects:
+        return base_prompt
+
+    portfolio = project_context.get("portfolio_summary", {})
+    subscriptions = project_context.get("subscriptions", {})
+
+    # --- 1. CURRENT PROJECT DETAILS ---
+    current_project = None
+    for p in projects:
+        if str(p.get("project_id")) == str(current_project_id):
+            current_project = p
+            break
+
+    current_section = ""
+    if current_project:
+        detail_lines = [
+            f"- Name: {current_project.get('project_name', 'N/A')}",
+            f"- Code: {current_project.get('project_code', 'N/A')}",
+        ]
+        if current_project.get("project_type"):
+            detail_lines.append(f"- Type: {current_project['project_type']}")
+        if current_project.get("status"):
+            detail_lines.append(f"- Status: {current_project['status']}")
+        if current_project.get("city") or current_project.get("country"):
+            loc = ", ".join(filter(None, [current_project.get("city"), current_project.get("country")]))
+            detail_lines.append(f"- Location: {loc}")
+        if current_project.get("currency"):
+            detail_lines.append(f"- Currency: {current_project['currency']}")
+        if current_project.get("timezone"):
+            detail_lines.append(f"- Timezone: {current_project['timezone']}")
+        if current_project.get("start_date"):
+            detail_lines.append(f"- Start Date: {current_project['start_date']}")
+        if current_project.get("end_date"):
+            detail_lines.append(f"- End Date: {current_project['end_date']}")
+        if current_project.get("owner"):
+            detail_lines.append(f"- Owner: {current_project['owner']}")
+        if current_project.get("description"):
+            detail_lines.append(f"- Description: {current_project['description']}")
+
+        current_section = "\n\nCURRENT PROJECT DETAILS:\n" + "\n".join(detail_lines)
+
+    # --- 2. PORTFOLIO SUMMARY ---
+    portfolio_section = ""
+    if portfolio and portfolio.get("total_projects", 0) > 0:
+        pf_lines = [
+            f"- Total Projects: {portfolio['total_projects']}",
+            f"- Active Projects: {portfolio.get('active_projects', 0)}",
+        ]
+        if portfolio.get("locations"):
+            pf_lines.append(f"- Locations: {', '.join(portfolio['locations'])}")
+        if portfolio.get("project_types"):
+            pf_lines.append(f"- Project Types: {', '.join(portfolio['project_types'])}")
+        portfolio_section = "\n\nPORTFOLIO SUMMARY:\n" + "\n".join(pf_lines)
+
+    # --- 3. ACTIVE MODULES ---
+    modules_section = ""
+    if subscriptions:
+        active_mods = [k for k, v in subscriptions.items() if v]
+        if active_mods:
+            modules_section = "\n\nACTIVE MODULES: " + ", ".join(active_mods)
+
+    # --- 4. PROJECT LIST ---
+    lines: list[str] = []
+    for p in projects:
+        pid = p["project_id"]
+        name = p["project_name"]
+        code = p.get("project_code", "")
+        marker = " (CURRENT)" if str(pid) == str(current_project_id) else ""
+        code_part = f" [{code}]" if code else ""
+        lines.append(f"- ID: {pid} | {name}{code_part}{marker}")
+    project_list_section = "\n\nUSER'S ACCESSIBLE PROJECTS:\n" + "\n".join(lines)
+
+    # --- 5. PROJECT RULES ---
+    rules = [
+        "- The user's current project is marked (CURRENT). Use it by default unless they specify otherwise.",
+        "- When the user mentions a project by name, match it to the list above and use that project_id.",
+        "- If the user asks to compare across projects, query each relevant project separately.",
+        "- If the user's project reference is ambiguous, list the matching projects and ask for clarification.",
+        "- You can answer questions like \"which projects do I have access to?\" using the list above directly.",
+        "- NEVER invent or add projects not in the list above. Only show projects that appear in this exact list.",
+    ]
+    if current_project and current_project.get("timezone"):
+        rules.append(
+            f"- When displaying dates/times for the current project, use timezone: {current_project['timezone']}."
+        )
+    if current_project and current_project.get("currency"):
+        rules.append(
+            f"- When displaying monetary values for the current project, use currency: {current_project['currency']}."
+        )
+    rules_section = "\n\nPROJECT RULES:\n" + "\n".join(rules)
+
+    return (
+        base_prompt
+        + current_section
+        + portfolio_section
+        + modules_section
+        + project_list_section
+        + rules_section
+    )

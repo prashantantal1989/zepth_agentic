@@ -9,9 +9,15 @@ import time
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_openai import ChatOpenAI
 
+import re
+
 from backend.agent.global_prompt import get_global_system_prompt, GLOBAL_FORMATTING_PROMPT
 from backend.config import get_settings
 from backend.supervisor.state import SupervisorState
+
+# Regex to match ```chart ... ``` blocks (including the fences).
+# Must stay aligned with backend/utils/chart_parser.py's pattern.
+_CHART_BLOCK_RE = re.compile(r"```chart\s*\n(.*?)\n\s*```", re.DOTALL)
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +69,7 @@ You are the response synthesizer for the Zepth AI Agent Network.
 4. Preserve specific data points: numbers, dates, document IDs, status values
 5. If any agents failed, note what information is missing and why
 6. Do NOT fabricate data — only report what agents returned
+7. If agents provided analytical data, preserve data insights. Charts from agents are extracted and re-appended automatically — do not create new chart blocks, but do not worry about removing them either.
 
 ## OUTPUT FORMAT
 Provide your synthesized response as well-formatted markdown.
@@ -91,9 +98,21 @@ async def synthesize_response_node(state: SupervisorState) -> dict:
     agent_responses = state.get("agent_responses", {})
     agent_errors = state.get("agent_errors", {})
 
-    if agent_responses:
+    # Extract chart blocks from agent responses before sending to LLM
+    # so the synthesis model doesn't mangle chart JSON.
+    collected_chart_blocks: list[str] = []
+    cleaned_agent_responses: dict[str, str] = {}
+    for agent_id, text in agent_responses.items():
+        # Use finditer + group(0) to get the full match (including fences)
+        # since the regex has a capture group for the inner content.
+        blocks = [m.group(0) for m in _CHART_BLOCK_RE.finditer(text)]
+        collected_chart_blocks.extend(blocks)
+        cleaned_text = _CHART_BLOCK_RE.sub("", text).strip()
+        cleaned_agent_responses[agent_id] = cleaned_text
+
+    if cleaned_agent_responses:
         resp_parts = []
-        for agent_id, text in agent_responses.items():
+        for agent_id, text in cleaned_agent_responses.items():
             resp_parts.append(f"### {agent_id}\n{text}")
         resp_str = "\n\n".join(resp_parts)
     else:
@@ -114,6 +133,10 @@ async def synthesize_response_node(state: SupervisorState) -> dict:
 
     response = await synth_llm.ainvoke([HumanMessage(content=prompt)])
     synthesis_text = response.content.strip()
+
+    # Re-append chart blocks that were stripped before synthesis
+    if collected_chart_blocks:
+        synthesis_text = synthesis_text + "\n\n" + "\n\n".join(collected_chart_blocks)
 
     # Extract confidence from the synthesis text
     confidence = "medium"
@@ -167,6 +190,10 @@ Available specialist agents:
 Respond naturally to the user's message. If they're greeting you, greet them back
 and briefly describe your capabilities. If they need clarification, ask specific
 questions to help route their query.
+
+NEVER fabricate project data, statistics, numbers, or KPIs. If the user asks for
+data you don't have, tell them you'll route to the appropriate specialist agent.
+Do NOT invent counts, percentages, dates, or any quantitative information.
 
 Keep responses concise and professional.
 """
@@ -336,6 +363,7 @@ async def followup_agent_node(state: SupervisorState) -> dict:
     project_id = state.get("project_id", "")
     qdrant_client = state.get("qdrant_client")
     user_profile = state.get("user_profile")
+    project_context = state.get("project_context")
 
     import asyncio
 
@@ -350,6 +378,7 @@ async def followup_agent_node(state: SupervisorState) -> dict:
             project_id=project_id,
             qdrant_client=qdrant_client,
             user_profile=user_profile,
+            project_context=project_context,
         )
         for f in pending
     ]

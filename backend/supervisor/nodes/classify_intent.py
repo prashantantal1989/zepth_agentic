@@ -21,9 +21,15 @@ into exactly one of these categories:
 - **delegate**: The user is asking a question about project data, documents,
   submittals, RFIs, risks, contracts, regulations, mail, transmittals, or any
   domain-specific topic that requires querying a specialist agent.
+  This INCLUDES any request for data, numbers, statistics, KPIs, dashboards,
+  reports, summaries, project metrics, counts, overdue items, charts,
+  visualizations, graphs, pie charts, bar charts, trends, or any
+  quantitative information. These MUST always be "delegate" — never "direct".
 - **direct**: The user is greeting you, asking about your capabilities, making
   small talk, or asking a meta-question about the system that you can answer
-  without delegating.
+  without delegating. ONLY use "direct" for greetings, small talk, and
+  capability questions. NEVER use "direct" when the user asks for any kind of
+  data, metrics, insights, or project information.
 - **clarify**: The user's question is too vague or ambiguous to determine which
   agent(s) to query. You need more information.
 

@@ -17,6 +17,7 @@ class SupervisorState(TypedDict):
     base_url: str
     llm: object
     projects: list
+    project_context: Optional[dict]
     user_profile: Optional[dict]
     qdrant_client: object
 
@@ -35,6 +36,9 @@ class SupervisorState(TypedDict):
     agent_errors: dict                 # {agent_id: error_msg}
     pending_followups: list[dict]      # [{agent, question}]
     followup_count: int                # max 2
+
+    # Analysis
+    analysis_mode: Optional[str]
 
     # Output
     synthesis: Optional[str]

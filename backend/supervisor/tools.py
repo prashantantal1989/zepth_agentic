@@ -22,6 +22,7 @@ def create_supervisor_tools(
     projects: list[dict[str, Any]],
     project_id: str,
     qdrant_client: Any = None,
+    project_context: dict[str, Any] | None = None,
 ) -> list:
     """Create one LangChain tool per registered agent (excluding 'supervisor').
 
@@ -54,6 +55,7 @@ def create_supervisor_tools(
                     projects=projects,
                     project_id=project_id,
                     qdrant_client=qdrant_client,
+                    project_context=project_context,
                 )
                 from langchain_core.messages import HumanMessage
 
