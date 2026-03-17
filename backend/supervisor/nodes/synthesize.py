@@ -220,6 +220,28 @@ async def direct_response_node(state: SupervisorState) -> dict:
         if full_name:
             direct_prompt += f"\n\nThe current user's name is {full_name}. Address them by name when appropriate. When they say \"me\", \"my\", or \"I\", they mean {full_name}."
 
+    # Inject project context so the LLM knows which project the user is on
+    project_id = state.get("project_id")
+    project_context = state.get("project_context")
+    if project_id and project_context:
+        ctx_projects = project_context.get("projects", [])
+        current_project = None
+        for p in ctx_projects:
+            if str(p.get("project_id")) == str(project_id):
+                current_project = p
+                break
+        if current_project:
+            proj_name = current_project.get("project_name", "Unknown")
+            proj_type = current_project.get("project_type", "")
+            proj_status = current_project.get("status", "")
+            proj_info = f"\n\nThe user is currently working on project: \"{proj_name}\" (ID: {project_id})"
+            if proj_type:
+                proj_info += f", Type: {proj_type}"
+            if proj_status:
+                proj_info += f", Status: {proj_status}"
+            proj_info += ". You already have this context — do NOT ask the user for a project name or ID."
+            direct_prompt += proj_info
+
     prompt = f"{direct_prompt}\n\nUser: {user_query}"
 
     response = await direct_llm.ainvoke([HumanMessage(content=prompt)])

@@ -58,7 +58,20 @@ async def classify_intent_node(state: SupervisorState) -> dict:
     context_parts.append(f"user: {user_query}")
     context_str = "\n".join(context_parts)
 
-    prompt = f"{CLASSIFY_PROMPT}\n\nConversation:\n{context_str}\n\nClassification:"
+    # Add project context for classifier awareness
+    project_context_line = ""
+    project_id = state.get("project_id")
+    project_context = state.get("project_context")
+    if project_id and project_context:
+        ctx_projects = project_context.get("projects", [])
+        for p in ctx_projects:
+            if str(p.get("project_id")) == str(project_id):
+                proj_name = p.get("project_name", "")
+                if proj_name:
+                    project_context_line = f"\nCurrent project: {proj_name} (ID: {project_id})"
+                break
+
+    prompt = f"{CLASSIFY_PROMPT}{project_context_line}\n\nConversation:\n{context_str}\n\nClassification:"
 
     response = await classifier_llm.ainvoke([HumanMessage(content=prompt)])
     intent = response.content.strip().lower()
