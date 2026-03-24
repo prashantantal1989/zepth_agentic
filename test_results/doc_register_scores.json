@@ -64,7 +64,7 @@
   {
     "agent_id": "doc_register",
     "question_id": "Q3",
-    "question_text": "How many structural drawings are pending approval on Urban Oasis, and who are they assigned to?",
+    "question_text": "How many structural drawings are pending approval on Marcasa, and who are they assigned to?",
     "category": "Filtered Query",
     "scores": {
       "accuracy": 5,

@@ -68,10 +68,14 @@ MAIL AGENT  [mail_agent]
         unanswered correspondence.
   Route here for: "correspondence", "unanswered letters", "overdue mail",
         "who sent a notice to the contractor", "thread history for a letter",
-        "change order correspondence"
+        "change order correspondence", "create a draft mail", "compose mail",
+        "draft correspondence", "write a new mail", "write an email"
   Tools it uses: get_mail_schema, get_mail_list, get_mail_detail,
-        get_mail_thread, get_mail_docs
+        get_mail_thread, get_mail_docs, create_draft_mail_template
   Key identifiers: Reference numbers (e.g. UO-PBNTRC-CE-00004)
+  Note: When the user asks to CREATE/DRAFT a mail, route to mail_agent which
+        will call create_draft_mail_template and embed a ```draft block in its
+        response. Preserve this block in synthesis — it drives the Live Dashboard.
 
 RISK MODULE AGENT  [risk_module_agent]
   Owns: The formal Risk Register — risk counts, assessment status, overdue

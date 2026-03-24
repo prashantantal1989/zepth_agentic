@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from langchain_core.messages import AIMessage, HumanMessage
 
 from backend.agent.registry import build_agent, list_agents
+from backend.supervisor.nodes.invoke import _ANALYSIS_SUFFIX, _CHART_KEYWORDS
 from backend.api.models import (
     AgentChatRequest,
     AgentListResponse,
@@ -22,7 +23,7 @@ from backend.auth.user_token import UserTokenAuth
 from backend.config import get_settings
 from backend.services.daily_report import generate_daily_report, get_cached_report
 from backend.tools.analysis_report import get_cached_report as get_cached_analysis_report
-from backend.utils.chart_parser import extract_charts
+from backend.utils.chart_parser import extract_charts, extract_draft
 from backend.services.kpi import compute_dashboard_kpis
 from backend.services.projects import fetch_user_projects
 from backend.services.user_profile import fetch_user_profile
@@ -128,7 +129,10 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             messages.append(HumanMessage(content=content))
         elif role == "assistant":
             messages.append(AIMessage(content=content))
-    messages.append(HumanMessage(content=body.query))
+    effective_query = body.query
+    if body.analysis_mode or any(kw in body.query.lower() for kw in _CHART_KEYWORDS):
+        effective_query = body.query + _ANALYSIS_SUFFIX
+    messages.append(HumanMessage(content=effective_query))
 
     try:
         result = await agent.ainvoke({"messages": messages})
@@ -170,11 +174,14 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             response_text = last.content if hasattr(last, "content") else str(last)
 
         cleaned_text, charts = extract_charts(response_text)
+        cleaned_text, draft_data = extract_draft(cleaned_text)
         resp: dict = {"text": cleaned_text, "tool_calls": tool_calls}
         if charts:
             resp["charts"] = charts
         if report_payload:
             resp["report"] = report_payload
+        if draft_data:
+            resp["draft_data"] = draft_data
 
         return ChatResponse(
             agent=body.agent_type,
@@ -289,9 +296,12 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
             response_text = last.content if hasattr(last, "content") else str(last)
 
         cleaned_text, charts = extract_charts(response_text)
+        cleaned_text, draft_data = extract_draft(cleaned_text)
         resp: dict = {"text": cleaned_text}
         if charts:
             resp["charts"] = charts
+        if draft_data:
+            resp["draft_data"] = draft_data
 
         return SupervisorChatResponse(
             project_id=body.project_id,

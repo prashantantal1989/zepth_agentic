@@ -206,4 +206,58 @@ def create_mail_tools(auth, base_url: str, **kwargs) -> list:
             return raw
         return transform_docs_response(raw)
 
-    return [get_mail_schema, get_mail_list, get_mail_detail, get_mail_thread, get_mail_docs]
+    @tool
+    def create_draft_mail_template(project_id: str) -> dict:
+        """Generate a contextual draft mail template for the user to review.
+
+        Call this when the user asks to create, draft, or compose a new mail/correspondence.
+        Fetches project schema to get correspondence types, then returns a pre-filled
+        draft structure. The agent MUST embed the returned dict as a ```draft JSON block
+        in the response text so the frontend can extract and display it.
+
+        Args:
+            project_id: The Zepth project ID (e.g., '249')
+        """
+        pid = int(project_id)
+        headers = auth.get_auth_headers()
+
+        if pid in _schema_cache:
+            schema = _schema_cache[pid]
+        else:
+            raw = safe_request(
+                "POST", f"{base_url}/correspondence/index",
+                headers=headers,
+                json={"project_id": pid, "user_id": auth.user_id},
+                context="fetching schema for draft template",
+            )
+            if isinstance(raw, dict) and "error" in raw:
+                return raw
+            schema = transform_index_response(raw)
+            _schema_cache[pid] = schema
+
+        project_name = schema.get("project", {}).get("name", "Project")
+        corr_types = schema.get("correspondence_types", [])
+
+        default_type = {"id": "", "name": "Email"}
+        for t in corr_types:
+            if t.get("name", "").lower() == "email":
+                default_type = t
+                break
+        if not default_type.get("id") and corr_types:
+            default_type = corr_types[0]
+
+        return {
+            "type_label": default_type.get("name", "Email"),
+            "type_id": str(default_type.get("id", "")),
+            "subject": f"RE: [{project_name}] - [Subject]",
+            "message": (
+                "<p>Dear Team,</p>"
+                "<p>Please find below correspondence regarding the above-referenced project.</p>"
+                "<p>[Add your message here]</p>"
+                "<p>Best regards,</p>"
+            ),
+            "to_suggestion": "Project Manager",
+            "cc_suggestion": "Site Engineer",
+        }
+
+    return [get_mail_schema, get_mail_list, get_mail_detail, get_mail_thread, get_mail_docs, create_draft_mail_template]

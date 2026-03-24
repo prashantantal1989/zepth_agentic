@@ -59,3 +59,38 @@ def extract_charts(text: str) -> tuple[str, list[dict]]:
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
 
     return cleaned, charts
+
+
+_DRAFT_BLOCK_RE = re.compile(
+    r"```draft\s*\n(.*?)\n\s*```",
+    re.DOTALL,
+)
+
+
+def extract_draft(text: str) -> tuple[str, dict | None]:
+    """Parse a single ``draft`` fenced block out of *text*.
+
+    Returns (cleaned_text, draft_data_or_None).
+    cleaned_text has the draft block removed. draft_data is the parsed JSON dict.
+    """
+    draft_data: dict | None = None
+    span_to_remove: tuple[int, int] | None = None
+
+    for match in _DRAFT_BLOCK_RE.finditer(text):
+        raw_json = match.group(1).strip()
+        try:
+            parsed = json.loads(raw_json)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if isinstance(parsed, dict):
+            draft_data = parsed
+            span_to_remove = (match.start(), match.end())
+            break  # Only first valid block
+
+    if span_to_remove is None:
+        return text, None
+
+    start, end = span_to_remove
+    cleaned = text[:start] + text[end:]
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned, draft_data

@@ -18,6 +18,7 @@ from backend.supervisor.state import SupervisorState
 # Regex to match ```chart ... ``` blocks (including the fences).
 # Must stay aligned with backend/utils/chart_parser.py's pattern.
 _CHART_BLOCK_RE = re.compile(r"```chart\s*\n(.*?)\n\s*```", re.DOTALL)
+_DRAFT_BLOCK_RE = re.compile(r"```draft\s*\n(.*?)\n\s*```", re.DOTALL)
 
 logger = logging.getLogger(__name__)
 
@@ -101,6 +102,7 @@ async def synthesize_response_node(state: SupervisorState) -> dict:
     # Extract chart blocks from agent responses before sending to LLM
     # so the synthesis model doesn't mangle chart JSON.
     collected_chart_blocks: list[str] = []
+    collected_draft_block: str | None = None
     cleaned_agent_responses: dict[str, str] = {}
     for agent_id, text in agent_responses.items():
         # Use finditer + group(0) to get the full match (including fences)
@@ -108,6 +110,11 @@ async def synthesize_response_node(state: SupervisorState) -> dict:
         blocks = [m.group(0) for m in _CHART_BLOCK_RE.finditer(text)]
         collected_chart_blocks.extend(blocks)
         cleaned_text = _CHART_BLOCK_RE.sub("", text).strip()
+        # Draft blocks — extract and protect (last agent's draft wins)
+        draft_match = _DRAFT_BLOCK_RE.search(cleaned_text)
+        if draft_match:
+            collected_draft_block = draft_match.group(0)
+            cleaned_text = _DRAFT_BLOCK_RE.sub("", cleaned_text).strip()
         cleaned_agent_responses[agent_id] = cleaned_text
 
     if cleaned_agent_responses:
@@ -137,6 +144,8 @@ async def synthesize_response_node(state: SupervisorState) -> dict:
     # Re-append chart blocks that were stripped before synthesis
     if collected_chart_blocks:
         synthesis_text = synthesis_text + "\n\n" + "\n\n".join(collected_chart_blocks)
+    if collected_draft_block:
+        synthesis_text = synthesis_text + "\n\n" + collected_draft_block
 
     # Extract confidence from the synthesis text
     confidence = "medium"
