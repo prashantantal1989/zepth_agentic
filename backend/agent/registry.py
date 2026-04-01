@@ -23,6 +23,12 @@ from backend.agent.green_building_prompt import GREEN_BUILDING_SYSTEM_PROMPT
 from backend.agent.osh_code_prompt import OSH_CODE_SYSTEM_PROMPT
 from backend.agent.mail_prompt import MAIL_SYSTEM_PROMPT
 from backend.agent.transmittal_prompt import TRANSMITTAL_SYSTEM_PROMPT
+from backend.agent.mechanical_spec_prompt import MECHANICAL_DESIGN_AUDIT_SYSTEM_PROMPT
+from backend.agent.architectural_spec_prompt import ARCHITECTURE_DESIGN_AUDIT_SYSTEM_PROMPT
+from backend.agent.electrical_spec_prompt import ELECTRICAL_DESIGN_AUDIT_SYSTEM_PROMPT
+from backend.agent.ts_landscape_prompt import LANDSCAPE_DESIGN_AUDIT_SYSTEM_PROMPT
+from backend.agent.ts_structure_prompt import STRUCTURAL_DESIGN_AUDIT_SYSTEM_PROMPT
+from backend.agent.submittal_review_prompt import SUBMITTAL_REVIEW_SYSTEM_PROMPT
 from backend.tools.doc_register import create_doc_tools
 from backend.tools.submittal import create_submittal_tools
 from backend.tools.authority_approval import create_authority_approval_tools
@@ -34,6 +40,12 @@ from backend.tools.green_building import create_green_building_tools
 from backend.tools.osh_code import create_osh_code_tools
 from backend.tools.mail import create_mail_tools
 from backend.tools.transmittal import create_transmittal_tools
+from backend.tools.mechanical_spec import create_mechanical_spec_tools
+from backend.tools.architectural_spec import create_architectural_spec_tools
+from backend.tools.electrical_spec import create_electrical_spec_tools
+from backend.tools.ts_landscape import create_ts_landscape_tools
+from backend.tools.ts_structure import create_ts_structure_tools
+from backend.tools.submittal_review import create_submittal_review_tools
 from backend.tools.analysis_report import create_analysis_tools
 from backend.agent.analysis_prompt import ANALYSIS_TOOL_PROMPT_ADDON
 
@@ -121,6 +133,54 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
         "base_prompt": OSH_CODE_SYSTEM_PROMPT,
         "tool_source": "rag",
     },
+    "mechanical_spec": {
+        "name": "Mechanical Spec",
+        "description": "Search Mechanical Specification for HVAC, plumbing, fire fighting, and MEP systems",
+        "icon": "Wrench",
+        "create_tools": create_mechanical_spec_tools,
+        "base_prompt": MECHANICAL_DESIGN_AUDIT_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
+    "architectural_spec": {
+        "name": "Architectural Spec",
+        "description": "Search Architectural & Interior Design Specifications for materials, finishes, openings, and construction requirements",
+        "icon": "PenTool",
+        "create_tools": create_architectural_spec_tools,
+        "base_prompt": ARCHITECTURE_DESIGN_AUDIT_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
+    "electrical_spec": {
+        "name": "Electrical Spec",
+        "description": "Search Electrical Specifications for power systems, lighting, fire alarm, CCTV, IBMS, and communications",
+        "icon": "Zap",
+        "create_tools": create_electrical_spec_tools,
+        "base_prompt": ELECTRICAL_DESIGN_AUDIT_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
+    "ts_landscape": {
+        "name": "Landscape Spec",
+        "description": "Search Landscape Specifications for pools, paving, planting, irrigation, and site furnishings",
+        "icon": "Trees",
+        "create_tools": create_ts_landscape_tools,
+        "base_prompt": LANDSCAPE_DESIGN_AUDIT_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
+    "ts_structure": {
+        "name": "Structure Spec",
+        "description": "Search Structural Specifications for concrete, formwork, reinforcing steel, precast, and post tensioning",
+        "icon": "Columns",
+        "create_tools": create_ts_structure_tools,
+        "base_prompt": STRUCTURAL_DESIGN_AUDIT_SYSTEM_PROMPT,
+        "tool_source": "rag",
+    },
+    "submittal_review": {
+        "name": "Submittal Review",
+        "description": "Review uploaded submittal documents against project mechanical specifications",
+        "icon": "Sparkles",
+        "create_tools": create_submittal_review_tools,
+        "base_prompt": SUBMITTAL_REVIEW_SYSTEM_PROMPT,
+        "tool_source": "rag_vision",
+    },
 }
 
 
@@ -131,6 +191,11 @@ AGENT_CATEGORIES: dict[str, list[str]] = {
     ],
     "compliance_rag": [
         "fidic_contract", "dubai_building_code", "green_building", "osh_code",
+        "mechanical_spec", "architectural_spec", "electrical_spec",
+        "ts_landscape", "ts_structure",
+    ],
+    "review": [
+        "submittal_review",
     ],
 }
 
@@ -145,7 +210,7 @@ def get_agent_descriptions() -> dict[str, dict]:
         result[agent_id] = {
             "name": config["name"],
             "description": config["description"],
-            "type": "rag" if config.get("tool_source") == "rag" else "api",
+            "type": config.get("tool_source", "api"),
         }
     return result
 
@@ -189,6 +254,8 @@ def build_agent(
     # Create tools: RAG agents use qdrant_client, API agents use auth/base_url
     if config.get("tool_source") == "rag":
         tools = config["create_tools"](qdrant_client)
+    elif config.get("tool_source") == "rag_vision":
+        tools = config["create_tools"](qdrant_client, llm)
     else:
         tools = config["create_tools"](auth, base_url, projects=projects)
         # Add shared analysis tools for API-based agents
@@ -196,7 +263,7 @@ def build_agent(
         tools = tools + shared_tools
 
     # Assemble prompt: global prefix → agent-specific → analysis addon → project list
-    is_rag = config.get("tool_source") == "rag"
+    is_rag = config.get("tool_source") in ("rag", "rag_vision")
 
     # 1. Global prefix (all agents)
     global_prefix = get_global_system_prompt() + GLOBAL_FORMATTING_PROMPT

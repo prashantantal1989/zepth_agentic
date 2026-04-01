@@ -45,10 +45,18 @@ async def lifespan(app: FastAPI):
         qdrant_client = None
         logger.warning("QDRANT_URL/QDRANT_API_KEY not set — RAG agents will be unavailable")
 
-    # 3. Store on app.state
+    # 3. Create upload directory for drawing/document uploads
+    upload_dir = Path(settings.upload_dir)
+    if not upload_dir.is_absolute():
+        upload_dir = Path(__file__).resolve().parent.parent / upload_dir
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    logger.info("Upload directory: %s", upload_dir)
+
+    # 4. Store on app.state
     app.state.base_url = settings.zepth_base_url
     app.state.llm = llm
     app.state.qdrant_client = qdrant_client
+    app.state.upload_dir = str(upload_dir)
 
     if os.getenv("LANGCHAIN_TRACING_V2", "").lower() == "true":
         logger.info("LangSmith tracing ENABLED – project: %s", os.getenv("LANGCHAIN_PROJECT", "default"))

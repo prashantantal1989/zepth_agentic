@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, HTTPException, Request
+import shutil
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
 from langchain_core.messages import AIMessage, HumanMessage
 
 from backend.agent.registry import build_agent, list_agents
@@ -13,6 +16,8 @@ from backend.api.models import (
     ChatResponse,
     DailyReportRequest,
     DailyReportResponse,
+    DrawingStatusResponse,
+    DrawingUploadResponse,
     HealthResponse,
     KPIRequest,
     KPIResponse,
@@ -132,6 +137,13 @@ async def agent_chat(body: AgentChatRequest, request: Request):
     effective_query = body.query
     if body.analysis_mode or any(kw in body.query.lower() for kw in _CHART_KEYWORDS):
         effective_query = body.query + _ANALYSIS_SUFFIX
+    # Inject upload_id context for submittal_review agent
+    if body.upload_id and body.agent_type == "submittal_review":
+        effective_query = (
+            f"[UPLOAD_ID: {body.upload_id}]\n\n{effective_query}\n\n"
+            f"Use upload_id '{body.upload_id}' when calling get_drawing_extraction "
+            f"and other upload-related tools."
+        )
     messages.append(HumanMessage(content=effective_query))
 
     try:
@@ -142,32 +154,106 @@ async def agent_chat(body: AgentChatRequest, request: Request):
         tool_calls = []
         report_payload = None
 
+        # Track tool results for submittal_review review_meta
+        review_meta_extraction = None
+        review_meta_rag_searches: list[dict] = []
+        review_meta_spec_sections: list[dict] = []
+
+        # Track which tool each ToolMessage belongs to
+        pending_tool_names: dict[str, str] = {}  # tool_call_id -> tool_name
+
         for msg in result_messages:
             if hasattr(msg, "tool_calls") and msg.tool_calls:
                 for tc in msg.tool_calls:
                     name = tc.get("name", "") if isinstance(tc, dict) else getattr(tc, "name", "")
                     args = tc.get("args", {}) if isinstance(tc, dict) else getattr(tc, "args", {})
+                    tc_id = tc.get("id", "") if isinstance(tc, dict) else getattr(tc, "id", "")
                     tool_calls.append({"tool": name, "params": args})
+                    if tc_id:
+                        pending_tool_names[tc_id] = name
 
-            # Check ToolMessages for analysis report results
+            # Check ToolMessages for analysis report results + review_meta
             if hasattr(msg, "type") and msg.type == "tool":
                 content = msg.content if hasattr(msg, "content") else ""
-                if isinstance(content, str) and '"type": "analysis_report"' in content:
-                    import json as _json
+                tool_call_id = getattr(msg, "tool_call_id", "")
+                tool_name = pending_tool_names.get(tool_call_id, getattr(msg, "name", ""))
+
+                # Parse tool result content
+                import json as _json
+                tool_data = None
+                if isinstance(content, str):
+                    if '"type": "analysis_report"' in content:
+                        try:
+                            tool_result = _json.loads(content)
+                            if tool_result.get("type") == "analysis_report" and tool_result.get("report_id"):
+                                cached = get_cached_analysis_report(tool_result["report_id"])
+                                if cached:
+                                    report_payload = cached
+                        except (_json.JSONDecodeError, TypeError):
+                            pass
+                    # Try to parse as JSON for review_meta extraction
                     try:
-                        tool_result = _json.loads(content)
-                        if tool_result.get("type") == "analysis_report" and tool_result.get("report_id"):
-                            cached = get_cached_analysis_report(tool_result["report_id"])
+                        tool_data = _json.loads(content)
+                    except (_json.JSONDecodeError, TypeError, ValueError):
+                        pass
+                elif isinstance(content, dict):
+                    tool_data = content
+                    if content.get("type") == "analysis_report":
+                        report_id = content.get("report_id")
+                        if report_id:
+                            cached = get_cached_analysis_report(report_id)
                             if cached:
                                 report_payload = cached
-                    except (_json.JSONDecodeError, TypeError):
-                        pass
-                elif isinstance(content, dict) and content.get("type") == "analysis_report":
-                    report_id = content.get("report_id")
-                    if report_id:
-                        cached = get_cached_analysis_report(report_id)
-                        if cached:
-                            report_payload = cached
+
+                # Extract review_meta from submittal_review tool results
+                _SEARCH_TOOLS = {
+                    "search_mechanical_spec": "mechanical_spec",
+                    "search_architectural_spec": "architectural_spec",
+                    "search_electrical_spec": "electrical_spec",
+                    "search_structure_spec": "ts_structure",
+                    "search_landscape_spec": "ts_landscape",
+                }
+                _SECTION_TOOLS = {
+                    "get_spec_by_section": "mechanical_spec",
+                    "get_arch_spec_by_section": "architectural_spec",
+                    "get_elec_spec_by_section": "electrical_spec",
+                    "get_structure_spec_by_section": "ts_structure",
+                    "get_landscape_spec_by_section": "ts_landscape",
+                }
+                if body.agent_type == "submittal_review" and isinstance(tool_data, dict) and "error" not in tool_data:
+                    if tool_name == "get_drawing_extraction" and tool_data.get("filename"):
+                        ctx = tool_data.get("extraction_context", "")
+                        tables_count = ctx.count("### Table on Page") if isinstance(ctx, str) else 0
+                        review_meta_extraction = {
+                            "upload_id": tool_data.get("upload_id"),
+                            "filename": tool_data.get("filename"),
+                            "page_count": tool_data.get("page_count", 0),
+                            "processing_time_ms": tool_data.get("processing_time_ms", 0),
+                            "tables_count": tables_count,
+                            "vision_pages_count": min(tool_data.get("page_count", 0), 10),
+                        }
+                    elif tool_name in _SEARCH_TOOLS and "found" in tool_data:
+                        results = tool_data.get("results", [])
+                        scores = [r.get("score", 0) for r in results if r.get("score")]
+                        sections = list({r.get("section_number") for r in results if r.get("section_number")})
+                        search_query = next(
+                            (tc["params"].get("query", "") for tc in tool_calls if tc["tool"] == tool_name), ""
+                        )
+                        review_meta_rag_searches.append({
+                            "tool": tool_name,
+                            "collection": _SEARCH_TOOLS[tool_name],
+                            "query": search_query,
+                            "found": tool_data.get("found", 0),
+                            "top_score": round(max(scores), 4) if scores else 0,
+                            "sections": sections,
+                        })
+                    elif tool_name in _SECTION_TOOLS and "found" in tool_data:
+                        review_meta_spec_sections.append({
+                            "tool": tool_name,
+                            "collection": _SECTION_TOOLS[tool_name],
+                            "section_number": tool_data.get("section_number", ""),
+                            "chunks": tool_data.get("found", 0),
+                        })
 
         if result_messages:
             last = result_messages[-1]
@@ -182,6 +268,17 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             resp["report"] = report_payload
         if draft_data:
             resp["draft_data"] = draft_data
+
+        # Attach review_meta for submittal_review agent
+        if body.agent_type == "submittal_review" and review_meta_extraction:
+            total_chunks = sum(s.get("found", 0) for s in review_meta_rag_searches) + \
+                           sum(s.get("chunks", 0) for s in review_meta_spec_sections)
+            resp["review_meta"] = {
+                "extraction": review_meta_extraction,
+                "rag_searches": review_meta_rag_searches,
+                "spec_sections_retrieved": review_meta_spec_sections,
+                "total_chunks_checked": total_chunks,
+            }
 
         return ChatResponse(
             agent=body.agent_type,
@@ -350,3 +447,115 @@ async def get_daily_report(project_id: int, body: DailyReportRequest, request: R
             status_code=500,
             detail="Sorry, something went wrong while generating the daily report. Please try again later.",
         )
+
+
+# ── Drawing Upload Endpoints ──────────────────────────────────────────────────
+
+
+@router.post("/drawing/upload", response_model=DrawingUploadResponse)
+async def upload_drawing(
+    request: Request,
+    file: UploadFile = File(...),
+    project_id: str = Form(""),
+):
+    """Upload a PDF drawing/document for extraction and review.
+
+    Saves the file, runs the extraction pipeline, and returns an upload_id
+    that can be used with the submittal_review agent.
+    """
+    from backend.services.drawing_processor import (
+        generate_upload_id,
+        get_upload_dir,
+        load_processing_result,
+        process_upload,
+    )
+
+    settings = get_settings()
+
+    # Validate file type
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No file provided.")
+    suffix = Path(file.filename).suffix.lower()
+    if suffix not in (".pdf",):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type: {suffix}. Only PDF files are supported.",
+        )
+
+    # Validate file size
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
+    contents = await file.read()
+    if len(contents) > max_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File too large. Maximum size is {settings.max_upload_size_mb}MB.",
+        )
+
+    # Save file
+    upload_id = generate_upload_id()
+    upload_dir = get_upload_dir(upload_id)
+    file_path = upload_dir / file.filename
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    logger.info("Saved upload %s: %s (%d bytes)", upload_id, file.filename, len(contents))
+
+    # Run extraction pipeline in a thread so it blocks until complete (upload_id is ready to use immediately)
+    import asyncio
+    await asyncio.get_event_loop().run_in_executor(None, process_upload, str(file_path), upload_id)
+    result = load_processing_result(upload_id)
+    status = result.get("status", "completed") if result else "failed"
+
+    return DrawingUploadResponse(
+        upload_id=upload_id,
+        status=status,
+        filename=file.filename,
+    )
+
+
+@router.get("/drawing/upload/{upload_id}/status", response_model=DrawingStatusResponse)
+async def get_upload_status(upload_id: str):
+    """Check the processing status of an uploaded drawing."""
+    from backend.services.drawing_processor import load_processing_result
+
+    result = load_processing_result(upload_id)
+    if not result:
+        return DrawingStatusResponse(
+            upload_id=upload_id,
+            status="processing",
+        )
+
+    return DrawingStatusResponse(
+        upload_id=upload_id,
+        status=result.get("status", "unknown"),
+        filename=result.get("filename"),
+        page_count=result.get("page_count"),
+        processing_time_ms=result.get("processing_time_ms"),
+        error=result.get("error"),
+    )
+
+
+@router.get("/drawing/upload/{upload_id}/details")
+async def get_upload_details(upload_id: str):
+    """Return full extraction details for an uploaded drawing.
+
+    Includes text per page, tables, and vision analyses — used by the
+    frontend ReviewPipelinePanel to show extraction details on demand.
+    """
+    from backend.services.drawing_processor import load_processing_result
+
+    result = load_processing_result(upload_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Upload not found or still processing.")
+
+    return {
+        "upload_id": upload_id,
+        "filename": result.get("filename"),
+        "file_type": result.get("file_type"),
+        "page_count": result.get("page_count"),
+        "processing_time_ms": result.get("processing_time_ms"),
+        "status": result.get("status"),
+        "text_pages": result.get("text_pages", []),
+        "tables": result.get("tables", []),
+        "vision_analyses": result.get("vision_analyses", []),
+    }

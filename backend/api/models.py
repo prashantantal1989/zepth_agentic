@@ -16,6 +16,7 @@ class AgentChatRequest(BaseModel):
     client_id: str = ""
     agent_type: str = "doc_register"
     analysis_mode: Optional[str] = None
+    upload_id: Optional[str] = None
 
 
 class ChatResponse(BaseModel):
@@ -89,6 +90,21 @@ class SupervisorChatResponse(BaseModel):
     query_plan: Optional[dict[str, Any]] = None
     errors: dict[str, Any] = Field(default_factory=dict)
     execution_time_ms: int = 0
+
+
+class DrawingUploadResponse(BaseModel):
+    upload_id: str
+    status: str
+    filename: str
+
+
+class DrawingStatusResponse(BaseModel):
+    upload_id: str
+    status: str
+    filename: Optional[str] = None
+    page_count: Optional[int] = None
+    processing_time_ms: Optional[int] = None
+    error: Optional[str] = None
 
 
 class HealthResponse(BaseModel):

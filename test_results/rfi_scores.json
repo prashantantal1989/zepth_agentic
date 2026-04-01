@@ -742,7 +742,7 @@
   {
     "agent_id": "rfi",
     "question_id": "Q6",
-    "question_text": "Give me all overdue RFIs assigned to the Project Management Consultant company.",
+    "question_text": "Give me all overdue RFIs assigned to the Prasoon Design Studio company.",
     "category": "Filtered Query",
     "scores": {
       "accuracy": 3,

@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     langchain_api_key: str = ""
     langchain_project: str = "Document_AI"
 
+    # Drawing review settings
+    upload_dir: str = "uploads/drawings"
+    oda_converter_path: str = ""  # path to ODAFileConverter binary; empty = auto-detect
+    max_upload_size_mb: int = 100
+    vision_dpi: int = 150  # DPI for vision analysis images
+    ocr_dpi: int = 300     # DPI for OCR of scanned PDFs
+
     @field_validator("zepth_base_url")
     @classmethod
     def _strip_trailing_slash(cls, v: str) -> str:

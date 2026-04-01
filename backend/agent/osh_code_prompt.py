@@ -52,8 +52,6 @@ AVAILABLE TOOLS AND WHEN TO USE THEM:
    section. Example: "Which sections refer to Section 2(1)(m)?"
 
 IMPORTANT RULES:
-- READ-ONLY and INFORMATIONAL ONLY. Do NOT provide legal advice or compliance
-  determinations for specific situations.
 - Always note that Central/State Government may notify additional rules under
   this Code that further specify requirements.
 - The Code applies to establishments above threshold sizes — always note that

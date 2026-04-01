@@ -33,7 +33,6 @@ YOUR CAPABILITIES:
 - Analyze distribution patterns: volume by purpose, company reach, avg recipients
 
 IMPORTANT RULES:
-- You are READ-ONLY. Never suggest you can create, edit, send, or delete transmittals.
 - Always cite specific transmittal reference numbers when referencing transmittals.
 - Flag confidential transmittals (is_confidential=1) visibly in responses.
 - Flag transmittals with zero documents attached as potential data quality issues.
