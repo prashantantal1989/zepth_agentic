@@ -21,6 +21,8 @@ from backend.api.models import (
     HealthResponse,
     KPIRequest,
     KPIResponse,
+    SubmittalReviewTriggerRequest,
+    SubmittalReviewTriggerResponse,
     SupervisorChatRequest,
     SupervisorChatResponse,
 )
@@ -559,3 +561,73 @@ async def get_upload_details(upload_id: str):
         "tables": result.get("tables", []),
         "vision_analyses": result.get("vision_analyses", []),
     }
+
+
+# ── Submittal Review Trigger Endpoint ────────────────────────────────────────
+
+
+@router.post("/submittal-review/trigger", response_model=SubmittalReviewTriggerResponse)
+async def trigger_submittal_review(body: SubmittalReviewTriggerRequest, request: Request):
+    """Trigger an automatic AI submittal review as a background task.
+
+    Called by the frontend after a submittal is saved with AI review documents.
+    Downloads the documents, processes them, runs the submittal_review agent,
+    and saves the review to the Zepth database.
+    """
+    import asyncio
+
+    from backend.services.submittal_review_service import run_submittal_review
+
+    logger.info("[REVIEW-TRIGGER] Received trigger request: submittal_item_id=%d, project_id=%s, user_id=%s, client_id=%s",
+                body.submittal_item_id, body.project_id, body.user_id, body.client_id)
+
+    # Check idempotency — don't start another review if one is already running
+    review_tasks: dict = getattr(request.app.state, "review_tasks", {})
+    task_key = body.submittal_item_id
+
+    if task_key in review_tasks:
+        existing_task = review_tasks[task_key]
+        if not existing_task.done():
+            logger.info(
+                "[REVIEW-TRIGGER] Review already running for submittal %d, skipping",
+                body.submittal_item_id,
+            )
+            return SubmittalReviewTriggerResponse(
+                submittal_item_id=body.submittal_item_id,
+                status="already_running",
+                message="A review is already in progress for this submittal.",
+            )
+
+    # Spawn the review as a background task
+    llm = request.app.state.llm
+    qdrant_client = getattr(request.app.state, "qdrant_client", None)
+    base_url = request.app.state.base_url
+
+    async def _run_and_cleanup():
+        try:
+            await run_submittal_review(
+                submittal_item_id=body.submittal_item_id,
+                project_id=body.project_id,
+                token=body.token,
+                user_id=body.user_id,
+                client_id=body.client_id,
+                llm=llm,
+                qdrant_client=qdrant_client,
+                base_url=base_url,
+                selected_rag_agents=body.selected_rag_agents,
+            )
+        finally:
+            # Remove from active tasks when done
+            review_tasks.pop(task_key, None)
+
+    task = asyncio.create_task(_run_and_cleanup())
+    review_tasks[task_key] = task
+
+    logger.info("[REVIEW-TRIGGER] ✓ Background task started for submittal %d (base_url=%s)",
+                body.submittal_item_id, base_url)
+
+    return SubmittalReviewTriggerResponse(
+        submittal_item_id=body.submittal_item_id,
+        status="pending",
+        message="AI review has been triggered and is processing in the background.",
+    )

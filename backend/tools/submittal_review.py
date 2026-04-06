@@ -70,12 +70,15 @@ def _format_scroll_results(points: list) -> list[dict]:
     return results
 
 
-def create_submittal_review_tools(qdrant_client: Any, llm: Any = None) -> list:
+def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_rag_agents: list[str] | None = None) -> list:
     """Create tools for the Submittal Review Agent.
 
     Combines upload extraction loading with multi-discipline spec RAG search
     across: Mechanical, Architectural, Electrical, Structural, and Landscape
     Qdrant collections.
+
+    If *selected_rag_agents* is provided, only tools for the selected spec
+    agents are included. Otherwise all spec tools are returned.
     """
 
     settings = get_settings()
@@ -607,17 +610,26 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None) -> list:
             "results": _format_scroll_results(results),
         }
 
-    return [
-        get_drawing_extraction,
-        get_upload_info,
-        search_mechanical_spec,
-        get_spec_by_section,
-        search_architectural_spec,
-        get_arch_spec_by_section,
-        search_electrical_spec,
-        get_elec_spec_by_section,
-        search_structure_spec,
-        get_structure_spec_by_section,
-        search_landscape_spec,
-        get_landscape_spec_by_section,
-    ]
+    # Map agent IDs to their tool functions
+    agent_tool_map = {
+        'mechanical_spec':    [search_mechanical_spec, get_spec_by_section],
+        'architectural_spec': [search_architectural_spec, get_arch_spec_by_section],
+        'electrical_spec':    [search_electrical_spec, get_elec_spec_by_section],
+        'ts_structure':       [search_structure_spec, get_structure_spec_by_section],
+        'ts_landscape':       [search_landscape_spec, get_landscape_spec_by_section],
+    }
+
+    # Always include base tools
+    tools = [get_drawing_extraction, get_upload_info]
+
+    if selected_rag_agents:
+        # Only include tools for selected agents
+        for agent_id in selected_rag_agents:
+            if agent_id in agent_tool_map:
+                tools.extend(agent_tool_map[agent_id])
+    else:
+        # No selection = include all (backward compatibility)
+        for agent_tools in agent_tool_map.values():
+            tools.extend(agent_tools)
+
+    return tools

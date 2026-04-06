@@ -241,6 +241,7 @@ def build_agent(
     qdrant_client: Any = None,
     user_profile: dict[str, Any] | None = None,
     project_context: dict[str, Any] | None = None,
+    selected_rag_agents: list[str] | None = None,
 ) -> Any:
     """Look up the registry, create tools, build a project-aware prompt, and return an agent.
 
@@ -255,7 +256,7 @@ def build_agent(
     if config.get("tool_source") == "rag":
         tools = config["create_tools"](qdrant_client)
     elif config.get("tool_source") == "rag_vision":
-        tools = config["create_tools"](qdrant_client, llm)
+        tools = config["create_tools"](qdrant_client, llm, selected_rag_agents=selected_rag_agents)
     else:
         tools = config["create_tools"](auth, base_url, projects=projects)
         # Add shared analysis tools for API-based agents
@@ -268,8 +269,8 @@ def build_agent(
     # 1. Global prefix (all agents)
     global_prefix = get_global_system_prompt() + GLOBAL_FORMATTING_PROMPT
 
-    # 2. Chart schema (API agents only)
-    if not is_rag:
+    # 2. Chart schema (API agents + submittal_review)
+    if not is_rag or agent_type == "submittal_review":
         global_prefix += GLOBAL_CHART_PROMPT
 
     # 3. Agent-specific domain prompt (trimmed of duplicated global sections)

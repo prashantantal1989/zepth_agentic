@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     langchain_api_key: str = ""
     langchain_project: str = "Document_AI"
 
+    # S3/CDN settings for document downloads
+    zepth_cdn_url: str = "https://devcdn.zepth.io/"
+
     # Drawing review settings
     upload_dir: str = "uploads/drawings"
     oda_converter_path: str = ""  # path to ODAFileConverter binary; empty = auto-detect

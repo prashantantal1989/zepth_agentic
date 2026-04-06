@@ -109,3 +109,22 @@ class DrawingStatusResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: str
+
+
+class SubmittalReviewTriggerRequest(BaseModel):
+    """Request to trigger an automatic AI submittal review."""
+
+    submittal_item_id: int
+    project_id: str
+    token: str
+    user_id: str
+    client_id: str = ""
+    selected_rag_agents: list[str] = Field(default_factory=list)
+
+
+class SubmittalReviewTriggerResponse(BaseModel):
+    """Immediate response after triggering a review."""
+
+    submittal_item_id: int
+    status: str  # "pending" | "already_running" | "error"
+    message: str = ""
