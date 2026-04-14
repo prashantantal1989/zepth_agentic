@@ -23,6 +23,8 @@ from backend.api.models import (
     KPIResponse,
     SubmittalReviewTriggerRequest,
     SubmittalReviewTriggerResponse,
+    RFIReviewTriggerRequest,
+    RFIReviewTriggerResponse,
     SupervisorChatRequest,
     SupervisorChatResponse,
 )
@@ -630,4 +632,64 @@ async def trigger_submittal_review(body: SubmittalReviewTriggerRequest, request:
         submittal_item_id=body.submittal_item_id,
         status="pending",
         message="AI review has been triggered and is processing in the background.",
+    )
+
+
+# ── RFI Review Trigger Endpoint ──────────────────────────────────────────────
+
+
+@router.post("/rfi-review/trigger", response_model=RFIReviewTriggerResponse)
+async def trigger_rfi_review(body: RFIReviewTriggerRequest, request: Request):
+    """Trigger the RFI Pre-Review agent as a background task (v1.3)."""
+    import asyncio
+    from backend.services.rfi_review_service import run_rfi_review
+
+    logger.info(
+        "[RFI-REVIEW-TRIGGER] rfi_id=%s project_id=%s user_id=%s event=%s",
+        body.rfi_id, body.project_id, body.user_id, body.event,
+    )
+
+    rfi_tasks: dict = getattr(request.app.state, "rfi_review_tasks", None)
+    if rfi_tasks is None:
+        rfi_tasks = {}
+        request.app.state.rfi_review_tasks = rfi_tasks
+
+    task_key = f"{body.project_id}:{body.rfi_id}"
+    existing = rfi_tasks.get(task_key)
+    if existing and not existing.done():
+        return RFIReviewTriggerResponse(
+            rfi_id=body.rfi_id,
+            status="already_running",
+            message="An RFI review is already in progress.",
+        )
+
+    async def _run_and_cleanup():
+        try:
+            await run_rfi_review(
+                rfi_id=body.rfi_id,
+                project_id=body.project_id,
+                user_id=body.user_id,
+                token=body.token,
+                client_id=body.client_id,
+                selected_rag_agents=body.selected_rag_agents,
+                trigger_form_fields={
+                    "rfi_type": body.rfi_type,
+                    "floors_selected": body.floors_selected,
+                    "discipline": body.discipline,
+                    "spec_section": body.spec_section,
+                    "drawing_refs": body.drawing_refs,
+                },
+            )
+        except Exception as e:
+            logger.exception("[RFI-REVIEW-TRIGGER] run_rfi_review failed: %s", e)
+        finally:
+            rfi_tasks.pop(task_key, None)
+
+    task = asyncio.create_task(_run_and_cleanup())
+    rfi_tasks[task_key] = task
+
+    return RFIReviewTriggerResponse(
+        rfi_id=body.rfi_id,
+        status="pending",
+        message="RFI pre-review has been triggered.",
     )

@@ -11,6 +11,7 @@ from typing import Optional
 
 from langchain_core.tools import tool
 
+from backend.config import get_settings
 from backend.tools.http_client import safe_request, EXTENDED_TIMEOUT
 from backend.tools.middleware import (
     build_filter_request,
@@ -30,6 +31,12 @@ _schema_cache: dict[int, dict] = {}
 
 def create_doc_tools(auth, base_url: str, **kwargs) -> list:
     """Create and return the 7 document register tools bound to *auth* and *base_url*."""
+
+    def _full_doc_url(project_id: int, doc_url: str) -> str:
+        if not doc_url:
+            return ""
+        cdn = get_settings().zepth_cdn_url.rstrip("/")
+        return f"{cdn}/doc_mgmt/{project_id}/docs/{doc_url}"
 
     def _resolve_doc_id(project_id: int, identifier: str) -> int:
         """Resolve a doc number, title, or search term to a numeric document ID."""
@@ -170,6 +177,10 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
             return raw
         result = transform_filter_response(raw)
 
+        # Attach full CDN download URL per document
+        for d in result["documents"]:
+            d["file_url"] = _full_doc_url(pid, d.get("doc_url", ""))
+
         # Client-side date filtering (Zepth API has no native date params)
         if date_from or date_to:
             from_dt = None
@@ -235,9 +246,14 @@ def create_doc_tools(auth, base_url: str, **kwargs) -> list:
         )
         if isinstance(raw, dict) and "error" in raw:
             return raw
-        if isinstance(raw, dict) and "data" in raw:
-            return raw["data"]
-        return raw
+        data = raw["data"] if isinstance(raw, dict) and "data" in raw else raw
+        if isinstance(data, dict):
+            details_list = data.get("document_details") or []
+            if details_list:
+                first = details_list[0] or {}
+                data["file_url"] = _full_doc_url(pid, first.get("doc_url", ""))
+                data["file_name"] = first.get("doc_name", "")
+        return data
 
     @tool
     def get_doc_transmittal_history(project_id: str, document_id: str) -> dict:

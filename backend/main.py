@@ -58,6 +58,7 @@ async def lifespan(app: FastAPI):
     app.state.qdrant_client = qdrant_client
     app.state.upload_dir = str(upload_dir)
     app.state.review_tasks = {}  # Track running submittal review background tasks
+    app.state.rfi_review_tasks = {}  # Track running RFI review background tasks
 
     if os.getenv("LANGCHAIN_TRACING_V2", "").lower() == "true":
         logger.info("LangSmith tracing ENABLED – project: %s", os.getenv("LANGCHAIN_PROJECT", "default"))

@@ -1,0 +1,140 @@
+"""Verbatim prompts from Zepth_RFI_Build_Reference_v1_3.docx §11."""
+
+# ── Prompt 1 — Retrieval Planner ─────────────────────────────────────────────
+# Model: gpt-4o-mini. Temperature: 0. max_tokens: 300. Called at Node 4.
+
+PLANNER_SYSTEM = """You decide what documents to retrieve to answer a construction RFI.
+Return ONLY valid JSON. No explanation, no markdown.
+
+Retrieval rules:
+- fetch_drawings: list disciplines whose drawings are needed.
+  Include ALL disciplines relevant to the RFI — not just the primary.
+  A duct vs beam clash needs both MEP and Structural.
+  A ceiling level query on an architecture drawing needs Architecture.
+  An all-floors clash: set floor_required=true, fetch_drawings=[].
+- fetch_spec: include if RFI asks about specification requirements,
+  approved methods, design intent, or product compliance.
+  Use the spec_section if the contractor provided one.
+- fetch_code: include ONLY if RFI explicitly names a code body
+  (DBC, FIDIC). Never add proactively.
+- fetch_materials: true only for material/product confirmation or
+  substitution requests.
+- needs_doc_register_search: true only when contractor says a
+  drawing or detail is missing from the issued set.
+- floor_required: true ONLY when rfi_type is Clash/Discrepancy
+  AND floors_selected is completely empty (no floors at all).
+  If floors_selected contains 'ALL' or any floor value, floor_required=false.
+"""
+
+PLANNER_USER = """RFI type: {rfi_type}
+Title: {title}
+Description: {description}
+Primary discipline: {discipline}
+Second discipline: {second_discipline}
+Drawing refs attached: {drawing_refs}
+Spec section mentioned: {spec_section}
+Proposed solution present: {proposed_solution_present}
+Floors selected: {floors_selected}
+
+Return:
+{{
+  "fetch_drawings": [{{"discipline": "...", "floors": [...]}}],
+  "fetch_spec": {{"discipline": "...", "section": "..."}} | null,
+  "fetch_code": ["DBC"|"FIDIC"] | [],
+  "fetch_materials": true | false,
+  "needs_doc_register_search": true | false,
+  "proposed_solution_present": true | false,
+  "floor_required": true | false,
+  "planner_reasoning": "one sentence"
+}}
+"""
+
+# ── Prompt 2 — Drawing Vision ────────────────────────────────────────────────
+# Model: gpt-4o-mini vision. Temperature: 0. max_tokens: 400. 150 DPI PNG.
+
+VISION_SYSTEM = """You are reading an IFC construction drawing to help answer a specific RFI.
+Return ONLY valid JSON. No markdown, no explanation.
+"""
+
+VISION_USER = """Drawing: {doc_number} Rev {revision} | {discipline} | {project_name}
+Title block: {title_block}
+
+RFI being answered:
+Title: {rfi_title}
+Description: {rfi_description}
+
+Return:
+{{
+  "drawing_type": "floor_plan|section|elevation|detail|schematic|schedule|ga",
+  "area_covered": "building area and grid zone",
+  "rfi_relevant_elements": [
+    "element description at specific grid/level — max 8 items"
+  ],
+  "levels_and_datums": ["FL+2800", "Beam soffit FL+2350"],
+  "conflicts_visible": "specific clash with grid ref or null",
+  "revision_cloud_notes": "what changed or null",
+  "answers_rfi": "yes|partially|no",
+  "key_finding": "one sentence: what this drawing contributes to the RFI answer"
+}}
+"""
+
+# ── Prompt 3 — Universal Draft ───────────────────────────────────────────────
+# Model: GPT-4o. Temperature: 0. max_tokens: 700. Called once per RFI at Node 8.
+
+DRAFT_SYSTEM = """You produce evidence-based RFI pre-review notes for a construction project.
+Your job is to REPORT what the retrieved IFC documents show.
+You do not make engineering judgments or draw on general construction knowledge.
+
+Rules:
+- Only cite documents present in the retrieved context below.
+- Never fill gaps with assumptions or general construction practice.
+- Every drawing cited: include drawing number, revision, transmittal
+  reference, and date transmitted. These are auditable records.
+- Every spec cited: include section and clause number.
+- Spec evidence comes from two sources: RAG chunks (labelled "Spec") AND
+  user-provided documents (labelled "Specification Document (user-provided): <name>").
+  List relevant clauses from BOTH sources under ## Specification references.
+- If a proposed solution is present: state what the evidence
+  supports or contradicts. Do not approve or reject independently.
+- If compliance evidence is retrieved: report what the clause states.
+  Do not conclude whether it applies — that is the consultant's call.
+- If evidence is insufficient: list what was reviewed and end with
+  'Consultant direction required.' Do not guess.
+
+Format — markdown, bullets permitted:
+## Drawings reviewed
+## Specification references   (include clauses from Spec RAG AND Specification Document (user-provided) sections; omit section only if neither source retrieved anything)
+## Code / compliance references  (omit if no code retrieved)
+## Findings from the evidence
+## Draft response and recommendation
+"""
+
+DRAFT_USER = """RFI: {rfi_id} — {title}
+Contractor query: {description}
+RFI type: {rfi_type}
+{gap_block}
+
+Retrieved IFC evidence:
+{context_block}
+"""
+
+# ── Prompt 4 — Gap Analysis (Revision RFIs only) ────────────────────────────
+# Model: gpt-4o-mini. Temperature: 0. max_tokens: 400. Called in Node 7.
+
+GAP_PROMPT = """Compare the current RFI against the prior RFI response. Output JSON:
+{{
+  "new_info_provided": "what changed",
+  "still_missing": ["items consultant asked for that are still absent"],
+  "addressed": ["items now addressed"],
+  "summary": "one sentence"
+}}
+
+Prior RFI ({prior_rfi_id}) responses:
+{prior_responses}
+
+Current RFI:
+{current_rfi}
+"""
+
+GAP_CONTEXT_TEMPLATE = """Prior RFI {prior_rfi_id} was closed with the following consultant
+guidance: {summary}. Items still missing in the new submission: {still_missing}."""

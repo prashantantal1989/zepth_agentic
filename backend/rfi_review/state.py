@@ -1,0 +1,51 @@
+from typing import TypedDict, Any
+
+
+class RFIReviewState(TypedDict, total=False):
+    rfi_id: str
+    project_id: int
+    user_id: int
+    auth: Any  # UserTokenAuth
+
+    rfi_data: dict
+    form_fields: dict
+
+    is_revision: bool
+    prior_rfi_id: str | None
+
+    duplicate_match: dict | None
+
+    retrieval_plan: dict
+    floor_required: bool
+    _early_stop: bool
+    _dry_run: bool
+
+    ifc_docs: dict
+    drawing_analyses: list
+    drawings_skipped: list
+    spec_chunks: list
+    code_chunks: list
+    materials_data: dict
+    doc_register_result: dict
+    prior_rfi_data: dict
+    gap_analysis: dict
+    gap_context: str
+
+    assembled_context: str
+    context_token_count: int
+    draft_response: str | None
+
+    drawings_reviewed: list
+    evidence_citations: list
+    confidence_score: float
+    flags: list
+    escalation_triggers: list
+    ai_review_note: dict
+    processing_time_ms: int
+
+    selected_rag_agents: list
+    trigger_form_fields: dict
+
+    attachment_texts: list       # [{name, extracted_text}]
+    ai_ref_doc_texts: list       # [{name, extracted_text}]
+    _start_time: float           # time.time() set in Node 1 for elapsed tracking

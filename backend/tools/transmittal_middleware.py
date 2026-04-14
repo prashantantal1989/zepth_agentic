@@ -209,9 +209,11 @@ def transform_transmittal_view(raw: dict) -> dict:
             if not isinstance(doc_list, list):
                 continue
             clean_docs = []
-            for d in doc_list:
-                if not isinstance(d, dict):
+            for raw_d in doc_list:
+                if not isinstance(raw_d, dict):
                     continue
+                # API wraps each doc as {"info": {...}}; unwrap if present
+                d = raw_d.get("info", raw_d) if isinstance(raw_d.get("info"), dict) else raw_d
                 clean_docs.append({
                     "doc_id": d.get("id"),
                     "document_no": d.get("document_no", ""),
@@ -226,6 +228,8 @@ def transform_transmittal_view(raw: dict) -> dict:
                     "created_by": d.get("created_name", ""),
                     "extension": d.get("doc_extension", ""),
                     "size": d.get("doc_size", ""),
+                    "doc_url": d.get("doc_url", ""),
+                    "file_name": d.get("doc_name", ""),
                 })
                 total_doc_count += 1
             if clean_docs:

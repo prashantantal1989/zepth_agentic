@@ -10,6 +10,7 @@ from typing import Optional
 
 from langchain_core.tools import tool
 
+from backend.config import get_settings
 from backend.tools.http_client import safe_request
 from backend.tools.transmittal_middleware import (
     build_transmittal_list_request,
@@ -28,6 +29,12 @@ _schema_cache: dict[int, dict] = {}
 
 def create_transmittal_tools(auth, base_url: str, **kwargs) -> list:
     """Create and return the 5 transmittal tools bound to *auth* and *base_url*."""
+
+    def _full_doc_url(project_id: int, doc_url: str) -> str:
+        if not doc_url:
+            return ""
+        cdn = get_settings().zepth_cdn_url.rstrip("/")
+        return f"{cdn}/doc_mgmt/{project_id}/docs/{doc_url}"
 
     @tool
     def get_transmittal_index(project_id: str) -> dict:
@@ -159,7 +166,11 @@ def create_transmittal_tools(auth, base_url: str, **kwargs) -> list:
         if isinstance(raw, dict) and raw.get("status") != "success":
             return {"error": raw.get("message", "Transmittal not found")}
 
-        return transform_transmittal_view(raw)
+        result = transform_transmittal_view(raw)
+        for disc_docs in result.get("documents", {}).get("by_discipline", {}).values():
+            for d in disc_docs:
+                d["file_url"] = _full_doc_url(pid, d.get("doc_url", ""))
+        return result
 
     @tool
     def get_email_history(project_id: str, transmittal_id: str) -> dict:

@@ -30,6 +30,19 @@ class Settings(BaseSettings):
     vision_dpi: int = 150  # DPI for vision analysis images
     ocr_dpi: int = 300     # DPI for OCR of scanned PDFs
 
+    # RFI Review agent settings (v1.3)
+    zepth_service_token: str = ""
+    zepth_webhook_secret: str = ""
+    ai_drawing_cap: int = 8
+    ai_context_token_cap: int = 3500
+    ai_closed_rfi_index_path: str = "data/closed_rfi_index"
+    ai_materials_schedule_path: str = "data/materials_schedule"
+    ai_service_account_id: int = 0
+    rfi_draft_model: str = "gpt-4o-2024-11-20"
+    rfi_planner_model: str = "gpt-4o-2024-11-20"
+    rfi_vision_model: str = "gpt-4o-mini"
+    rfi_ifc_purpose_filter: str = "Issued for Construction"
+
     @field_validator("zepth_base_url")
     @classmethod
     def _strip_trailing_slash(cls, v: str) -> str:

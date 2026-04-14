@@ -128,3 +128,26 @@ class SubmittalReviewTriggerResponse(BaseModel):
     submittal_item_id: int
     status: str  # "pending" | "already_running" | "error"
     message: str = ""
+
+
+class RFIReviewTriggerRequest(BaseModel):
+    """Request to trigger an automatic AI RFI pre-review."""
+
+    rfi_id: str
+    project_id: int
+    user_id: int
+    token: str
+    client_id: int = 0
+    event: str = ""
+    selected_rag_agents: list[str] = []
+    rfi_type: str = ""
+    floors_selected: list[str] = []
+    discipline: str = ""
+    spec_section: str = ""
+    drawing_refs: str = ""
+
+
+class RFIReviewTriggerResponse(BaseModel):
+    rfi_id: str
+    status: str  # "pending" | "already_running" | "error"
+    message: str = ""

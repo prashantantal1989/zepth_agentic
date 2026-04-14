@@ -79,6 +79,7 @@ def transform_filter_response(raw: dict) -> dict:
             "doc_no": doc.get("document_no", ""),
             "title": doc.get("document_title", ""),
             "file_name": doc.get("doc_name", ""),
+            "doc_url": doc.get("doc_url", ""),
             "revision": doc.get("revision", ""),
             "version": doc.get("version", 1),
             "is_current": bool(doc.get("is_current", 1)),
