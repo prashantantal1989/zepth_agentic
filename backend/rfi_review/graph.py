@@ -227,9 +227,11 @@ async def load_rfi(state: RFIReviewState) -> dict:
 
     # Extract dc_discipline (numeric element_value ID) from the details response.
     # It may be at the top level of data or inside a nested rfi_list entry.
+    rfi_list = data.get("rfi_list")
+    rfi_list_first = (rfi_list[0] if isinstance(rfi_list, list) and rfi_list else {})
     dc_discipline = (
         data.get("dc_discipline")
-        or ((data.get("rfi_list") or [{}])[0]).get("dc_discipline")
+        or rfi_list_first.get("dc_discipline")
     )
     if dc_discipline:
         try:
