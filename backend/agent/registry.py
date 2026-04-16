@@ -29,6 +29,7 @@ from backend.agent.electrical_spec_prompt import ELECTRICAL_DESIGN_AUDIT_SYSTEM_
 from backend.agent.ts_landscape_prompt import LANDSCAPE_DESIGN_AUDIT_SYSTEM_PROMPT
 from backend.agent.ts_structure_prompt import STRUCTURAL_DESIGN_AUDIT_SYSTEM_PROMPT
 from backend.agent.submittal_review_prompt import SUBMITTAL_REVIEW_SYSTEM_PROMPT
+from backend.agent.rfi_review_prompt import RFI_REVIEW_SYSTEM_PROMPT
 from backend.tools.doc_register import create_doc_tools
 from backend.tools.submittal import create_submittal_tools
 from backend.tools.authority_approval import create_authority_approval_tools
@@ -181,6 +182,14 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
         "base_prompt": SUBMITTAL_REVIEW_SYSTEM_PROMPT,
         "tool_source": "rag_vision",
     },
+    "rfi_review": {
+        "name": "RFI Review Assistant",
+        "description": "Discuss AI-generated RFI reviews, clarify findings, suggest response text, and search project specifications",
+        "icon": "Sparkles",
+        "create_tools": create_submittal_review_tools,
+        "base_prompt": RFI_REVIEW_SYSTEM_PROMPT,
+        "tool_source": "rag_vision",
+    },
 }
 
 
@@ -196,6 +205,7 @@ AGENT_CATEGORIES: dict[str, list[str]] = {
     ],
     "review": [
         "submittal_review",
+        "rfi_review",
     ],
 }
 

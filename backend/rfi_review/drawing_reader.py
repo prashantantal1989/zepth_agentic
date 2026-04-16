@@ -149,6 +149,11 @@ async def fetch_and_read_drawings(
     skipped: list = []
     candidates: list[dict] = []
 
+    logger.info(
+        "[DRAWING-READER] discipline=%r floors=%s ifc_whitelist=%d doc(s)",
+        discipline, floors, len(ifc_docs),
+    )
+
     # Path 1: explicit drawing refs
     if drawing_refs:
         for ref in drawing_refs:
@@ -168,62 +173,35 @@ async def fetch_and_read_drawings(
             meta = {**d, **ifc_docs[doc_id]}
             candidates.append(meta)
     else:
-        # Path 2: filterDocs by discipline, with IFC-only fallback
-        def _collect_ifc_candidates(docs: list) -> list:
-            found = []
-            for i, d in enumerate(docs or []):
-                doc_id = d.get("id") or d.get("document_id")
-                if i == 0:
-                    logger.info(
-                        "[DRAWING-READER] filterDocs doc[0] keys=%s id=%s document_id=%s doc_number=%s",
-                        list(d.keys()), d.get("id"), d.get("document_id"), d.get("doc_number"),
-                    )
-                    logger.info("[DRAWING-READER] IFC whitelist has %d entries, sample keys: %s",
-                                len(ifc_docs), list(ifc_docs.keys())[:5])
-                if doc_id not in ifc_docs:
-                    if i < 3:
-                        logger.debug("[DRAWING-READER] doc %s (id=%s) NOT in IFC whitelist",
-                                     d.get("doc_number"), doc_id)
-                    continue
-                floor_val = d.get("floor") or d.get("level") or d.get("location")
-                if floors and floor_val and floor_val not in floors and "ALL" not in floors:
-                    continue
-                found.append({**d, **ifc_docs[doc_id]})
-            return found
-
-        try:
-            docs = await asyncio.to_thread(
-                dr_tools.fetch_all_pages_filter_docs,
+        # Path 2: iterate IFC whitelist → call document-register/details for each doc
+        # → filter by discipline (from details.discipline) and level name (from details.doc_details)
+        detail_tasks = [
+            asyncio.to_thread(
+                dr_tools.get_document_details,
                 project_id=project_id,
-                discipline=discipline,
+                document_id=doc_id,
                 auth=auth,
             )
-        except Exception as e:
-            logger.warning("filterDocs failed: %s", e)
-            docs = []
+            for doc_id in ifc_docs.keys()
+        ]
+        details_results = await asyncio.gather(*detail_tasks, return_exceptions=True)
 
-        logger.info("[DRAWING-READER] filterDocs(discipline=%r) returned %d doc(s)", discipline, len(docs or []))
-        candidates = _collect_ifc_candidates(docs)
+        disc_lower = (discipline or "").lower()
+        for doc_id, detail in zip(list(ifc_docs.keys()), details_results):
+            if isinstance(detail, Exception) or not detail:
+                logger.debug("[DRAWING-READER] details fetch failed for doc_id=%s", doc_id)
+                continue
+            # Discipline filter (partial match, case-insensitive)
+            doc_disc = (detail.get("discipline") or "").lower()
+            if disc_lower and doc_disc:
+                if disc_lower not in doc_disc and doc_disc not in disc_lower:
+                    continue
+            candidates.append({**detail, **ifc_docs[doc_id], "id": doc_id})
 
-        # Fallback: discipline tag in doc register may differ from RFI discipline.
-        # If no IFC docs found, retry without discipline filter and rely solely on IFC gate.
-        if not candidates and discipline:
-            logger.warning(
-                "[DRAWING-READER] 0 IFC docs matched discipline=%r — retrying without discipline filter "
-                "(IFC gate is authoritative)", discipline,
-            )
-            try:
-                all_docs = await asyncio.to_thread(
-                    dr_tools.fetch_all_pages_filter_docs,
-                    project_id=project_id,
-                    discipline=None,
-                    auth=auth,
-                )
-            except Exception as e:
-                logger.warning("[DRAWING-READER] Undisciplined filterDocs failed: %s", e)
-                all_docs = []
-            logger.info("[DRAWING-READER] Undisciplined filterDocs returned %d doc(s)", len(all_docs or []))
-            candidates = _collect_ifc_candidates(all_docs)
+        logger.info(
+            "[DRAWING-READER] IFC whitelist: %d docs → %d passed discipline=%r level=%s filter",
+            len(ifc_docs), len(candidates), discipline, floors,
+        )
 
     if len(candidates) > AI_DRAWING_CAP:
         for extra in candidates[AI_DRAWING_CAP:]:

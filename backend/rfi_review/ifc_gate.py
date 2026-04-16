@@ -29,6 +29,7 @@ async def build_ifc_docs(auth, project_id: int, contractor_id: int) -> dict:
             project_id=project_id,
             purpose_issue_filter=purpose,
             auth=auth,
+            to_company=contractor_id,
         ) or []
         logger.info("[IFC-GATE] getTransmittalByTab returned %d transmittal(s)", len(trs) if isinstance(trs, list) else 0)
         ifc_docs: dict[int, dict] = {}

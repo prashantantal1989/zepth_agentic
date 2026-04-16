@@ -45,6 +45,9 @@ async def run_rfi_review(
     )
     graph = _get_graph()
     start = time.time()
+    _sep = "=" * 65
+    logger.info("\n%s\n  RFI REVIEW AGENT v1.3  |  rfi_id=%s  project_id=%s\n%s",
+                _sep, rfi_id, project_id, _sep)
     initial = {
         "rfi_id": str(rfi_id),
         "project_id": int(project_id),
@@ -57,6 +60,8 @@ async def run_rfi_review(
     try:
         result = await graph.ainvoke(initial)
     except Exception as e:
+        logger.error("\n%s\n  RFI REVIEW AGENT  FAILED  |  rfi_id=%s  error=%s\n%s",
+                     _sep, rfi_id, e, _sep)
         logger.exception("rfi review graph failed: %s", e)
         # Mark AI review as failed (like submittal review pattern)
         try:
@@ -71,6 +76,9 @@ async def run_rfi_review(
     result["processing_time_ms"] = int((time.time() - start) * 1000)
     note = result.get("ai_review_note") or {}
     note["processing_time_ms"] = result["processing_time_ms"]
+    logger.info("\n%s\n  RFI REVIEW AGENT  DONE  |  rfi_id=%s  time=%dms  confidence=%s\n%s",
+                _sep, rfi_id, result["processing_time_ms"],
+                note.get("confidence_label", "?"), _sep)
     return note
 
 

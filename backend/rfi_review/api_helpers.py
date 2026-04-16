@@ -90,17 +90,20 @@ def add_response(
 
 # ── Transmittal (IFC gate) ─────────────────────────────────────────────────
 def get_transmittal_by_tab(
-    *, project_id: int, purpose_issue_filter: str, auth
+    *, project_id: int, purpose_issue_filter: str, auth, to_company: int = 0
 ) -> list:
+    payload: dict = {
+        "project_id": project_id,
+        "type": "sent",
+        "purpose_issue_filter": purpose_issue_filter,
+        "status": "Published",
+    }
+    if to_company:
+        payload["to_company"] = to_company
     r = _post(
         "/transmittal/getTransmittalByTab",
         auth,
-        {
-            "project_id": project_id,
-            "type": "sent",
-            "purpose_issue_filter": purpose_issue_filter,
-            "status": "Published",
-        },
+        payload,
         "transmittal by-tab",
     )
     if isinstance(r, dict):
@@ -177,14 +180,27 @@ def get_discipline_filter(*, project_id: int, discipline_name: str, auth) -> str
     return _json.dumps({"element_value": [val_id], "element_id": element_id})
 
 
+_FILTER_DOCS_PER_PAGE = 50
+
+
 def filter_docs(
-    *, project_id: int, discipline: str | None = None, page: int = 1, per_page: int = 50, auth
+    *, project_id: int, discipline: str | None = None, page: int = 1,
+    per_page: int = _FILTER_DOCS_PER_PAGE, auth
 ) -> dict:
+    """Return the full filterDocs response dict (includes total_page_number for pagination).
+
+    NOTE: does NOT use _post() because _post() unwraps r["data"] to a list,
+    which would strip the pagination fields needed by fetch_all_pages_filter_docs.
+    """
+    headers = auth.get_auth_headers()
+    token = auth.get_valid_token()
     payload: dict = {
+        "user_id": str(auth.user_id),
+        "token": token,
         "project_id": project_id,
         "filter_type": "register",
         "length": per_page,
-        "page": page,
+        "page_number": page,
         "get_previous_check": 0,
         "sort_by": "desc",
         "sort_column_idx": None,
@@ -193,10 +209,13 @@ def filter_docs(
         disc_filter = get_discipline_filter(project_id=project_id, discipline_name=discipline, auth=auth)
         if disc_filter:
             payload["discipline"] = disc_filter
-        # If discipline lookup fails, proceed without discipline filter
-    return _post(
-        "/document-register/filterDocs", auth, payload, "doc_register filterDocs"
-    ) or {}
+    r = safe_request(
+        "POST", f"{_base()}/document-register/filterDocs",
+        headers=headers, json=payload, context="doc_register filterDocs",
+    )
+    if isinstance(r, dict) and r.get("status") == "success":
+        return r  # full dict: {status, data, document_count, total_page_number, current_page}
+    return {}
 
 
 def fetch_all_pages_filter_docs(*, project_id: int, discipline: Any = None, auth) -> list:
@@ -206,14 +225,14 @@ def fetch_all_pages_filter_docs(*, project_id: int, discipline: Any = None, auth
         resp = filter_docs(project_id=project_id, discipline=discipline, page=page, auth=auth)
         if not isinstance(resp, dict):
             break
-        docs = resp.get("documents") or resp.get("data") or []
+        docs = resp.get("data") or []
         if not docs:
             break
         out.extend(docs)
-        last = resp.get("last_page")
-        if last and page >= int(last):
+        total_pages = resp.get("total_page_number")
+        if total_pages and page >= int(total_pages):
             break
-        if len(docs) < 50:
+        if len(docs) < _FILTER_DOCS_PER_PAGE:
             break
         page += 1
         if page > 20:
@@ -267,7 +286,7 @@ def download_doc_details(*, project_id: int, document_id: int, auth) -> bytes | 
 
 def get_doc_by_number(*, project_id: int, doc_number: str, auth) -> dict | None:
     resp = filter_docs(project_id=project_id, auth=auth)
-    docs = resp.get("documents") if isinstance(resp, dict) else None
+    docs = resp.get("data") if isinstance(resp, dict) else None
     for d in docs or []:
         if (d.get("doc_number") or d.get("document_number")) == doc_number:
             return d
@@ -280,7 +299,7 @@ def get_documents_search(*, project_id: int, discipline: str, query: str, auth) 
         "project_id": project_id,
         "filter_type": "register",
         "length": 50,
-        "page": 1,
+        "page_number": 1,
         "get_previous_check": 0,
         "sort_by": "desc",
         "sort_column_idx": None,
@@ -294,6 +313,36 @@ def get_documents_search(*, project_id: int, discipline: str, query: str, auth) 
     return _post(
         "/document-register/filterDocs", auth, payload, "doc_register search"
     ) or {}
+
+
+def get_document_details(*, project_id: int, document_id: int, auth) -> dict | None:
+    """POST /document-register/details → returns full document record with doc_details.
+
+    Used to get discipline and Levels for IFC-whitelisted docs.
+    Response: data.document_details[0] has .discipline and .doc_details[]
+    """
+    resp = _post(
+        "/document-register/details",
+        auth,
+        {"document_id": document_id, "project_id": project_id},
+        "doc_register details",
+    )
+    if not isinstance(resp, dict):
+        return None
+    docs = resp.get("document_details") or []
+    return docs[0] if docs else None
+
+
+def extract_doc_level(doc: dict) -> str | None:
+    """Extract the Levels value from a document's doc_details list.
+
+    Looks for the item where details_name == 'Levels' and returns details_value
+    (e.g. 'Amenity Level', 'Level 01').
+    """
+    for detail in (doc.get("doc_details") or []):
+        if (detail.get("details_name") or "").strip().lower() == "levels":
+            return detail.get("details_value")
+    return None
 
 
 # ── RFI AI Review APIs ────────────────────────────────────────────────────

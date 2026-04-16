@@ -37,6 +37,12 @@ from backend.rfi_review import api_helpers as rfi_tools
 logger = logging.getLogger(__name__)
 _enc = tiktoken.get_encoding("cl100k_base")
 
+_SEP = "=" * 30
+
+
+def _banner(label: str) -> str:
+    return f"\n{_SEP}\n{label}\n{_SEP}"
+
 
 def _tok(s: str) -> int:
     return len(_enc.encode(s or ""))
@@ -203,7 +209,7 @@ async def load_rfi(state: RFIReviewState) -> dict:
     pid = state["project_id"]
     rfi_id = state["rfi_id"]
 
-    logger.info("[RFI-REVIEW] ── Node 1: load_rfi ── rfi_id=%s project_id=%s", rfi_id, pid)
+    logger.info(_banner(f"Node 1 ── load_rfi  |  rfi_id={rfi_id}  project_id={pid}"))
 
     # Mark AI review status as "processing" immediately
     try:
@@ -263,37 +269,18 @@ async def load_rfi(state: RFIReviewState) -> dict:
         state.get("selected_rag_agents", []),
     )
 
-    # ── Fetch AI Review reference docs (specs + rfi_attachments + linked) ──
-    try:
-        ai_review_docs = await asyncio.to_thread(
-            rfi_tools.get_ai_review_docs, rfi_id=rfi_id, auth=auth,
-        )
-    except Exception as e:
-        logger.warning("[RFI-REVIEW] get_ai_review_docs failed: %s", e)
-        ai_review_docs = {}
-
-    specs_list = ai_review_docs.get("specifications") or []
-    rfi_att_list = ai_review_docs.get("rfi_attachments") or []
-    linked_list = ai_review_docs.get("linked_documents") or []
-    logger.info(
-        "[RFI-REVIEW] AI review docs: specs=%d, rfi_attachments=%d, linked=%d",
-        len(specs_list), len(rfi_att_list), len(linked_list),
-    )
-
-    # Log raw keys from each doc source so we know what fields are available
-    logger.info("[N1] ── Doc source field audit ──")
-    for label, items in [("q_docs(rfi-attachment)", q_docs if isinstance(q_docs, list) else []),
-                          ("specs", specs_list), ("rfi_attachments", rfi_att_list), ("linked", linked_list)]:
-        if items:
-            logger.info("[N1] %s[0] keys: %s  sample: doc_reg_id=%s dc_documents_id=%s doc_url=%s",
-                        label, list(items[0].keys()),
-                        items[0].get("doc_reg_id"), items[0].get("dc_documents_id"),
-                        str(items[0].get("doc_url", ""))[:60])
-        else:
-            logger.info("[N1] %s: EMPTY (0 items)", label)
-
     # RFI attachments (main docs from getQuestionDocs) — source="rfi" → CDN: rfi/docs/{doc_url}
+    # Note: get-ai-review-docs (admin-selected specs) is skipped — review uses IFC transmittal docs only
     q_list = q_docs if isinstance(q_docs, list) else []
+    logger.info("[N1] ── Doc source field audit ──")
+    if q_list:
+        logger.info("[N1] q_docs(rfi-attachment)[0] keys: %s  sample: doc_reg_id=%s dc_documents_id=%s doc_url=%s",
+                    list(q_list[0].keys()),
+                    q_list[0].get("doc_reg_id"), q_list[0].get("dc_documents_id"),
+                    str(q_list[0].get("doc_url", ""))[:60])
+    else:
+        logger.info("[N1] q_docs(rfi-attachment): EMPTY (0 items)")
+
     logger.info("[N1] Queuing %d RFI attachment(s) for download (source=rfi):", len(q_list))
     for i, d in enumerate(q_list):
         logger.info("[N1]   att[%d] name=%r dc_documents_id=%s doc_url=%s ext=%s",
@@ -305,25 +292,9 @@ async def load_rfi(state: RFIReviewState) -> dict:
         for d in q_list
     ]
 
-    # AI review reference docs (specs + linked) — source="doc_register" → CDN: doc_mgmt/{pid}/docs/{doc_url}
-    ref_list = specs_list + linked_list
-    logger.info("[N1] Queuing %d AI ref doc(s) for download (source=doc_register):", len(ref_list))
-    for i, d in enumerate(ref_list):
-        logger.info("[N1]   ref[%d] name=%r doc_reg_id=%s dc_documents_id=%s doc_url=%s",
-                    i, d.get("doc_name") or d.get("document_name"),
-                    d.get("doc_reg_id"), d.get("dc_documents_id"),
-                    str(d.get("doc_url", ""))[:60])
-    ref_tasks = [
-        _extract_text_from_doc(d, auth, pid, source="doc_register")
-        for d in ref_list
-    ]
-
-    # Run all downloads in parallel
-    logger.info("[N1] Starting parallel download of %d total doc(s)...", len(attachment_tasks) + len(ref_tasks))
-    all_results = await asyncio.gather(
-        *(attachment_tasks + ref_tasks), return_exceptions=True
-    )
-    # Log exceptions and per-doc results
+    # Run downloads in parallel
+    logger.info("[N1] Starting parallel download of %d doc(s)...", len(attachment_tasks))
+    all_results = await asyncio.gather(*attachment_tasks, return_exceptions=True)
     for i, r in enumerate(all_results):
         if isinstance(r, Exception):
             logger.error("[N1] Doc extraction task[%d] raised exception: %s", i, r)
@@ -332,15 +303,14 @@ async def load_rfi(state: RFIReviewState) -> dict:
         else:
             logger.info("[N1] Doc extraction task[%d] OK: name=%r chars=%d", i, r.get("name"), len(r.get("extracted_text", "")))
 
-    n_att = len(attachment_tasks)
-    attachment_texts = [r for r in all_results[:n_att] if isinstance(r, dict)]
-    ai_ref_doc_texts = [r for r in all_results[n_att:] if isinstance(r, dict)]
+    attachment_texts = [r for r in all_results if isinstance(r, dict)]
+    ai_ref_doc_texts: list = []  # skipped — get-ai-review-docs removed
 
     logger.info(
-        "[N1] ── RESULT: %d/%d RFI attachment(s) extracted, %d/%d AI ref doc(s) extracted ──",
+        "[N1] RESULT: %d/%d RFI attachment(s) extracted",
         len(attachment_texts), len(q_list),
-        len(ai_ref_doc_texts), len(ref_list),
     )
+    logger.info(_banner("Node 1 ── load_rfi  COMPLETE"))
 
     return {
         "rfi_data": data,
@@ -359,7 +329,7 @@ _REV_RE = re.compile(
 
 
 async def detect_revision(state: RFIReviewState) -> dict:
-    logger.info("[N2] ── Node 2: detect_revision ──")
+    logger.info(_banner("Node 2 ── detect_revision"))
     data = state.get("rfi_data", {})
     text = f"{data.get('title','')} {data.get('description','')}"
     m = _REV_RE.search(text)
@@ -370,16 +340,20 @@ async def detect_revision(state: RFIReviewState) -> dict:
         prior = data.get("previous_rfi_id") or data.get("prior_rfi_id")
         result = {"is_revision": True, "prior_rfi_id": prior}
         logger.info("[N2] Revision keyword matched: %r — is_revision=True prior_rfi_id=%s", m.group(), prior)
+    logger.info(_banner("Node 2 ── detect_revision  COMPLETE"))
     return result
 
 
 # ── Node 3 ─────────────────────────────────────────────────────────────────
 async def duplicate_check(state: RFIReviewState) -> dict:
-    logger.info("[N3] ── Node 3: duplicate_check ── (v1 placeholder — Qdrant closed-RFI index not yet populated)")
+    logger.info(_banner("Node 3 ── duplicate_check"))
+    logger.info("[N3] v1 placeholder — Qdrant closed-RFI index not yet populated")
     if state.get("is_revision"):
         logger.info("[N3] Skipping duplicate check — RFI is a revision")
+        logger.info(_banner("Node 3 ── duplicate_check  COMPLETE"))
         return {"duplicate_match": None}
     logger.info("[N3] duplicate_match=None (v1: no closed RFI index search)")
+    logger.info(_banner("Node 3 ── duplicate_check  COMPLETE"))
     return {"duplicate_match": None}
 
 
@@ -389,7 +363,7 @@ async def retrieval_planner(state: RFIReviewState) -> dict:
     form = state.get("form_fields", {})
     data = state.get("rfi_data", {})
 
-    logger.info("[N4] ── Node 4: retrieval_planner ── model=%s", settings.rfi_planner_model)
+    logger.info(_banner(f"Node 4 ── retrieval_planner  |  model={settings.rfi_planner_model}"))
     logger.info("[N4] Input: rfi_type=%r discipline=%r floors=%s drawing_refs=%s spec_section=%r",
                 form.get("rfi_type"), form.get("discipline"), form.get("floors_selected"),
                 form.get("drawing_refs"), form.get("spec_section"))
@@ -440,6 +414,7 @@ async def retrieval_planner(state: RFIReviewState) -> dict:
         plan.get("fetch_materials"), plan.get("needs_doc_register_search"), plan.get("floor_required"),
     )
     logger.info("[N4] Planner reasoning: \"%s\"", plan.get("planner_reasoning", ""))
+    logger.info(_banner("Node 4 ── retrieval_planner  COMPLETE"))
 
     return {
         "retrieval_plan": plan,
@@ -450,9 +425,10 @@ async def retrieval_planner(state: RFIReviewState) -> dict:
 # ── Node 5 ─────────────────────────────────────────────────────────────────
 async def validate_plan(state: RFIReviewState) -> dict:
     floors = state.get("form_fields", {}).get("floors_selected", [])
-    logger.info("[N5] ── Node 5: validate_plan ── floor_required=%s floors_selected=%s", state.get("floor_required"), floors)
+    logger.info(_banner(f"Node 5 ── validate_plan  |  floor_required={state.get('floor_required')}  floors={floors}"))
     if state.get("floor_required") and not floors:
         logger.warning("[N5] EARLY STOP: Clash/Discrepancy RFI with no floors selected — cannot retrieve drawings")
+        logger.info(_banner("Node 5 ── validate_plan  EARLY STOP"))
         return {
             "flags": ["floor_required"],
             "confidence_score": 0.0,
@@ -464,8 +440,10 @@ async def validate_plan(state: RFIReviewState) -> dict:
         }
     if state.get("floor_required") and floors:
         logger.info("[N5] floor_required=True but floors=%s exist — overriding to floor_required=False, continuing", floors)
+        logger.info(_banner("Node 5 ── validate_plan  COMPLETE"))
         return {"floor_required": False}
     logger.info("[N5] Plan valid — proceeding to retrieval")
+    logger.info(_banner("Node 5 ── validate_plan  COMPLETE"))
     return {}
 
 
@@ -475,7 +453,7 @@ async def execute_retrieval(state: RFIReviewState) -> dict:
         logger.info("[N6] Skipping — _early_stop=True")
         return {}
 
-    logger.info("[N6] ── Node 6: execute_retrieval ──")
+    logger.info(_banner("Node 6 ── execute_retrieval"))
 
     plan = state.get("retrieval_plan", {})
     auth = state["auth"]
@@ -629,6 +607,7 @@ async def execute_retrieval(state: RFIReviewState) -> dict:
     dr_docs = (dr_data.get("documents") or []) if isinstance(dr_data, dict) else []
     logger.info("[N6]   Doc register search: %d doc(s) found", len(dr_docs))
     logger.info("[N6]   Flags after retrieval: %s", flags)
+    logger.info(_banner("Node 6 ── execute_retrieval  COMPLETE"))
 
     return {
         "ifc_docs": ifc_docs,
@@ -646,7 +625,7 @@ async def execute_retrieval(state: RFIReviewState) -> dict:
 async def gap_analysis(state: RFIReviewState) -> dict:
     is_rev = state.get("is_revision")
     prior_id = state.get("prior_rfi_id")
-    logger.info("[N7] ── Node 7: gap_analysis ── is_revision=%s prior_rfi_id=%s", is_rev, prior_id)
+    logger.info(_banner(f"Node 7 ── gap_analysis  |  is_revision={is_rev}  prior_rfi_id={prior_id}"))
 
     if state.get("_early_stop"):
         logger.info("[N7] Skipping — _early_stop=True")
@@ -690,6 +669,7 @@ async def gap_analysis(state: RFIReviewState) -> dict:
         summary=gap.get("summary", ""),
         still_missing=", ".join(gap.get("still_missing", []) or []),
     )
+    logger.info(_banner("Node 7 ── gap_analysis  COMPLETE"))
     return {"prior_rfi_data": {"responses": prior}, "gap_analysis": gap, "gap_context": ctx}
 
 
@@ -782,7 +762,7 @@ async def assemble_and_draft(state: RFIReviewState) -> dict:
         return {}
 
     settings = get_settings()
-    logger.info("[N8] ── Node 8: assemble_and_draft ──")
+    logger.info(_banner("Node 8 ── assemble_and_draft"))
 
     context, used = _assemble_context(state)
     logger.info("[N8] Context: %d tokens assembled (cap=%d)", used, AI_CONTEXT_TOKEN_CAP)
@@ -835,8 +815,9 @@ async def assemble_and_draft(state: RFIReviewState) -> dict:
         score -= 0.15
     score = max(0.0, min(1.0, score))
 
-    logger.info("[N8] ── DONE: draft=%d chars, confidence=%.2f (%s), flags=%s ──",
+    logger.info("[N8] DONE: draft=%d chars, confidence=%.2f (%s), flags=%s",
                 len(draft or ""), score, confidence_label(score), flags)
+    logger.info(_banner("Node 8 ── assemble_and_draft  COMPLETE"))
 
     return {
         "assembled_context": context,
@@ -849,7 +830,7 @@ async def assemble_and_draft(state: RFIReviewState) -> dict:
 
 # ── Node 9 ─────────────────────────────────────────────────────────────────
 async def format_and_post(state: RFIReviewState) -> dict:
-    logger.info("[N9] ── Node 9: format_and_post ──")
+    logger.info(_banner("Node 9 ── format_and_post"))
 
     citations = []
     drawings_reviewed = []
@@ -894,6 +875,20 @@ async def format_and_post(state: RFIReviewState) -> dict:
         "draft_response": state.get("draft_response"),
         "processing_time_ms": processing_time_ms,
         "agent_version": AGENT_VERSION,
+        "selected_rag_agents": state.get("selected_rag_agents", []),
+        "rfi_attachments_used": [
+            {"name": a.get("name", "")}
+            for a in (state.get("attachment_texts") or [])
+        ],
+        "ifc_transmittals": list({
+            d.get("transmittal_ref", "")
+            for d in (state.get("ifc_docs") or {}).values()
+            if d.get("transmittal_ref")
+        }),
+        "ifc_docs_checked": [
+            {"doc_number": d.get("doc_number", ""), "transmittal_ref": d.get("transmittal_ref", "")}
+            for d in (state.get("ifc_docs") or {}).values()
+        ],
     }
 
     # Post to Zepth (unless dry-run)
@@ -936,8 +931,9 @@ async def format_and_post(state: RFIReviewState) -> dict:
         logger.error("[N9] addResponse: FAILED — %s", e)
         note.setdefault("flags", []).append("post_response_failed")
 
-    logger.info("[N9] ── COMPLETE ── total_time=%dms confidence=%s flags=%s ──",
+    logger.info("[N9] COMPLETE: total_time=%dms  confidence=%s  flags=%s",
                 processing_time_ms, confidence_label(score), note.get("flags", []))
+    logger.info(_banner("Node 9 ── format_and_post  COMPLETE"))
 
     return {"ai_review_note": note}
 
