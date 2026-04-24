@@ -70,6 +70,9 @@ async def plan_queries_node(state: SupervisorState) -> dict:
     )
 
     descriptions = get_agent_descriptions()
+    agent_filter_prefix = state.get("agent_filter_prefix")
+    if agent_filter_prefix:
+        descriptions = {k: v for k, v in descriptions.items() if k.startswith(agent_filter_prefix)}
     catalog_lines = []
     for agent_id, info in descriptions.items():
         catalog_lines.append(
@@ -143,9 +146,11 @@ async def plan_queries_node(state: SupervisorState) -> dict:
     except json.JSONDecodeError:
         logger.error("Failed to parse query plan JSON: %.200s", raw)
         # Fallback: single-agent delegation
+        agent_filter_prefix = state.get("agent_filter_prefix")
+        fallback_agent = "core_document_register" if agent_filter_prefix == "core_" else "doc_register"
         plan = {
-            "reasoning": "Failed to parse plan, defaulting to doc_register",
-            "queries": [{"agent": "doc_register", "question": user_query, "purpose": "fallback"}],
+            "reasoning": f"Failed to parse plan, defaulting to {fallback_agent}",
+            "queries": [{"agent": fallback_agent, "question": user_query, "purpose": "fallback"}],
             "synthesis_strategy": "relay",
         }
 

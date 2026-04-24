@@ -76,6 +76,7 @@ class SupervisorChatRequest(BaseModel):
     user_id: str
     client_id: str = ""
     analysis_mode: Optional[str] = None
+    platform: Optional[str] = None  # "core" → filter catalog to core_ agents only
 
 
 class SupervisorChatResponse(BaseModel):

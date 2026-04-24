@@ -48,6 +48,52 @@ from backend.tools.ts_landscape import create_ts_landscape_tools
 from backend.tools.ts_structure import create_ts_structure_tools
 from backend.tools.submittal_review import create_submittal_review_tools
 from backend.tools.analysis_report import create_analysis_tools
+from backend.platforms.zepth_core.prompts.doc_register import CORE_DOC_REGISTER_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.transmittal import CORE_TRANSMITTAL_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.mail import CORE_MAIL_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.rfi import CORE_RFI_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.submittal import CORE_SUBMITTAL_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.authority_approval import CORE_APPROVAL_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.meeting_minutes import CORE_MEETING_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.inspections import CORE_INSPECTIONS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.hse_audits import CORE_HSE_AUDITS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.ncr import CORE_NCR_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.safety_violations import CORE_SAFETY_VIOLATIONS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.site_instructions import CORE_SITE_INSTRUCTIONS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.site_observations import CORE_SITE_OBSERVATIONS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.material_inspections import CORE_MATERIAL_INSPECTIONS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.incidents import CORE_INCIDENTS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.activities import CORE_ACTIVITIES_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.site_materials import CORE_SITE_MATERIALS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.site_photos import CORE_SITE_PHOTOS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.issues import CORE_ISSUES_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.attendance import CORE_ATTENDANCE_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.timecards import CORE_TIMECARDS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.toolbox_meetings import CORE_TOOLBOX_MEETINGS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.daily_reports import CORE_DAILY_REPORTS_SYSTEM_PROMPT
+from backend.platforms.zepth_core.tools.doc_register import create_core_doc_tools
+from backend.platforms.zepth_core.tools.transmittal import create_core_transmittal_tools
+from backend.platforms.zepth_core.tools.mail import create_core_mail_tools
+from backend.platforms.zepth_core.tools.rfi import create_core_rfi_tools
+from backend.platforms.zepth_core.tools.submittal import create_core_submittal_tools
+from backend.platforms.zepth_core.tools.authority_approval import create_core_approval_tools
+from backend.platforms.zepth_core.tools.meeting_minutes import create_core_meeting_tools
+from backend.platforms.zepth_core.tools.inspections import create_core_inspections_tools
+from backend.platforms.zepth_core.tools.hse_audits import create_core_hse_audits_tools
+from backend.platforms.zepth_core.tools.ncr import create_core_ncr_tools
+from backend.platforms.zepth_core.tools.safety_violations import create_core_safety_violations_tools
+from backend.platforms.zepth_core.tools.site_instructions import create_core_site_instructions_tools
+from backend.platforms.zepth_core.tools.site_observations import create_core_site_observations_tools
+from backend.platforms.zepth_core.tools.material_inspections import create_core_material_inspections_tools
+from backend.platforms.zepth_core.tools.incidents import create_core_incidents_tools
+from backend.platforms.zepth_core.tools.activities import create_core_activities_tools
+from backend.platforms.zepth_core.tools.site_materials import create_core_site_materials_tools
+from backend.platforms.zepth_core.tools.site_photos import create_core_site_photos_tools
+from backend.platforms.zepth_core.tools.issues import create_core_issues_tools
+from backend.platforms.zepth_core.tools.attendance import create_core_attendance_tools
+from backend.platforms.zepth_core.tools.timecards import create_core_timecards_tools
+from backend.platforms.zepth_core.tools.toolbox_meetings import create_core_toolbox_meetings_tools
+from backend.platforms.zepth_core.tools.daily_reports import create_core_daily_reports_tools
 from backend.agent.analysis_prompt import ANALYSIS_TOOL_PROMPT_ADDON
 
 logger = logging.getLogger(__name__)
@@ -59,6 +105,169 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
         "icon": "FileText",
         "create_tools": create_doc_tools,
         "base_prompt": DOC_REGISTER_SYSTEM_PROMPT,
+    },
+    "core_document_register": {
+        "name": "Document Register",
+        "description": "Query Zepth Core document register (Supabase)",
+        "icon": "FileText",
+        "create_tools": create_core_doc_tools,
+        "base_prompt": CORE_DOC_REGISTER_SYSTEM_PROMPT,
+    },
+    "core_transmittal": {
+        "name": "Core Transmittal",
+        "description": "Query transmittals and document distribution on Zepth Core",
+        "icon": "Send",
+        "create_tools": create_core_transmittal_tools,
+        "base_prompt": CORE_TRANSMITTAL_SYSTEM_PROMPT,
+    },
+    "core_mail_intelligence": {
+        "name": "Core Mail Intelligence",
+        "description": "Query project correspondence and email threads on Zepth Core",
+        "icon": "Mail",
+        "create_tools": create_core_mail_tools,
+        "base_prompt": CORE_MAIL_SYSTEM_PROMPT,
+    },
+    "core_rfi": {
+        "name": "Core RFI",
+        "description": "Query RFIs, responses, and resolution status on Zepth Core",
+        "icon": "HelpCircle",
+        "create_tools": create_core_rfi_tools,
+        "base_prompt": CORE_RFI_SYSTEM_PROMPT,
+    },
+    "core_submittal": {
+        "name": "Core Submittal",
+        "description": "Query submittals, approvals, and review responses on Zepth Core",
+        "icon": "ClipboardCheck",
+        "create_tools": create_core_submittal_tools,
+        "base_prompt": CORE_SUBMITTAL_SYSTEM_PROMPT,
+    },
+    "core_authority_approval": {
+        "name": "Core Authority Approval",
+        "description": "Query regulatory approvals, permits, and NOCs on Zepth Core",
+        "icon": "Landmark",
+        "create_tools": create_core_approval_tools,
+        "base_prompt": CORE_APPROVAL_SYSTEM_PROMPT,
+    },
+    "core_meeting_minutes": {
+        "name": "Core Meeting Minutes",
+        "description": "Query meeting minutes, attendees, and action items on Zepth Core",
+        "icon": "CalendarDays",
+        "create_tools": create_core_meeting_tools,
+        "base_prompt": CORE_MEETING_SYSTEM_PROMPT,
+    },
+    # ── Quality & Safety ──────────────────────────────────────────────────────
+    "core_inspections": {
+        "name": "Inspections",
+        "description": "Query site inspections, checklist results, and inspection status on Zepth Core",
+        "icon": "ClipboardList",
+        "create_tools": create_core_inspections_tools,
+        "base_prompt": CORE_INSPECTIONS_SYSTEM_PROMPT,
+    },
+    "core_hse_audits": {
+        "name": "HSE Audits",
+        "description": "Query HSE audits, findings, scores, and audit schedules on Zepth Core",
+        "icon": "ShieldCheck",
+        "create_tools": create_core_hse_audits_tools,
+        "base_prompt": CORE_HSE_AUDITS_SYSTEM_PROMPT,
+    },
+    "core_ncr": {
+        "name": "NCR",
+        "description": "Query Non-Conformance Reports, severity, and corrective actions on Zepth Core",
+        "icon": "XCircle",
+        "create_tools": create_core_ncr_tools,
+        "base_prompt": CORE_NCR_SYSTEM_PROMPT,
+    },
+    "core_safety_violations": {
+        "name": "Safety Violations",
+        "description": "Query safety violations, types, and resolution status on Zepth Core",
+        "icon": "AlertOctagon",
+        "create_tools": create_core_safety_violations_tools,
+        "base_prompt": CORE_SAFETY_VIOLATIONS_SYSTEM_PROMPT,
+    },
+    "core_site_instructions": {
+        "name": "Site Instructions",
+        "description": "Query site instructions, acknowledgements, and open directives on Zepth Core",
+        "icon": "FileWarning",
+        "create_tools": create_core_site_instructions_tools,
+        "base_prompt": CORE_SITE_INSTRUCTIONS_SYSTEM_PROMPT,
+    },
+    "core_site_observations": {
+        "name": "Site Observations",
+        "description": "Query site observations, categories (positive/negative), and actions on Zepth Core",
+        "icon": "ScanEye",
+        "create_tools": create_core_site_observations_tools,
+        "base_prompt": CORE_SITE_OBSERVATIONS_SYSTEM_PROMPT,
+    },
+    "core_material_inspections": {
+        "name": "Material Inspections",
+        "description": "Query material inspections, pass/fail results, and batch details on Zepth Core",
+        "icon": "Package",
+        "create_tools": create_core_material_inspections_tools,
+        "base_prompt": CORE_MATERIAL_INSPECTIONS_SYSTEM_PROMPT,
+    },
+    "core_incidents": {
+        "name": "Incidents",
+        "description": "Query site incidents, severity, investigation status, and corrective actions on Zepth Core",
+        "icon": "Siren",
+        "create_tools": create_core_incidents_tools,
+        "base_prompt": CORE_INCIDENTS_SYSTEM_PROMPT,
+    },
+    # ── Site Operations ───────────────────────────────────────────────────────
+    "core_activities": {
+        "name": "Activities",
+        "description": "Query site activities, progress, discipline assignments, and schedules on Zepth Core",
+        "icon": "Activity",
+        "create_tools": create_core_activities_tools,
+        "base_prompt": CORE_ACTIVITIES_SYSTEM_PROMPT,
+    },
+    "core_site_materials": {
+        "name": "Site Materials",
+        "description": "Query site material inventory, stock levels, and supplier info on Zepth Core",
+        "icon": "Boxes",
+        "create_tools": create_core_site_materials_tools,
+        "base_prompt": CORE_SITE_MATERIALS_SYSTEM_PROMPT,
+    },
+    "core_site_photos": {
+        "name": "Site Photos",
+        "description": "Query site photos, albums, upload history, and tags on Zepth Core",
+        "icon": "Camera",
+        "create_tools": create_core_site_photos_tools,
+        "base_prompt": CORE_SITE_PHOTOS_SYSTEM_PROMPT,
+    },
+    "core_issues": {
+        "name": "Issues",
+        "description": "Query project issues, priority, assignment, and resolution status on Zepth Core",
+        "icon": "CircleAlert",
+        "create_tools": create_core_issues_tools,
+        "base_prompt": CORE_ISSUES_SYSTEM_PROMPT,
+    },
+    "core_attendance": {
+        "name": "Attendance",
+        "description": "Query daily site attendance, headcount, and contractor workforce data on Zepth Core",
+        "icon": "Users",
+        "create_tools": create_core_attendance_tools,
+        "base_prompt": CORE_ATTENDANCE_SYSTEM_PROMPT,
+    },
+    "core_timecards": {
+        "name": "Timecards",
+        "description": "Query worker timecards, hours logged, and approval status on Zepth Core",
+        "icon": "Clock",
+        "create_tools": create_core_timecards_tools,
+        "base_prompt": CORE_TIMECARDS_SYSTEM_PROMPT,
+    },
+    "core_toolbox_meetings": {
+        "name": "Toolbox Meetings",
+        "description": "Query toolbox meetings, safety briefing topics, and attendee records on Zepth Core",
+        "icon": "Wrench",
+        "create_tools": create_core_toolbox_meetings_tools,
+        "base_prompt": CORE_TOOLBOX_MEETINGS_SYSTEM_PROMPT,
+    },
+    "core_daily_reports": {
+        "name": "Daily Reports",
+        "description": "Query daily site reports, manpower, weather, and activity summaries on Zepth Core",
+        "icon": "BookOpen",
+        "create_tools": create_core_daily_reports_tools,
+        "base_prompt": CORE_DAILY_REPORTS_SYSTEM_PROMPT,
     },
     "submittal": {
         "name": "Submittals",
@@ -197,6 +406,33 @@ AGENT_CATEGORIES: dict[str, list[str]] = {
     "domain": [
         "doc_register", "submittal", "authority_approval",
         "rfi", "risk_module", "mail", "transmittal",
+    ],
+    "core": [
+        "core_document_register",
+        "core_transmittal",
+        "core_mail_intelligence",
+        "core_rfi",
+        "core_submittal",
+        "core_authority_approval",
+        "core_meeting_minutes",
+        # Quality & Safety
+        "core_inspections",
+        "core_hse_audits",
+        "core_ncr",
+        "core_safety_violations",
+        "core_site_instructions",
+        "core_site_observations",
+        "core_material_inspections",
+        "core_incidents",
+        # Site Operations
+        "core_activities",
+        "core_site_materials",
+        "core_site_photos",
+        "core_issues",
+        "core_attendance",
+        "core_timecards",
+        "core_toolbox_meetings",
+        "core_daily_reports",
     ],
     "compliance_rag": [
         "fidic_contract", "dubai_building_code", "green_building", "osh_code",

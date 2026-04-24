@@ -15,6 +15,8 @@ class SupervisorState(TypedDict):
     # Auth context (passed through for agent construction)
     auth: object
     base_url: str
+    core_base_url: str          # URL for core_* agents (http://localhost:4000/api)
+    agent_filter_prefix: Optional[str]  # e.g. "core_" restricts catalog to core_ agents
     llm: object
     projects: list
     project_context: Optional[dict]

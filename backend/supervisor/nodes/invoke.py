@@ -16,6 +16,7 @@ AGENT_TIMEOUT_SECONDS = 30
 PARALLEL_BATCH_TIMEOUT = 45
 
 _CHART_KEYWORDS = ("chart", "graph", "pie", "donut", "trend", "visualiz", "analytics", "distribution")
+_CORE_PREFIXES = ("core_", "edge_", "vec_")
 
 
 _ANALYSIS_SUFFIX = (
@@ -38,13 +39,15 @@ async def _invoke_agent(
     user_profile: dict | None = None,
     project_context: dict | None = None,
     analysis_mode: str | None = None,
+    core_base_url: str = "",
 ) -> tuple[str, str | None, str | None]:
     """Invoke a single agent and return (agent_id, response, error)."""
+    effective_url = core_base_url if (core_base_url and agent_id.startswith(_CORE_PREFIXES)) else base_url
     try:
         agent = build_agent(
             agent_type=agent_id,
             auth=auth,
-            base_url=base_url,
+            base_url=effective_url,
             llm=llm,
             projects=projects,
             project_id=project_id,
@@ -103,6 +106,7 @@ async def invoke_single_node(state: SupervisorState) -> dict:
         user_profile=state.get("user_profile"),
         project_context=state.get("project_context"),
         analysis_mode=analysis_mode,
+        core_base_url=state.get("core_base_url", ""),
     )
 
     responses = {}
@@ -123,6 +127,7 @@ async def fan_out_parallel_node(state: SupervisorState) -> dict:
 
     auth = state["auth"]
     base_url = state["base_url"]
+    core_base_url = state.get("core_base_url", "")
     llm = state["llm"]
     projects = state["projects"]
     project_id = state.get("project_id", "")
@@ -148,6 +153,7 @@ async def fan_out_parallel_node(state: SupervisorState) -> dict:
             user_profile=user_profile,
             project_context=project_context,
             analysis_mode=analysis_mode,
+            core_base_url=core_base_url,
         )
         for q in queries
     ]

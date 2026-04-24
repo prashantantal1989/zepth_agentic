@@ -84,9 +84,17 @@ async def agent_chat(body: AgentChatRequest, request: Request):
     This is the endpoint called by the React frontend. Each request carries the
     user's token so the agent queries data the user has access to.
     """
-    base_url = request.app.state.base_url
     llm = request.app.state.llm
     settings = get_settings()
+
+    # Determine platform and select the correct API base URL
+    _NEW_PLATFORM_PREFIXES = ("core_", "edge_", "vec_")
+    _is_legacy_zepth = not body.agent_type.startswith(_NEW_PLATFORM_PREFIXES)
+
+    if _is_legacy_zepth:
+        base_url = request.app.state.base_url       # legacy PHP / Zepth SaaS API
+    else:
+        base_url = request.app.state.core_base_url  # Zepth Core Express :4000/api
 
     # Build per-request auth from the user's token
     user_auth = UserTokenAuth(
@@ -99,10 +107,29 @@ async def agent_chat(body: AgentChatRequest, request: Request):
 
     # Validate agent_type
     try:
-        # Fetch user's accessible projects and profile
-        project_data = fetch_user_projects(user_auth)
-        projects = project_data.get("projects", [])
-        user_profile = fetch_user_profile(user_auth)
+
+        if _is_legacy_zepth:
+            project_data = fetch_user_projects(user_auth)
+            projects = project_data.get("projects", [])
+            user_profile = fetch_user_profile(user_auth)
+        else:
+            # For new-platform agents (core_*, vec_*, edge_*) we skip the legacy
+            # PHP API calls entirely. Build a minimal project entry from the
+            # request so the prompt knows which project is current.
+            projects = [{
+                "project_id": body.project_id,
+                "project_name": f"Project {body.project_id}",
+                "project_code": "",
+            }]
+            project_data = {"projects": projects}
+            # Minimal user profile — user_id is known from the token
+            user_profile = {
+                "user_id": int(body.user_id),
+                "first_name": "",
+                "last_name": "",
+                "email": "",
+            }
+
         logger.info(
             "Fetched %d projects for agent prompt (user=%s, client=%s, agent=%s)",
             len(projects), body.user_id, body.client_id, body.agent_type,
@@ -333,12 +360,9 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
             "Supervisor: fetched %d projects (user=%s, client=%s)",
             len(projects), body.user_id, body.client_id,
         )
-    except Exception as exc:
-        logger.exception("Failed to fetch projects for supervisor")
-        raise HTTPException(
-            status_code=500,
-            detail="Sorry, something went wrong while loading your projects. Please try again later.",
-        )
+    except Exception:
+        logger.warning("PHP API unavailable; running supervisor without project context")
+        project_data, projects, user_profile = {}, [], {}
 
     # Build conversation history
     messages = []
@@ -363,6 +387,8 @@ async def supervisor_chat(body: SupervisorChatRequest, request: Request):
             "project_id": body.project_id,
             "auth": user_auth,
             "base_url": base_url,
+            "core_base_url": getattr(request.app.state, "core_base_url", ""),
+            "agent_filter_prefix": "core_" if body.platform == "core" else None,
             "llm": llm,
             "projects": projects,
             "project_context": project_data,
