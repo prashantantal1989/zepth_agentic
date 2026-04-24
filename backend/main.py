@@ -54,6 +54,7 @@ async def lifespan(app: FastAPI):
 
     # 4. Store on app.state
     app.state.base_url = settings.zepth_base_url
+    app.state.core_base_url = settings.core_api_base_url
     app.state.llm = llm
     app.state.qdrant_client = qdrant_client
     app.state.upload_dir = str(upload_dir)

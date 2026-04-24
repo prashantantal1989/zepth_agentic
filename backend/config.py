@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     vision_dpi: int = 150  # DPI for vision analysis images
     ocr_dpi: int = 300     # DPI for OCR of scanned PDFs
 
+    # Zepth Core (new platform) API base URL
+    core_api_base_url: str = "http://localhost:4000/api"
+
     # RFI Review agent settings (v1.3)
     zepth_service_token: str = ""
     zepth_webhook_secret: str = ""

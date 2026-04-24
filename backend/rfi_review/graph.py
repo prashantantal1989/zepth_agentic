@@ -859,6 +859,8 @@ async def format_and_post(state: RFIReviewState) -> dict:
     score = state.get("confidence_score", 0.0)
     processing_time_ms = int((time.time() - state.get("_start_time", time.time())) * 1000)
     logger.info("[N9] processing_time_ms=%d  confidence=%.2f (%s)", processing_time_ms, score, confidence_label(score))
+    _rfi_data = state.get("rfi_data") or {}
+    _form = (_rfi_data.get("form_fields") or {}) if isinstance(_rfi_data, dict) else {}
     note = {
         "rfi_id": state["rfi_id"],
         "project_id": state["project_id"],
@@ -875,18 +877,24 @@ async def format_and_post(state: RFIReviewState) -> dict:
         "draft_response": state.get("draft_response"),
         "processing_time_ms": processing_time_ms,
         "agent_version": AGENT_VERSION,
+        "rfi_type": _form.get("rfi_type", ""),
         "selected_rag_agents": state.get("selected_rag_agents", []),
         "rfi_attachments_used": [
             {"name": a.get("name", "")}
             for a in (state.get("attachment_texts") or [])
         ],
         "ifc_transmittals": list({
-            d.get("transmittal_ref", "")
+            d.get("transmittal_name") or d.get("transmittal_ref", "")
             for d in (state.get("ifc_docs") or {}).values()
-            if d.get("transmittal_ref")
+            if d.get("transmittal_ref") or d.get("transmittal_name")
         }),
         "ifc_docs_checked": [
-            {"doc_number": d.get("doc_number", ""), "transmittal_ref": d.get("transmittal_ref", "")}
+            {
+                "doc_number": d.get("doc_number", ""),
+                "transmittal_ref": d.get("transmittal_ref", ""),
+                "doc_title": d.get("doc_title", ""),
+                "transmittal_name": d.get("transmittal_name", ""),
+            }
             for d in (state.get("ifc_docs") or {}).values()
         ],
     }

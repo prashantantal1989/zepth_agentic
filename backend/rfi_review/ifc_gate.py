@@ -36,6 +36,7 @@ async def build_ifc_docs(auth, project_id: int, contractor_id: int) -> dict:
         for tr in trs if isinstance(trs, list) else []:
             tid = tr.get("id") or tr.get("transmittal_id")
             tref = tr.get("transmittal_ref") or tr.get("reference") or str(tid)
+            tname = tr.get("transmittal_name") or tr.get("name") or tr.get("subject") or tref
             dt = tr.get("date_transmitted") or tr.get("sent_date") or ""
             docs = tx_tools.get_transmittal_docs(
                 transmittal_id=tid, project_id=project_id, auth=auth
@@ -46,9 +47,14 @@ async def build_ifc_docs(auth, project_id: int, contractor_id: int) -> dict:
                     continue
                 ifc_docs[doc_id] = {
                     "transmittal_ref": tref,
+                    "transmittal_name": tname,
                     "date_transmitted": dt,
                     "revision": d.get("revision", ""),
                     "doc_number": d.get("doc_number") or d.get("document_number", ""),
+                    "doc_title": (
+                        d.get("document_title") or d.get("doc_title")
+                        or d.get("title") or d.get("doc_name") or ""
+                    ),
                 }
         logger.info("[IFC-GATE] Built IFC doc whitelist: %d document(s)", len(ifc_docs))
         return ifc_docs
