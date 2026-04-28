@@ -94,6 +94,10 @@ from backend.platforms.zepth_core.tools.attendance import create_core_attendance
 from backend.platforms.zepth_core.tools.timecards import create_core_timecards_tools
 from backend.platforms.zepth_core.tools.toolbox_meetings import create_core_toolbox_meetings_tools
 from backend.platforms.zepth_core.tools.daily_reports import create_core_daily_reports_tools
+from backend.platforms.zepth_core.tools.risk import create_core_risk_tools
+from backend.platforms.zepth_core.tools.tasks import create_core_tasks_tools
+from backend.platforms.zepth_core.prompts.risk import CORE_RISK_SYSTEM_PROMPT
+from backend.platforms.zepth_core.prompts.tasks import CORE_TASKS_SYSTEM_PROMPT
 from backend.agent.analysis_prompt import ANALYSIS_TOOL_PROMPT_ADDON
 
 logger = logging.getLogger(__name__)
@@ -269,6 +273,21 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
         "create_tools": create_core_daily_reports_tools,
         "base_prompt": CORE_DAILY_REPORTS_SYSTEM_PROMPT,
     },
+    # Project Management
+    "core_risk": {
+        "name": "Risk Management",
+        "description": "Query risk register, risk scoring, and mitigation actions on Zepth Core",
+        "icon": "ShieldAlert",
+        "create_tools": create_core_risk_tools,
+        "base_prompt": CORE_RISK_SYSTEM_PROMPT,
+    },
+    "core_tasks": {
+        "name": "Tasks",
+        "description": "Query project tasks, todo items, checklists, and action items on Zepth Core",
+        "icon": "CheckSquare",
+        "create_tools": create_core_tasks_tools,
+        "base_prompt": CORE_TASKS_SYSTEM_PROMPT,
+    },
     "submittal": {
         "name": "Submittals",
         "description": "Query submittals, approvals, and ball-in-court",
@@ -433,6 +452,9 @@ AGENT_CATEGORIES: dict[str, list[str]] = {
         "core_timecards",
         "core_toolbox_meetings",
         "core_daily_reports",
+        # Project Management
+        "core_risk",
+        "core_tasks",
     ],
     "compliance_rag": [
         "fidic_contract", "dubai_building_code", "green_building", "osh_code",

@@ -89,12 +89,19 @@ async def agent_chat(body: AgentChatRequest, request: Request):
 
     # Determine platform and select the correct API base URL
     _NEW_PLATFORM_PREFIXES = ("core_", "edge_", "vec_")
-    _is_legacy_zepth = not body.agent_type.startswith(_NEW_PLATFORM_PREFIXES)
+    _RAG_AGENT_IDS = {
+        "fidic_contract", "dubai_building_code", "green_building", "osh_code",
+        "mechanical_spec", "architectural_spec", "electrical_spec",
+        "ts_landscape", "ts_structure", "submittal_review", "rfi_review",
+    }
+    _is_new_platform = body.agent_type.startswith(_NEW_PLATFORM_PREFIXES)
+    _is_rag = body.agent_type in _RAG_AGENT_IDS
+    _is_legacy_zepth = not _is_new_platform and not _is_rag
 
-    if _is_legacy_zepth:
-        base_url = request.app.state.base_url       # legacy PHP / Zepth SaaS API
-    else:
+    if _is_new_platform:
         base_url = request.app.state.core_base_url  # Zepth Core Express :4000/api
+    else:
+        base_url = request.app.state.base_url       # legacy PHP / Zepth SaaS API (or unused for RAG)
 
     # Build per-request auth from the user's token
     user_auth = UserTokenAuth(
@@ -113,7 +120,8 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             projects = project_data.get("projects", [])
             user_profile = fetch_user_profile(user_auth)
         else:
-            # For new-platform agents (core_*, vec_*, edge_*) we skip the legacy
+            # For new-platform agents (core_*, vec_*, edge_*) and RAG agents
+            # we skip the legacy
             # PHP API calls entirely. Build a minimal project entry from the
             # request so the prompt knows which project is current.
             projects = [{
