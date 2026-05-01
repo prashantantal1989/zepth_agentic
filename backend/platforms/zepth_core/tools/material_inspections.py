@@ -38,7 +38,7 @@ def create_core_material_inspections_tools(auth, base_url: str, **kwargs):
         inspected_by: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List material inspections for a project with optional filters.
@@ -67,29 +67,31 @@ def create_core_material_inspections_tools(auth, base_url: str, **kwargs):
             body["date_to"] = date_to
 
         raw = safe_request(
-            "POST", f"{_base}/material-inspections/list",
+            "GET", f"{_base}/material-inspections/list/{pid}",
             headers=auth.get_auth_headers(),
-            json=body,
             context="listing core material inspections",
         )
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list material inspections"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [...], "total": N }
+        items = raw.get("data", []) if isinstance(raw, dict) else []
+        total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
         records = []
         for r in (items if isinstance(items, list) else []):
             records.append({
-                "id": r.get("id"),
-                "inspection_number": r.get("inspection_number", ""),
-                "material": r.get("material", ""),
-                "quantity": r.get("quantity"),
-                "unit": r.get("unit", ""),
+                "internal_id": r.get("id"),
+                "reference_number": r.get("reference_number", ""),
+                "material": r.get("material_description", ""),
+                "material_category": r.get("material_category", ""),
                 "status": r.get("status", ""),
-                "inspected_by": r.get("inspected_by", ""),
-                "inspection_date": r.get("inspection_date", ""),
+                "mir_status": r.get("mir_status", ""),
+                "inspection_result": r.get("inspection_result", ""),
+                "revision_no": r.get("revision_no", ""),
+                "priority": r.get("priority", ""),
+                "due_date": r.get("due_date"),
+                "created_at": r.get("created_at", ""),
             })
 
         return {"total": total, "page": page, "page_size": page_size, "material_inspections": records}
@@ -103,9 +105,8 @@ def create_core_material_inspections_tools(auth, base_url: str, **kwargs):
         """
         rid = int(inspection_id)
         raw = safe_request(
-            "POST", f"{_base}/material-inspections/details",
+            "GET", f"{_base}/material-inspections/{rid}",
             headers=auth.get_auth_headers(),
-            json={**_auth_body(), "id": rid},
             context="fetching core material inspection details",
         )
         if _is_error(raw):
@@ -116,22 +117,34 @@ def create_core_material_inspections_tools(auth, base_url: str, **kwargs):
             r = r[0]
         r = r if isinstance(r, dict) else {}
 
-        inspected_by = r.get("inspected_by") or {}
-        inspected_by_name = inspected_by.get("name", "") if isinstance(inspected_by, dict) else str(inspected_by)
-
         return {
             "id": r.get("id"),
-            "inspection_number": r.get("inspection_number", ""),
-            "material": r.get("material", ""),
-            "quantity": r.get("quantity"),
-            "unit": r.get("unit", ""),
-            "supplier": r.get("supplier", ""),
-            "batch_number": r.get("batch_number", ""),
+            "reference_number": r.get("reference_number", ""),
+            "material_description": r.get("material_description", ""),
+            "material_category": r.get("material_category", ""),
+            "specification_grade": r.get("specification_grade", ""),
+            "quantity": r.get("quantity", ""),
+            "supplier_manufacturer": r.get("supplier_manufacturer", ""),
+            "batch_lot_number": r.get("batch_lot_number", ""),
+            "delivery_note_ref": r.get("delivery_note_ref", ""),
+            "delivery_note_attached": r.get("delivery_note_attached", False),
+            "material_technical_approval": r.get("material_technical_approval", False),
+            "test_certificate_attached": r.get("test_certificate_attached", False),
+            "test_certificate_ref": r.get("test_certificate_ref", ""),
+            "test_result_summary": r.get("test_result_summary", ""),
             "status": r.get("status", ""),
-            "fail_reason": r.get("fail_reason", ""),
-            "inspected_by": inspected_by_name,
-            "inspection_date": r.get("inspection_date", ""),
-            "attachments": r.get("attachments", []),
+            "mir_status": r.get("mir_status", ""),
+            "inspection_result": r.get("inspection_result", ""),
+            "inspector_name": r.get("inspector_name", ""),
+            "consultant_comments": r.get("consultant_comments", ""),
+            "material_condition_on_arrival": r.get("material_condition_on_arrival", ""),
+            "storage_conditions": r.get("storage_conditions", ""),
+            "specification_section": r.get("specification_section", ""),
+            "drawing_reference": r.get("drawing_reference", ""),
+            "quality_standard": r.get("quality_standard", ""),
+            "cost_impact_amount": r.get("cost_impact_amount", 0),
+            "priority": r.get("priority", ""),
+            "distribution_list": r.get("distribution_list", []),
             "created_at": r.get("created_at", ""),
         }
 

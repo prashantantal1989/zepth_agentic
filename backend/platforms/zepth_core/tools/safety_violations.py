@@ -38,7 +38,7 @@ def create_core_safety_violations_tools(auth, base_url: str, **kwargs):
         reported_by: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List safety violations for a project with optional filters.
@@ -75,20 +75,23 @@ def create_core_safety_violations_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list safety violations"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [...], "total": N }
+        items = raw.get("data", []) if isinstance(raw, dict) else []
+        total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
         records = []
         for r in (items if isinstance(items, list) else []):
             records.append({
                 "id": r.get("id"),
-                "violation_number": r.get("violation_number", ""),
-                "title": r.get("title", ""),
-                "type": r.get("type", ""),
+                "reference_number": r.get("reference_number", ""),
+                "subject": r.get("subject", ""),
+                "severity": r.get("severity", ""),
                 "status": r.get("status", ""),
-                "reported_by": r.get("reported_by", ""),
-                "reported_date": r.get("reported_date", ""),
+                "discrepancy_categories": r.get("discrepancy_categories", []),
+                "report_date": r.get("report_date", ""),
+                "priority": r.get("priority", ""),
+                "work_stopped": r.get("work_stopped", False),
+                "created_at": r.get("created_at", ""),
             })
 
         return {"total": total, "page": page, "page_size": page_size, "safety_violations": records}
@@ -115,21 +118,26 @@ def create_core_safety_violations_tools(auth, base_url: str, **kwargs):
             r = r[0]
         r = r if isinstance(r, dict) else {}
 
-        reported_by = r.get("reported_by") or {}
-        reported_by_name = reported_by.get("name", "") if isinstance(reported_by, dict) else str(reported_by)
-
         return {
             "id": r.get("id"),
-            "violation_number": r.get("violation_number", ""),
-            "title": r.get("title", ""),
+            "reference_number": r.get("reference_number", ""),
+            "subject": r.get("subject", ""),
             "description": r.get("description", ""),
-            "type": r.get("type", ""),
+            "severity": r.get("severity", ""),
             "status": r.get("status", ""),
-            "reported_by": reported_by_name,
-            "reported_date": r.get("reported_date", ""),
-            "resolved_date": r.get("resolved_date"),
-            "action_taken": r.get("action_taken", ""),
-            "attachments": r.get("attachments", []),
+            "discrepancy_categories": r.get("discrepancy_categories", []),
+            "report_date": r.get("report_date", ""),
+            "due_date": r.get("due_date"),
+            "priority": r.get("priority", ""),
+            "work_stopped": r.get("work_stopped", False),
+            "area_cordoned": r.get("area_cordoned", False),
+            "immediate_action_taken": r.get("immediate_action_taken", ""),
+            "witness_names": r.get("witness_names", ""),
+            "regulation_reference": r.get("regulation_reference", ""),
+            "contract_safety_clause": r.get("contract_safety_clause", ""),
+            "safety_standard": r.get("safety_standard", ""),
+            "cost_impact_amount": r.get("cost_impact_amount", 0),
+            "time_impact_days": r.get("time_impact_days", 0),
             "created_at": r.get("created_at", ""),
         }
 

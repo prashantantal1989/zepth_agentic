@@ -36,6 +36,7 @@ from backend.utils.chart_parser import extract_charts, extract_draft
 from backend.services.kpi import compute_dashboard_kpis
 from backend.services.projects import fetch_user_projects
 from backend.services.user_profile import fetch_user_profile
+from backend.tools.http_client import safe_request
 
 logger = logging.getLogger(__name__)
 
@@ -121,13 +122,32 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             user_profile = fetch_user_profile(user_auth)
         else:
             # For new-platform agents (core_*, vec_*, edge_*) and RAG agents
-            # we skip the legacy
-            # PHP API calls entirely. Build a minimal project entry from the
-            # request so the prompt knows which project is current.
+            # skip the legacy PHP API. Fetch project name from Core API if available.
+            project_name = f"Project {body.project_id}"
+            project_code = ""
+            if _is_new_platform and body.project_id:
+                try:
+                    proj_raw = safe_request(
+                        "POST", f"{base_url}/projects/projectdetails",
+                        headers=user_auth.get_auth_headers(),
+                        json={"token": user_auth.get_valid_token(), "user_id": str(body.user_id), "project_id": int(body.project_id)},
+                        context="fetching core project name",
+                    )
+                    proj_data = proj_raw.get("data", {}) if isinstance(proj_raw, dict) else {}
+                    if isinstance(proj_data, list) and proj_data:
+                        proj_data = proj_data[0]
+                    if isinstance(proj_data, dict):
+                        fetched_name = proj_data.get("name") or proj_data.get("project_name")
+                        if fetched_name:
+                            project_name = fetched_name
+                        project_code = proj_data.get("code", "")
+                except Exception:
+                    pass  # fall back to "Project {id}"
+
             projects = [{
                 "project_id": body.project_id,
-                "project_name": f"Project {body.project_id}",
-                "project_code": "",
+                "project_name": project_name,
+                "project_code": project_code,
             }]
             project_data = {"projects": projects}
             # Minimal user profile — user_id is known from the token

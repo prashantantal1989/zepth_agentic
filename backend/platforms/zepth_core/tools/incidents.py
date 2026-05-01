@@ -38,7 +38,7 @@ def create_core_incidents_tools(auth, base_url: str, **kwargs):
         reported_by: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List incidents for a project with optional filters.
@@ -67,28 +67,39 @@ def create_core_incidents_tools(auth, base_url: str, **kwargs):
             body["date_to"] = date_to
 
         raw = safe_request(
-            "POST", f"{_base}/incidents/list",
+            "GET", f"{_base}/incidents/list/{pid}",
             headers=auth.get_auth_headers(),
-            json=body,
             context="listing core incidents",
         )
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list incidents"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [...], "total": N }
+        items = raw.get("data", []) if isinstance(raw, dict) else []
+        total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
         records = []
         for r in (items if isinstance(items, list) else []):
+            incident_type = r.get("incident_type", "")
+            description = r.get("description", "")
+            title = (
+                incident_type.replace("_", " ").title() if incident_type
+                else (description[:60] + "..." if len(description) > 60 else description)
+            )
+            ref = r.get("reference_number", "") or f"INC-{r.get('id', '')}"
             records.append({
-                "id": r.get("id"),
-                "incident_number": r.get("incident_number", ""),
-                "title": r.get("title", ""),
+                "internal_id": r.get("id"),
+                "reference_number": ref,
+                "title": title,
+                "incident_type": incident_type,
+                "description": description,
                 "severity": r.get("severity", ""),
                 "status": r.get("status", ""),
-                "reported_by": r.get("reported_by", ""),
                 "incident_date": r.get("incident_date", ""),
+                "location": r.get("location", ""),
+                "priority": r.get("priority", ""),
+                "injured_person_name": r.get("injured_person_name", ""),
+                "days_lost": r.get("days_lost", 0),
             })
 
         return {"total": total, "page": page, "page_size": page_size, "incidents": records}
@@ -102,9 +113,8 @@ def create_core_incidents_tools(auth, base_url: str, **kwargs):
         """
         rid = int(incident_id)
         raw = safe_request(
-            "POST", f"{_base}/incidents/details",
+            "GET", f"{_base}/incidents/{rid}",
             headers=auth.get_auth_headers(),
-            json={**_auth_body(), "id": rid},
             context="fetching core incident details",
         )
         if _is_error(raw):
@@ -115,22 +125,36 @@ def create_core_incidents_tools(auth, base_url: str, **kwargs):
             r = r[0]
         r = r if isinstance(r, dict) else {}
 
-        reported_by = r.get("reported_by") or {}
-        reported_by_name = reported_by.get("name", "") if isinstance(reported_by, dict) else str(reported_by)
-
         return {
             "id": r.get("id"),
-            "incident_number": r.get("incident_number", ""),
-            "title": r.get("title", ""),
+            "reference_number": r.get("reference_number", ""),
+            "incident_type": r.get("incident_type", ""),
             "description": r.get("description", ""),
             "severity": r.get("severity", ""),
             "status": r.get("status", ""),
-            "persons_involved": r.get("persons_involved", []),
-            "reported_by": reported_by_name,
             "incident_date": r.get("incident_date", ""),
-            "investigation_notes": r.get("investigation_notes", ""),
-            "corrective_actions": r.get("corrective_actions", []),
-            "attachments": r.get("attachments", []),
+            "incident_time": r.get("incident_time"),
+            "location": r.get("location", ""),
+            "priority": r.get("priority", ""),
+            "immediate_action": r.get("immediate_action", ""),
+            "root_cause": r.get("root_cause", ""),
+            "corrective_action": r.get("corrective_action", ""),
+            "preventive_action": r.get("preventive_action", ""),
+            "injured_person_name": r.get("injured_person_name", ""),
+            "injured_person_type": r.get("injured_person_type", ""),
+            "body_part_affected": r.get("body_part_affected", ""),
+            "days_lost": r.get("days_lost", 0),
+            "equipment_involved": r.get("equipment_involved", ""),
+            "work_activity": r.get("work_activity", ""),
+            "investigation_status": r.get("investigation_status", ""),
+            "investigation_date": r.get("investigation_date"),
+            "investigation_team": r.get("investigation_team", ""),
+            "rca_category_structured": r.get("rca_category_structured", ""),
+            "regulatory_notified": r.get("regulatory_notified", False),
+            "regulatory_reference": r.get("regulatory_reference", ""),
+            "ca_status": r.get("ca_status", ""),
+            "cost_impact_amount": r.get("cost_impact_amount", 0),
+            "distribution_list": r.get("distribution_list", []),
             "created_at": r.get("created_at", ""),
         }
 

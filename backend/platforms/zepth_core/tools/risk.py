@@ -33,7 +33,7 @@ def create_core_risk_tools(auth, base_url: str, **kwargs):
         min_score: Optional[int] = None,
         max_score: Optional[int] = None,
         search: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 50,
     ) -> dict:
         """List risks for a project with optional filters.

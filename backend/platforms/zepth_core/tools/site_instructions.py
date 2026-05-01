@@ -37,7 +37,7 @@ def create_core_site_instructions_tools(auth, base_url: str, **kwargs):
         issued_by: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List site instructions for a project with optional filters.
@@ -63,27 +63,29 @@ def create_core_site_instructions_tools(auth, base_url: str, **kwargs):
             body["date_to"] = date_to
 
         raw = safe_request(
-            "POST", f"{_base}/site-instructions/list",
+            "GET", f"{_base}/site-instructions/list/{pid}",
             headers=auth.get_auth_headers(),
-            json=body,
             context="listing core site instructions",
         )
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list site instructions"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [...], "total": N }
+        items = raw.get("data", []) if isinstance(raw, dict) else []
+        total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
         records = []
         for r in (items if isinstance(items, list) else []):
             records.append({
                 "id": r.get("id"),
-                "si_number": r.get("si_number", ""),
-                "title": r.get("title", ""),
+                "reference_number": r.get("reference_number", ""),
+                "subject": r.get("subject", ""),
+                "description": r.get("description", ""),
                 "status": r.get("status", ""),
-                "issued_by": r.get("issued_by", ""),
-                "issued_date": r.get("issued_date", ""),
+                "instruction_date": r.get("instruction_date", ""),
+                "is_mandatory": r.get("is_mandatory", False),
+                "severity": r.get("severity", ""),
+                "si_category": r.get("si_category", ""),
             })
 
         return {"total": total, "page": page, "page_size": page_size, "site_instructions": records}
@@ -97,9 +99,8 @@ def create_core_site_instructions_tools(auth, base_url: str, **kwargs):
         """
         rid = int(instruction_id)
         raw = safe_request(
-            "POST", f"{_base}/site-instructions/details",
+            "GET", f"{_base}/site-instructions/{rid}",
             headers=auth.get_auth_headers(),
-            json={**_auth_body(), "id": rid},
             context="fetching core site instruction details",
         )
         if _is_error(raw):
@@ -110,19 +111,21 @@ def create_core_site_instructions_tools(auth, base_url: str, **kwargs):
             r = r[0]
         r = r if isinstance(r, dict) else {}
 
-        issued_by = r.get("issued_by") or {}
-        issued_by_name = issued_by.get("name", "") if isinstance(issued_by, dict) else str(issued_by)
-
         return {
             "id": r.get("id"),
-            "si_number": r.get("si_number", ""),
-            "title": r.get("title", ""),
+            "reference_number": r.get("reference_number", ""),
+            "subject": r.get("subject", ""),
             "description": r.get("description", ""),
             "status": r.get("status", ""),
-            "issued_by": issued_by_name,
-            "issued_date": r.get("issued_date", ""),
-            "acknowledged_by": r.get("acknowledged_by"),
-            "acknowledged_date": r.get("acknowledged_date"),
+            "instruction_date": r.get("instruction_date", ""),
+            "is_mandatory": r.get("is_mandatory", False),
+            "severity": r.get("severity", ""),
+            "si_category": r.get("si_category", ""),
+            "compliance_deadline": r.get("compliance_deadline"),
+            "acknowledged_at": r.get("acknowledged_at"),
+            "contract_clause": r.get("contract_clause", ""),
+            "drawing_reference": r.get("drawing_reference", ""),
+            "specification_section": r.get("specification_section", ""),
             "attachments": r.get("attachments", []),
             "created_at": r.get("created_at", ""),
         }

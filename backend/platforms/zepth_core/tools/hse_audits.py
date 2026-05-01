@@ -37,7 +37,7 @@ def create_core_hse_audits_tools(auth, base_url: str, **kwargs):
         auditor_id: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List HSE audits for a project with optional filters.
@@ -63,7 +63,7 @@ def create_core_hse_audits_tools(auth, base_url: str, **kwargs):
             body["date_to"] = date_to
 
         raw = safe_request(
-            "POST", f"{_base}/hse-audits/list",
+            "POST", f"{_base}/hse/audits/list",
             headers=auth.get_auth_headers(),
             json=body,
             context="listing core HSE audits",
@@ -71,20 +71,23 @@ def create_core_hse_audits_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list HSE audits"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [...], "total": N, "page": N, "page_size": N }
+        items = raw.get("data", []) if isinstance(raw, dict) else []
+        total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
         records = []
         for r in (items if isinstance(items, list) else []):
             records.append({
                 "id": r.get("id"),
-                "title": r.get("title", ""),
-                "auditor": r.get("auditor", ""),
+                "audit_type": r.get("audit_type", ""),
+                "auditor_name": r.get("auditor_name", ""),
                 "status": r.get("status", ""),
                 "audit_date": r.get("audit_date", ""),
-                "score": r.get("score"),
-                "findings_count": r.get("findings_count", 0),
+                "overall_score": r.get("overall_score"),
+                "corrective_action_required": r.get("corrective_action_required", False),
+                "priority": r.get("priority", ""),
+                "reference_number": r.get("reference_number", ""),
+                "created_at": r.get("created_at", ""),
             })
 
         return {"total": total, "page": page, "page_size": page_size, "hse_audits": records}
@@ -98,7 +101,7 @@ def create_core_hse_audits_tools(auth, base_url: str, **kwargs):
         """
         rid = int(audit_id)
         raw = safe_request(
-            "POST", f"{_base}/hse-audits/details",
+            "POST", f"{_base}/hse/audits/details",
             headers=auth.get_auth_headers(),
             json={**_auth_body(), "id": rid},
             context="fetching core HSE audit details",
@@ -106,24 +109,38 @@ def create_core_hse_audits_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to fetch HSE audit"}
 
-        r = _data(raw, raw)
-        if isinstance(r, list) and r:
-            r = r[0]
+        # API returns: { "data": [...], ... }
+        data = raw.get("data", []) if isinstance(raw, dict) else []
+        r = data[0] if isinstance(data, list) and data else {}
         r = r if isinstance(r, dict) else {}
 
-        auditor = r.get("auditor") or {}
-        auditor_name = auditor.get("name", "") if isinstance(auditor, dict) else str(auditor)
+        user = r.get("users") or {}
+        created_by_name = ""
+        if isinstance(user, dict):
+            created_by_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
 
         return {
             "id": r.get("id"),
-            "title": r.get("title", ""),
-            "auditor": auditor_name,
+            "audit_type": r.get("audit_type", ""),
+            "auditor_name": r.get("auditor_name", ""),
             "status": r.get("status", ""),
             "audit_date": r.get("audit_date", ""),
-            "score": r.get("score"),
-            "findings": r.get("findings", []),
-            "attachments": r.get("attachments", []),
+            "overall_score": r.get("overall_score"),
+            "corrective_action_required": r.get("corrective_action_required", False),
+            "audit_standard": r.get("audit_standard", ""),
+            "audit_scope": r.get("audit_scope", ""),
+            "regulation_reference": r.get("regulation_reference", ""),
+            "drawing_reference": r.get("drawing_reference", ""),
+            "cost_impact_amount": r.get("cost_impact_amount", 0),
+            "time_impact_days": r.get("time_impact_days", 0),
+            "priority": r.get("priority", ""),
+            "reference_number": r.get("reference_number", ""),
+            "revision": r.get("revision"),
+            "preventive_action": r.get("preventive_action", ""),
+            "created_by": created_by_name,
             "created_at": r.get("created_at", ""),
+            "approved_at": r.get("approved_at"),
+            "closed_at": r.get("closed_at"),
         }
 
     return [get_core_hse_audits_list, get_core_hse_audit_detail]

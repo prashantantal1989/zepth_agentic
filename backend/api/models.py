@@ -2,7 +2,14 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+def _reject_undefined(v: Any) -> Any:
+    """Reject JS undefined/null values that the frontend may send as strings."""
+    if isinstance(v, str) and v.strip().lower() in ("undefined", "null", "none", ""):
+        raise ValueError(f"Invalid value: {v!r} — check that user_id and project_id are set before calling the API")
+    return v
 
 
 class AgentChatRequest(BaseModel):
@@ -17,6 +24,11 @@ class AgentChatRequest(BaseModel):
     agent_type: str = "doc_register"
     analysis_mode: Optional[str] = None
     upload_id: Optional[str] = None
+
+    @field_validator("user_id", "project_id", mode="before")
+    @classmethod
+    def validate_ids(cls, v: Any) -> Any:
+        return _reject_undefined(v)
 
 
 class ChatResponse(BaseModel):
@@ -77,6 +89,11 @@ class SupervisorChatRequest(BaseModel):
     client_id: str = ""
     analysis_mode: Optional[str] = None
     platform: Optional[str] = None  # "core" → filter catalog to core_ agents only
+
+    @field_validator("user_id", "project_id", mode="before")
+    @classmethod
+    def validate_ids(cls, v: Any) -> Any:
+        return _reject_undefined(v)
 
 
 class SupervisorChatResponse(BaseModel):

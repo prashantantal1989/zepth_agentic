@@ -573,136 +573,59 @@ def create_core_doc_tools(auth, base_url: str, **kwargs) -> list:
 
         from_dt = _parse_dt(date_from)
         to_dt = _parse_dt(date_to, end_of_day=True)
-        needs_paginated_path = group_by == "stage" or bool(date_from or date_to)
 
-        headers = auth.get_auth_headers()
-        base_body = {
+        # Fetch all documents in one bulk call and aggregate client-side.
+        # This is always faster than N+1 per-type requests for typical project sizes.
+        all_docs = _paginate_all_docs(pid, {
             **_auth_body(),
             "project_id": pid,
             "folder": "register",
-            "page": 0,
-            "page_size": 1,
+        })
+
+        raw_field_map = {
+            "discipline": lambda d: (d.get("doc_disciplines") or {}).get("name", ""),
+            "status":     lambda d: (d.get("doc_statuses") or {}).get("name", ""),
+            "type":       lambda d: (d.get("doc_types") or {}).get("name", ""),
+            "stage":      lambda d: d.get("stage", "") or "Unknown",
         }
+        get_label = raw_field_map[group_by]
 
-        if needs_paginated_path:
-            # ── Paginated path: fetch all docs, aggregate client-side ──────────
-            all_docs = _paginate_all_docs(pid, {
-                **_auth_body(),
-                "project_id": pid,
-                "folder": "register",
-            })
+        cross_status_name = ""
+        if status_id is not None and group_by != "status":
+            for s in config.get("statuses", []):
+                if s.get("id") == status_id:
+                    cross_status_name = s.get("name", "")
+                    break
 
-            # Map group_by to raw API field names in the document dict
-            raw_field_map = {
-                "discipline": lambda d: (d.get("doc_disciplines") or {}).get("name", ""),
-                "status": lambda d: (d.get("doc_statuses") or {}).get("name", ""),
-                "type": lambda d: (d.get("doc_types") or {}).get("name", ""),
-                "stage": lambda d: d.get("stage", "") or "Unknown",
-            }
-            get_label = raw_field_map[group_by]
+        group_counts: Counter = Counter()
+        filtered_counts: Counter = Counter()
 
-            # Status cross-tabulation lookup (by status name from config)
-            cross_status_name = ""
-            if status_id is not None and group_by != "status":
-                for s in config.get("statuses", []):
-                    if s.get("id") == status_id:
-                        cross_status_name = s.get("name", "")
-                        break
-
-            group_counts: Counter = Counter()
-            filtered_counts: Counter = Counter()
-
-            for doc in all_docs:
-                if not _in_date_range(doc.get("created_at", ""), from_dt, to_dt):
-                    continue
-                label = get_label(doc) or "Unknown"
-                group_counts[label] += 1
-                if cross_status_name:
-                    doc_status = (doc.get("doc_statuses") or {}).get("name", "")
-                    if doc_status == cross_status_name:
-                        filtered_counts[label] += 1
-
-            groups: dict[str, dict] = {}
-            for label, total in group_counts.most_common():
-                entry: dict = {"total": total}
-                if cross_status_name:
-                    entry["filtered_count"] = filtered_counts.get(label, 0)
-                groups[label] = entry
-
-            result: dict = {"group_by": group_by, "project_id": pid, "groups": groups}
-            if date_from or date_to:
-                result["date_range"] = {"from": date_from, "to": date_to}
-                result["total_docs_scanned"] = len(all_docs)
-            return result
-
-        # ── Fast path: one lightweight request per config option ─────────────
-        group_map = {
-            "discipline": ("disciplines", "discipline_id"),
-            "status": ("statuses", "status_id"),
-            "type": ("types", "type_id"),
-        }
-        config_key, filter_key = group_map[group_by]
-        options = config.get(config_key, [])
-        if not options:
-            return {"error": f"No {group_by} options found in project config. Call get_core_doc_config first."}
-
-        # Get grand total (no filter) so we can compute unassigned docs
-        total_raw = safe_request(
-            "POST", f"{_base}/documents/list",
-            headers=headers,
-            json=base_body,
-            context="counting total documents",
-        )
-        grand_total = 0
-        if isinstance(total_raw, dict) and not _is_error(total_raw):
-            grand_total = total_raw.get("total", 0)
-
-        groups = {}
-        assigned_total = 0
-        for opt in options:
-            label = opt.get("name", "") or opt.get("code", "")
-            opt_id = opt.get("id")
-            if not label or opt_id is None:
+        for doc in all_docs:
+            if not _in_date_range(doc.get("created_at", ""), from_dt, to_dt):
                 continue
+            label = get_label(doc) or "Unknown"
+            group_counts[label] += 1
+            if cross_status_name:
+                if (doc.get("doc_statuses") or {}).get("name", "") == cross_status_name:
+                    filtered_counts[label] += 1
 
-            body = {**base_body, filter_key: opt_id}
-            raw = safe_request(
-                "POST", f"{_base}/documents/list",
-                headers=headers,
-                json=body,
-                context=f"counting docs for {group_by}={label}",
-            )
-            count = 0
-            if isinstance(raw, dict) and not _is_error(raw):
-                count = raw.get("total", 0)
-
-            entry = {"total": count}
-            assigned_total += count
-
-            if status_id is not None and filter_key != "status_id":
-                cross_body = {**body, "status_id": status_id}
-                cross_raw = safe_request(
-                    "POST", f"{_base}/documents/list",
-                    headers=headers,
-                    json=cross_body,
-                    context=f"cross-tabulating status for {group_by}={label}",
-                )
-                if isinstance(cross_raw, dict) and not _is_error(cross_raw):
-                    entry["filtered_count"] = cross_raw.get("total", 0)
-
+        groups: dict[str, dict] = {}
+        for label, count in group_counts.most_common():
+            entry: dict = {"total": count}
+            if cross_status_name:
+                entry["filtered_count"] = filtered_counts.get(label, 0)
             groups[label] = entry
 
-        # Documents with no assigned value (e.g. status_id = null) appear in no group
-        unassigned = grand_total - assigned_total
-        if unassigned > 0:
-            groups["Unassigned"] = {"total": unassigned}
-
-        return {
+        result: dict = {
             "group_by": group_by,
             "project_id": pid,
-            "grand_total": grand_total,
+            "grand_total": len(all_docs),
             "groups": groups,
         }
+        if date_from or date_to:
+            result["date_range"] = {"from": date_from, "to": date_to}
+            result["total_docs_scanned"] = len(all_docs)
+        return result
 
     return [
         get_core_doc_config,

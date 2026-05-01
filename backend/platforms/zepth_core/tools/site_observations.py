@@ -38,7 +38,7 @@ def create_core_site_observations_tools(auth, base_url: str, **kwargs):
         observed_by: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List site observations for a project with optional filters.
@@ -75,20 +75,25 @@ def create_core_site_observations_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list site observations"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [...], "total": N }
+        items = raw.get("data", []) if isinstance(raw, dict) else []
+        total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
         records = []
         for r in (items if isinstance(items, list) else []):
             records.append({
                 "id": r.get("id"),
-                "observation_number": r.get("observation_number", ""),
-                "title": r.get("title", ""),
-                "category": r.get("category", ""),
+                "reference_number": r.get("reference_number", ""),
+                "subject": r.get("subject", ""),
+                "description": r.get("description", ""),
                 "status": r.get("status", ""),
-                "observed_by": r.get("observed_by", ""),
-                "observed_date": r.get("observed_date", ""),
+                "report_date": r.get("report_date", ""),
+                "due_date": r.get("due_date"),
+                "priority": r.get("priority", ""),
+                "severity": r.get("severity", ""),
+                "observation_category": r.get("observation_category", ""),
+                "location": r.get("location", ""),
+                "technical_discipline": r.get("technical_discipline", ""),
             })
 
         return {"total": total, "page": page, "page_size": page_size, "site_observations": records}
@@ -102,9 +107,8 @@ def create_core_site_observations_tools(auth, base_url: str, **kwargs):
         """
         rid = int(observation_id)
         raw = safe_request(
-            "POST", f"{_base}/site-observations/details",
+            "GET", f"{_base}/site-observations/{rid}",
             headers=auth.get_auth_headers(),
-            json={**_auth_body(), "id": rid},
             context="fetching core site observation details",
         )
         if _is_error(raw):
@@ -115,20 +119,28 @@ def create_core_site_observations_tools(auth, base_url: str, **kwargs):
             r = r[0]
         r = r if isinstance(r, dict) else {}
 
-        observed_by = r.get("observed_by") or {}
-        observed_by_name = observed_by.get("name", "") if isinstance(observed_by, dict) else str(observed_by)
-
         return {
             "id": r.get("id"),
-            "observation_number": r.get("observation_number", ""),
-            "title": r.get("title", ""),
+            "reference_number": r.get("reference_number", ""),
+            "subject": r.get("subject", ""),
             "description": r.get("description", ""),
-            "category": r.get("category", ""),
             "status": r.get("status", ""),
-            "observed_by": observed_by_name,
-            "observed_date": r.get("observed_date", ""),
-            "action_required": r.get("action_required", ""),
-            "attachments": r.get("attachments", []),
+            "report_date": r.get("report_date", ""),
+            "due_date": r.get("due_date"),
+            "priority": r.get("priority", ""),
+            "severity": r.get("severity", ""),
+            "observation_category": r.get("observation_category", ""),
+            "location": r.get("location", ""),
+            "technical_discipline": r.get("technical_discipline", ""),
+            "drawing_spec_reference": r.get("drawing_spec_reference", ""),
+            "recommended_action": r.get("recommended_action", ""),
+            "specification_section": r.get("specification_section", ""),
+            "contract_clause": r.get("contract_clause", ""),
+            "quality_standard": r.get("quality_standard", ""),
+            "cost_impact_amount": r.get("cost_impact_amount", 0),
+            "time_impact_days": r.get("time_impact_days", 0),
+            "rca_category": r.get("rca_category", ""),
+            "distribution_list": r.get("distribution_list", []),
             "created_at": r.get("created_at", ""),
         }
 

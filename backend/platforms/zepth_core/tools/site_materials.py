@@ -35,7 +35,7 @@ def create_core_site_materials_tools(auth, base_url: str, **kwargs):
         project_id: str,
         status: Optional[str] = None,
         category_id: Optional[int] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List site materials for a project with optional filters.
@@ -55,7 +55,7 @@ def create_core_site_materials_tools(auth, base_url: str, **kwargs):
             body["category_id"] = category_id
 
         raw = safe_request(
-            "POST", f"{_base}/site-materials/list",
+            "POST", f"{_base}/material/listMaterialByProject",
             headers=auth.get_auth_headers(),
             json=body,
             context="listing core site materials",
@@ -63,23 +63,44 @@ def create_core_site_materials_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list site materials"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": { "list": [...], "total_item": N, "total_value": N, ... } }
+        data_obj = raw.get("data", {}) if isinstance(raw, dict) else {}
+        if isinstance(data_obj, dict):
+            items = data_obj.get("list", [])
+            total = data_obj.get("total_item", len(items))
+            total_value = data_obj.get("total_value", 0)
+            total_low_stock = data_obj.get("total_low_stock", 0)
+            project_currency = data_obj.get("project_currency", "")
+        else:
+            items, total, total_value, total_low_stock, project_currency = [], 0, 0, 0, ""
 
         records = []
         for r in (items if isinstance(items, list) else []):
             records.append({
                 "id": r.get("id"),
+                "ref": r.get("ref", ""),
                 "name": r.get("name", ""),
-                "category": r.get("category", ""),
-                "quantity": r.get("quantity"),
                 "unit": r.get("unit", ""),
-                "status": r.get("status", ""),
-                "location": r.get("location", ""),
+                "quantity": r.get("quantity"),
+                "price_per_unit": r.get("price_per_unit"),
+                "total_quantity_price": r.get("total_quantity_price"),
+                "specification": r.get("specification", ""),
+                "material_grade": r.get("material_grade", ""),
+                "is_low_quantity": r.get("is_low_quantity", False),
+                "enable_low_stock_alert": r.get("enable_low_stock_alert", False),
+                "minimum_quantity": r.get("minimum_quantity", 0),
+                "expiry_date": r.get("expiry_date"),
+                "sds_attached": r.get("sds_attached", False),
+                "created_at": r.get("created_at", ""),
             })
 
-        return {"total": total, "page": page, "page_size": page_size, "site_materials": records}
+        return {
+            "total": total,
+            "total_value": total_value,
+            "total_low_stock": total_low_stock,
+            "project_currency": project_currency,
+            "site_materials": records,
+        }
 
     @tool
     def get_core_site_material_detail(material_id: str) -> dict:
@@ -90,9 +111,8 @@ def create_core_site_materials_tools(auth, base_url: str, **kwargs):
         """
         rid = int(material_id)
         raw = safe_request(
-            "POST", f"{_base}/site-materials/details",
+            "GET", f"{_base}/material/{rid}",
             headers=auth.get_auth_headers(),
-            json={**_auth_body(), "id": rid},
             context="fetching core site material details",
         )
         if _is_error(raw):
@@ -105,15 +125,20 @@ def create_core_site_materials_tools(auth, base_url: str, **kwargs):
 
         return {
             "id": r.get("id"),
+            "ref": r.get("ref", ""),
             "name": r.get("name", ""),
-            "category": r.get("category", ""),
-            "quantity": r.get("quantity"),
             "unit": r.get("unit", ""),
-            "status": r.get("status", ""),
-            "supplier": r.get("supplier", ""),
-            "location": r.get("location", ""),
-            "last_received_date": r.get("last_received_date", ""),
-            "reorder_level": r.get("reorder_level"),
+            "quantity": r.get("quantity"),
+            "price_per_unit": r.get("price_per_unit"),
+            "total_quantity_price": r.get("total_quantity_price"),
+            "specification": r.get("specification", ""),
+            "material_grade": r.get("material_grade", ""),
+            "is_low_quantity": r.get("is_low_quantity", False),
+            "enable_low_stock_alert": r.get("enable_low_stock_alert", False),
+            "minimum_quantity": r.get("minimum_quantity", 0),
+            "expiry_date": r.get("expiry_date"),
+            "sds_attached": r.get("sds_attached", False),
+            "lead_time_days": r.get("lead_time_days", 0),
             "created_at": r.get("created_at", ""),
         }
 

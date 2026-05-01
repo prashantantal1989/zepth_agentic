@@ -38,7 +38,7 @@ def create_core_activities_tools(auth, base_url: str, **kwargs):
         assigned_to: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List site activities for a project with optional filters.
@@ -67,7 +67,7 @@ def create_core_activities_tools(auth, base_url: str, **kwargs):
             body["date_to"] = date_to
 
         raw = safe_request(
-            "POST", f"{_base}/activities/list",
+            "POST", f"{_base}/activities/listActivities",
             headers=auth.get_auth_headers(),
             json=body,
             context="listing core activities",
@@ -75,24 +75,31 @@ def create_core_activities_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list activities"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [ { "category_name": ..., "activities": [...] }, ... ] }
+        # Also includes "dashboard_data" at top level
+        categories = raw.get("data", []) if isinstance(raw, dict) else []
+        dashboard = raw.get("dashboard_data", {}) if isinstance(raw, dict) else {}
 
         records = []
-        for r in (items if isinstance(items, list) else []):
-            records.append({
-                "id": r.get("id"),
-                "title": r.get("title", ""),
-                "discipline": r.get("discipline", ""),
-                "status": r.get("status", ""),
-                "progress": r.get("progress", 0),
-                "assigned_to": r.get("assigned_to", ""),
-                "start_date": r.get("start_date", ""),
-                "end_date": r.get("end_date", ""),
-            })
+        for cat in (categories if isinstance(categories, list) else []):
+            category_name = cat.get("category_name", "")
+            for r in (cat.get("activities", []) or []):
+                records.append({
+                    "id": r.get("id"),
+                    "activity_name": r.get("activity_name", ""),
+                    "category": category_name,
+                    "status": r.get("status", ""),
+                    "progress": r.get("progress", 0),
+                    "start_date": r.get("start_date", ""),
+                    "end_date": r.get("end_date", ""),
+                    "color_code": r.get("color_code", ""),
+                })
 
-        return {"total": total, "page": page, "page_size": page_size, "activities": records}
+        return {
+            "total": len(records),
+            "activities": records,
+            "summary": dashboard,
+        }
 
     @tool
     def get_core_activity_detail(activity_id: str) -> dict:
@@ -103,7 +110,7 @@ def create_core_activities_tools(auth, base_url: str, **kwargs):
         """
         rid = int(activity_id)
         raw = safe_request(
-            "POST", f"{_base}/activities/details",
+            "POST", f"{_base}/activities/getActivityDetails",
             headers=auth.get_auth_headers(),
             json={**_auth_body(), "id": rid},
             context="fetching core activity details",
@@ -116,22 +123,15 @@ def create_core_activities_tools(auth, base_url: str, **kwargs):
             r = r[0]
         r = r if isinstance(r, dict) else {}
 
-        assigned_to = r.get("assigned_to") or {}
-        assigned_name = assigned_to.get("name", "") if isinstance(assigned_to, dict) else str(assigned_to)
-
         return {
             "id": r.get("id"),
-            "title": r.get("title", ""),
-            "discipline": r.get("discipline", ""),
+            "activity_name": r.get("activity_name", ""),
+            "category_id": r.get("category_id"),
             "status": r.get("status", ""),
             "progress": r.get("progress", 0),
-            "description": r.get("description", ""),
-            "assigned_to": assigned_name,
             "start_date": r.get("start_date", ""),
             "end_date": r.get("end_date", ""),
-            "location": r.get("location", ""),
-            "attachments": r.get("attachments", []),
-            "created_at": r.get("created_at", ""),
+            "color_code": r.get("color_code", ""),
         }
 
     return [get_core_activities_list, get_core_activity_detail]

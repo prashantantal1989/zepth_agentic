@@ -38,7 +38,7 @@ def create_core_issues_tools(auth, base_url: str, **kwargs):
         assigned_to: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List issues for a project with optional filters.
@@ -67,7 +67,7 @@ def create_core_issues_tools(auth, base_url: str, **kwargs):
             body["date_to"] = date_to
 
         raw = safe_request(
-            "POST", f"{_base}/issues/list",
+            "POST", f"{_base}/punchlist/prepareHomeData",
             headers=auth.get_auth_headers(),
             json=body,
             context="listing core issues",
@@ -75,9 +75,9 @@ def create_core_issues_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list issues"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [...], "total": N }
+        items = raw.get("data", []) if isinstance(raw, dict) else []
+        total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
         records = []
         for r in (items if isinstance(items, list) else []):
@@ -102,9 +102,8 @@ def create_core_issues_tools(auth, base_url: str, **kwargs):
         """
         rid = int(issue_id)
         raw = safe_request(
-            "POST", f"{_base}/issues/details",
+            "GET", f"{_base}/punchlist/{rid}",
             headers=auth.get_auth_headers(),
-            json={**_auth_body(), "id": rid},
             context="fetching core issue details",
         )
         if _is_error(raw):

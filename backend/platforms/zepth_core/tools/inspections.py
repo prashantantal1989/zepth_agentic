@@ -38,7 +38,7 @@ def create_core_inspections_tools(auth, base_url: str, **kwargs):
         assigned_to: Optional[int] = None,
         date_from: Optional[str] = None,
         date_to: Optional[str] = None,
-        page: int = 1,
+        page: int = 0,
         page_size: int = 20,
     ) -> dict:
         """List inspections for a project with optional filters.
@@ -75,20 +75,22 @@ def create_core_inspections_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to list inspections"}
 
-        data_obj = _data(raw, {})
-        items = data_obj.get("records", []) if isinstance(data_obj, dict) else []
-        total = data_obj.get("total", 0) if isinstance(data_obj, dict) else 0
+        # API returns: { "data": [...], "total": N, "page": N, "page_size": N }
+        items = raw.get("data", []) if isinstance(raw, dict) else []
+        total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
         records = []
         for r in (items if isinstance(items, list) else []):
             records.append({
                 "id": r.get("id"),
                 "title": r.get("title", ""),
-                "type": r.get("type", ""),
+                "inspection_type": r.get("inspection_type", ""),
+                "result": r.get("result", ""),
                 "status": r.get("status", ""),
-                "assigned_to": r.get("assigned_to", ""),
-                "scheduled_date": r.get("scheduled_date", ""),
-                "location": r.get("location", ""),
+                "inspector_name": r.get("inspector_name", ""),
+                "inspection_date": r.get("inspection_date", ""),
+                "priority": r.get("priority", ""),
+                "reference_number": r.get("reference_number", ""),
                 "created_at": r.get("created_at", ""),
             })
 
@@ -111,30 +113,42 @@ def create_core_inspections_tools(auth, base_url: str, **kwargs):
         if _is_error(raw):
             return raw if isinstance(raw, dict) else {"error": "Failed to fetch inspection"}
 
-        r = _data(raw, raw)
-        if isinstance(r, list) and r:
-            r = r[0]
+        # API returns: { "data": [...], ... }
+        data = raw.get("data", []) if isinstance(raw, dict) else []
+        r = data[0] if isinstance(data, list) and data else {}
         r = r if isinstance(r, dict) else {}
 
-        assigned = r.get("assigned_to") or {}
-        if isinstance(assigned, dict):
-            assigned_name = assigned.get("name", "")
-        else:
-            assigned_name = str(assigned)
+        # created_by user info
+        user = r.get("users") or {}
+        created_by_name = ""
+        if isinstance(user, dict):
+            created_by_name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
 
         return {
             "id": r.get("id"),
             "title": r.get("title", ""),
-            "type": r.get("type", ""),
+            "inspection_type": r.get("inspection_type", ""),
+            "result": r.get("result", ""),
             "status": r.get("status", ""),
-            "description": r.get("description", ""),
-            "assigned_to": assigned_name,
-            "scheduled_date": r.get("scheduled_date", ""),
-            "completed_date": r.get("completed_date"),
-            "location": r.get("location", ""),
-            "checklist_items": r.get("checklist_items", []),
-            "attachments": r.get("attachments", []),
+            "inspector_name": r.get("inspector_name", ""),
+            "inspection_date": r.get("inspection_date", ""),
+            "remarks": r.get("remarks", ""),
+            "priority": r.get("priority", ""),
+            "reference_number": r.get("reference_number", ""),
+            "revision": r.get("revision"),
+            "grid_ref": r.get("grid_ref", ""),
+            "drawing_reference": r.get("drawing_reference", ""),
+            "specification_section": r.get("specification_section", ""),
+            "contract_clause": r.get("contract_clause", ""),
+            "quality_standard": r.get("quality_standard", ""),
+            "cost_impact_amount": r.get("cost_impact_amount", 0),
+            "time_impact_days": r.get("time_impact_days", 0),
+            "checklist_items": r.get("inspection_checklist_items", []),
+            "photos": r.get("inspection_photos", []),
+            "created_by": created_by_name,
             "created_at": r.get("created_at", ""),
+            "approved_at": r.get("approved_at"),
+            "completed_at": r.get("completed_at"),
         }
 
     return [get_core_inspections_list, get_core_inspection_detail]
