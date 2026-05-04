@@ -96,7 +96,7 @@ def create_core_rfi_tools(auth, base_url: str, **kwargs):
         for r in (items if isinstance(items, list) else []):
             rfis.append({
                 "id": r.get("id"),
-                "reference_no": r.get("reference_no", ""),
+                "reference_no": r.get("reference_id", "") or r.get("reference_no", ""),
                 "title": r.get("title", ""),
                 "status": r.get("status", ""),
                 "priority": r.get("priority", ""),
@@ -172,7 +172,7 @@ def create_core_rfi_tools(auth, base_url: str, **kwargs):
 
         return {
             "id": r.get("id"),
-            "reference_no": r.get("reference_no", ""),
+            "reference_no": r.get("reference_id", "") or r.get("reference_no", ""),
             "title": r.get("title", ""),
             "question": r.get("question", ""),
             "answer": r.get("answer", ""),
