@@ -212,6 +212,13 @@ async def agent_chat(body: AgentChatRequest, request: Request):
         response_text = ""
         tool_calls = []
         report_payload = None
+        # Generic artifacts list — currently populated from photo/folder tool
+        # results. Frontend renders these alongside the text reply.
+        artifacts: list[dict] = []
+        _ARTIFACT_TYPES = {
+            "photo_gallery_artifact": "photo_gallery",
+            "folder_list_artifact": "folder_list",
+        }
 
         # Track tool results for submittal_review review_meta
         review_meta_extraction = None
@@ -263,6 +270,16 @@ async def agent_chat(body: AgentChatRequest, request: Request):
                             cached = get_cached_analysis_report(report_id)
                             if cached:
                                 report_payload = cached
+
+                # Lift photo / folder tool results into top-level artifacts so
+                # the frontend renders thumbnails / folder cards.
+                if isinstance(tool_data, dict):
+                    raw_type = tool_data.get("type")
+                    artifact_type = _ARTIFACT_TYPES.get(raw_type)
+                    if artifact_type:
+                        artifact = {k: v for k, v in tool_data.items() if k != "type"}
+                        artifact["artifact_type"] = artifact_type
+                        artifacts.append(artifact)
 
                 # Extract review_meta from submittal_review tool results
                 _SEARCH_TOOLS = {
@@ -327,6 +344,8 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             resp["report"] = report_payload
         if draft_data:
             resp["draft_data"] = draft_data
+        if artifacts:
+            resp["artifacts"] = artifacts
 
         # Attach review_meta for submittal_review agent
         if body.agent_type == "submittal_review" and review_meta_extraction:

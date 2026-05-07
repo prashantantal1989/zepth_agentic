@@ -30,6 +30,35 @@ def create_core_site_photos_tools(auth, base_url: str, **kwargs):
             return raw["data"]
         return default
 
+    def _photo_record(r: dict) -> dict:
+        """Normalize a photo row from the Express API into the shape the
+        frontend gallery card consumes. Keep signed_url verbatim — it expires."""
+        if not isinstance(r, dict):
+            return {}
+        return {
+            "id": r.get("id"),
+            "photo_name": r.get("photo_name") or r.get("title") or "",
+            "signed_url": r.get("signed_url") or r.get("url") or "",
+            "doc_url": r.get("doc_url") or "",
+            "caption": r.get("caption", ""),
+            "photo_category": r.get("photo_category", ""),
+            "photographer_name": r.get("photographer_name", ""),
+            "photo_date": r.get("photo_date") or r.get("uploaded_on") or "",
+            "folder_id": r.get("folder_id"),
+            "size": r.get("size"),
+        }
+
+    def _folder_record(r: dict) -> dict:
+        if not isinstance(r, dict):
+            return {}
+        return {
+            "id": r.get("id"),
+            "folder_name": r.get("folder_name", ""),
+            "photo_count": r.get("photo_count", 0),
+            "recent_image": r.get("recent_image", ""),
+            "is_project_folder": r.get("is_project_folder", False),
+        }
+
     @tool
     def get_core_site_photos_list(
         project_id: str,
@@ -127,4 +156,99 @@ def create_core_site_photos_tools(auth, base_url: str, **kwargs):
             "created_at": r.get("created_at", ""),
         }
 
-    return [get_core_site_photos_list, get_core_site_photo_detail]
+    @tool
+    def get_core_site_photo_folders(project_id: str) -> dict:
+        """List photo folders for a project, with photo counts.
+
+        USE THIS TOOL when the user asks about folders, albums, or how the
+        photos are organized — e.g. "list folders", "how many folders",
+        "show all albums". Returns a folder_list_artifact that the UI renders
+        as clickable folder cards with photo counts.
+
+        Args:
+            project_id: The project ID
+        """
+        pid = int(project_id)
+        raw = safe_request(
+            "POST", f"{_base}/photos/listFoldersByProjectId",
+            headers=auth.get_auth_headers(),
+            json={**_auth_body(), "project_id": pid},
+            context="listing core site photo folders",
+        )
+        if _is_error(raw):
+            return raw if isinstance(raw, dict) else {"error": "Failed to list photo folders"}
+
+        items = _data(raw, [])
+        folders = [_folder_record(r) for r in items] if isinstance(items, list) else []
+        total_photos = sum(int(f.get("photo_count") or 0) for f in folders)
+
+        return {
+            "type": "folder_list_artifact",
+            "project_id": pid,
+            "total_folders": len(folders),
+            "total_photos_in_folders": total_photos,
+            "folders": folders,
+        }
+
+    @tool
+    def get_core_site_photos_gallery(
+        project_id: str,
+        folder_id: Optional[int] = None,
+        limit: int = 24,
+    ) -> dict:
+        """Fetch site photos with signed URLs ready to display as thumbnails.
+
+        USE THIS TOOL when the user asks to *see* photos — e.g. "show photos",
+        "list photos", "show pics in <folder>", "how many photos do we have".
+        Returns a photo_gallery_artifact that the UI renders as a clickable
+        thumbnail grid. Click on a thumbnail opens the full-size image viewer.
+
+        For analytical / numerical-only questions where the user does NOT need
+        to see images, prefer get_core_site_photos_list instead.
+
+        Args:
+            project_id: The project ID
+            folder_id: Optional folder/album ID to scope to one folder
+            limit: Max thumbnails to render (default 24, hard cap 60)
+        """
+        pid = int(project_id)
+        capped = max(1, min(int(limit or 24), 60))
+        body: dict = {**_auth_body(), "project_id": pid}
+        if folder_id is not None:
+            body["folder_id"] = int(folder_id)
+
+        raw = safe_request(
+            "POST", f"{_base}/photos/listPhotosByProjectId",
+            headers=auth.get_auth_headers(),
+            json=body,
+            context="fetching core site photos gallery",
+        )
+        if _is_error(raw):
+            return raw if isinstance(raw, dict) else {"error": "Failed to fetch photos"}
+
+        items = _data(raw, [])
+        if not isinstance(items, list):
+            items = []
+
+        # If folder_id was passed, the Express API may not filter — do it client-side.
+        if folder_id is not None:
+            items = [r for r in items if isinstance(r, dict) and r.get("folder_id") == int(folder_id)]
+
+        all_records = [_photo_record(r) for r in items]
+        records = all_records[:capped]
+
+        return {
+            "type": "photo_gallery_artifact",
+            "project_id": pid,
+            "folder_id": folder_id,
+            "total_photos": len(all_records),
+            "shown": len(records),
+            "photos": records,
+        }
+
+    return [
+        get_core_site_photos_list,
+        get_core_site_photo_detail,
+        get_core_site_photo_folders,
+        get_core_site_photos_gallery,
+    ]
