@@ -218,6 +218,8 @@ async def agent_chat(body: AgentChatRequest, request: Request):
         _ARTIFACT_TYPES = {
             "photo_gallery_artifact": "photo_gallery",
             "folder_list_artifact": "folder_list",
+            "issue_list_artifact": "issue_list",
+            "worker_attendance_artifact": "worker_attendance",
         }
 
         # Track tool results for submittal_review review_meta
