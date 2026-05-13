@@ -220,6 +220,8 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             "folder_list_artifact": "folder_list",
             "issue_list_artifact": "issue_list",
             "worker_attendance_artifact": "worker_attendance",
+            "timecard_list_artifact": "timecard_list",
+            "daily_report_list_artifact": "daily_report_list",
         }
 
         # Track tool results for submittal_review review_meta

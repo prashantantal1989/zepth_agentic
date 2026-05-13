@@ -76,22 +76,75 @@ def create_core_timecards_tools(auth, base_url: str, **kwargs):
             return raw if isinstance(raw, dict) else {"error": "Failed to list timecards"}
 
         # API returns: { "data": [...], "total": N }
+        # Each row already includes joined relations:
+        #   workers: { id, worker_name, company_name }
+        #   activities: { id, activity_name }
+        # The previous version of this tool read non-existent keys like
+        # ``r["worker"]`` / ``r["date"]`` which is why the LLM only saw id+status.
         items = raw.get("data", []) if isinstance(raw, dict) else []
         total = raw.get("total", len(items) if isinstance(items, list) else 0)
 
+        def _hours(v) -> float:
+            try:
+                return float(v) if v is not None else 0.0
+            except (TypeError, ValueError):
+                return 0.0
+
         records = []
+        counts_by_status: dict[str, int] = {}
         for r in (items if isinstance(items, list) else []):
+            if not isinstance(r, dict):
+                continue
+            worker_obj = r.get("workers") if isinstance(r.get("workers"), dict) else {}
+            activity_obj = r.get("activities") if isinstance(r.get("activities"), dict) else {}
+            reg = _hours(r.get("hours_regular"))
+            ot = _hours(r.get("hours_overtime"))
+            brk = _hours(r.get("break_hours"))
+            status_v = r.get("status", "") or ""
+            counts_by_status[status_v] = counts_by_status.get(status_v, 0) + 1
             records.append({
                 "id": r.get("id"),
-                "worker": r.get("worker", ""),
-                "contractor": r.get("contractor", ""),
-                "date": r.get("date", ""),
-                "regular_hours": r.get("regular_hours", 0),
-                "overtime_hours": r.get("overtime_hours", 0),
-                "status": r.get("status", ""),
+                "reference_number": r.get("reference_number", ""),
+                "work_date": r.get("work_date", ""),
+                "worker_id": r.get("worker_id"),
+                "worker_name": worker_obj.get("worker_name", "") if isinstance(worker_obj, dict) else "",
+                "company_name": worker_obj.get("company_name", "") if isinstance(worker_obj, dict) else "",
+                "activity_id": r.get("activity_id"),
+                "activity_name": activity_obj.get("activity_name", "") if isinstance(activity_obj, dict) else "",
+                "hours_regular": reg,
+                "hours_overtime": ot,
+                "break_hours": brk,
+                "total_hours": round(reg + ot - brk, 2),
+                "cost_code": r.get("cost_code", "") or "",
+                "rate_type": r.get("rate_type", "") or "",
+                "is_billable": bool(r.get("is_billable", False)),
+                "description": r.get("description", "") or "",
+                "status": status_v,
+                "created_at": r.get("created_at", "") or "",
+                "approved_by": r.get("approved_by"),
+                "approved_at": r.get("approved_at", "") or "",
             })
 
-        return {"total": total, "page": page, "page_size": page_size, "timecards": records}
+        # Emit a structured artifact so the frontend can render a rich timecard
+        # list card (parallel to photo_gallery / issue_list / worker_attendance).
+        # routes.py looks for "type" ending in "_artifact" and lifts it.
+        return {
+            "type": "timecard_list_artifact",
+            "project_id": pid,
+            "filter": {
+                "status": status or None,
+                "worker_id": worker_id,
+                "contractor_id": contractor_id,
+                "date_from": date_from,
+                "date_to": date_to,
+            },
+            "total_timecards": total,
+            "total_in_view": len(records),
+            "page": page,
+            "page_size": page_size,
+            "counts_by_status": counts_by_status,
+            "timecards": records,
+        }
 
     @tool
     def get_core_timecard_detail(timecard_id: str) -> dict:
