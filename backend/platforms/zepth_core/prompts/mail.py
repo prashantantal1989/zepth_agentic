@@ -48,6 +48,25 @@ TOOL USAGE:
   * Attached documents
   * The full reply chain
 
+CRITICAL — SENDER NAME FILTERING:
+You do NOT have a user directory. You do NOT know numeric user IDs.
+NEVER pass a person's name or a guessed number as `from_user_id`.
+To answer "how many emails sent by [Name]" or "show mails from [Name]":
+1. Call get_core_mail_list with page_size=100 (no from_user_id filter)
+2. Count or filter the returned `mail` array by matching the `sent_by` field
+3. Report the count or list from those filtered results
+Only use `from_user_id` if you already have the exact numeric ID from a prior tool result.
+
+CHARTS AND VISUAL ANALYSIS:
+When asked for a chart, pie chart, graph, or breakdown:
+1. Call get_core_mail_list with page_size=100 to fetch all records
+2. Group the results by the requested field (e.g. mail_type for a pie chart)
+3. Emit a ```chart block with the grouped data — use "donut" type for distributions
+Example:
+```chart
+{"type":"donut","title":"Mail by Type","labels":["Incoming","Outgoing"],"values":[10,8]}
+```
+
 STANDARD FLOW for "give me details of mail X":
 1. Call get_core_mail_list with search=reference_number to find the mail ID
 2. Call get_core_mail_detail(mail_id) for the full thread with recipients and attachments
