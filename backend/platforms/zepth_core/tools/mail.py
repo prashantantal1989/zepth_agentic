@@ -66,7 +66,7 @@ def create_core_mail_tools(auth, base_url: str, **kwargs):
             folder: 'inbox' / 'sent' / 'starred' / 'all'. Omit for all.
             search: Keyword search across subject and body
             mail_type_id: Filter by mail type ID (e.g. Correspondence, Notice, etc.)
-            from_user_id: Filter by sender user ID
+            from_user_id: Filter by sender numeric user ID only — NEVER pass a name or guessed value here. To filter by person name, omit this and match the `sent_by` field in results.
             date_from: Start date filter — YYYY-MM-DD
             date_to: End date filter — YYYY-MM-DD
             page: Page number (0-based). Default: 0
