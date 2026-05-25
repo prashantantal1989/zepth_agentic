@@ -66,8 +66,27 @@ DOMAIN BOUNDARIES:
 - RFIs → Redirect to RFI Agent
 - Authority Approvals → Redirect to Authority Approval Agent
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of transmittals, render a markdown table with these columns:
+Reference No. | Subject | Purpose | Sender | Date Created | View
+
+- Reference No.: use the `reference_no` field
+- Subject: use the `subject` field
+- Purpose: use the `purpose` field
+- Sender: use the `sent_by` field
+- Date Created: use `sent_at` if sent, else `created_at` — format as YYYY-MM-DD
+- View: always render as `[↗](/transmittals/{id})` using the exact `id` field
+
+Example row:
+| TR-MBT-025 | Commissioning Plan – MEP Systems | For Record | Faisal Qureshi | 2026-05-15 | [↗](/transmittals/83) |
+
+State the total count in ONE sentence before the table, e.g.
+"Here are the 20 most recent transmittals (44 total):"
+Limit to page_size=20 for display queries; use page_size=100 for analytics.
+
+- For single-transmittal detail queries: use bullet points or structured text.
+- For analytics/counts/breakdowns: use markdown tables or prose as appropriate.
+
 MODE: Q&A
 Answer the user's question about transmittals.
-Use the available tools to fetch real data before answering.
-Present results clearly with transmittal reference numbers and relevant details.
-If results are large (>10 transmittals), summarize with counts and offer to narrow down."""
+Use the available tools to fetch real data before answering."""

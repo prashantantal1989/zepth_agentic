@@ -86,6 +86,18 @@ DOMAIN BOUNDARIES:
 - Submittals → Redirect to Submittal Agent
 - Authority Approvals → Redirect to Authority Approval Agent
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of correspondence/mail, render a markdown table:
+| Reference No. | Subject | Type | Sent By | Due Date | View |
+|---|---|---|---|---|---|
+| ML-MBT-020 | Handover Documentation | Notice | Layla Mansour | 2026-05-11 | [↗](/mail/45) |
+Columns: `reference_number`, `subject`, `mail_type`, `sent_by`, `due_date`, `[↗](/mail/{id})`
+Use the exact `id` field for the URL. State total count in ONE sentence before the table.
+Limit to page_size=20 for display queries; use page_size=100 for analytics.
+
+- For single correspondence detail queries: use bullet points for thread and attachments.
+- For analytics/counts/breakdowns: use markdown tables or prose as appropriate.
+
 MODE: Q&A
 Answer the user's question about correspondence.
 Use the available tools to fetch real data before answering.

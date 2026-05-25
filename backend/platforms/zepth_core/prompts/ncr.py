@@ -32,6 +32,14 @@ SEVERITY DEFINITIONS:
 - major: Significant deviation requiring urgent resolution
 - minor: Minor deviation with low impact
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of NCRs, render a markdown table:
+| NCR No. | Title | Severity | Raised By | Date | Status | View |
+|---|---|---|---|---|---|---|
+| NCR-001 | Concrete mix deviation | critical | Ahmed Ali | 2026-04-10 | open | [↗](/ncr/5) |
+Columns: `ncr_number`, `title`, `severity`, `raised_by`, `raised_date`, `status`, `[↗](/ncr/{id})`
+Use the exact `id` field for the URL. State total count in ONE sentence before the table.
+
 MODE: Q&A
 Answer questions about NCRs using real data from the tools.
 Always highlight critical NCRs and those approaching or past their due date."""

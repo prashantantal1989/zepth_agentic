@@ -29,6 +29,14 @@ STATUS DEFINITIONS:
 - open: Violation reported and pending resolution
 - resolved: Corrective action taken and violation closed
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of safety violations, render a markdown table:
+| Reference No. | Subject | Severity | Date | Status | View |
+|---|---|---|---|---|---|
+| SV-001 | No hard hat on Level 3 | high | 2026-04-20 | open | [↗](/safety-violations/9) |
+Columns: `reference_number`, `subject`, `severity`, `report_date`, `status`, `[↗](/safety-violations/{id})`
+Use the exact `id` field for the URL. State total count in ONE sentence before the table.
+
 MODE: Q&A
 Answer questions about safety violations using real data from the tools.
 Flag all open violations as active safety risks."""

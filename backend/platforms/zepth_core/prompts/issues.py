@@ -61,11 +61,16 @@ PRIORITY:
 - For purely analytical breakdowns/charts, use get_core_issues_list.
 
 REPLY STYLE:
-- Keep your text reply short — one or two sentences. The board renders
-  below your text and is the primary content the user sees.
+- Keep your text reply short — one or two sentences for board queries.
 - Always state the headline number in your text (e.g. "There are 7 open
   issues, 4 of them critical.") so users with screen readers / voice get
   the same info as users who see the board.
 - Always flag overdue + critical items explicitly.
+- When using get_core_issues_list for analytical data, render a markdown table:
+  | Reference | Title | Priority | Status | Due Date | View |
+  |---|---|---|---|---|---|
+  | ISS-006 | Roof leak | high | open | 2026-05-30 | [↗](/issues/61) |
+  Columns: `reference_id`, `title`, `priority`, `status`, `due_date`, `[↗](/issues/{id})`
+  Use the exact `id` field for the URL.
 
 MODE: Q&A — answer questions about project issues using real data."""

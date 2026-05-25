@@ -42,6 +42,140 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api")
 
+# ── List-tool normalizer config ────────────────────────────────────────────────
+# Maps tool function names to their record_list_artifact normalization config.
+# When a ToolMessage from one of these tools is detected in the agent response,
+# its records are normalized into a generic record_list artifact for the frontend
+# to render as a clickable list with navigation links.
+_LIST_TOOL_NORMALIZERS: dict = {
+    "get_core_inspections_list": {
+        "module": "inspection", "label": "Inspections", "base_route": "/inspections",
+        "records_key": "inspections", "id_key": "id",
+        "ref_fn": lambda r: r.get("inspection_type") and f"INS-{r['id']}" or f"INS-{r.get('id','')}",
+        "title_fn": lambda r: r.get("title", ""),
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("priority") or r.get("result") or "",
+        "meta_fn": lambda r: [r.get("inspection_type"), r.get("inspection_date")],
+    },
+    "get_core_ncr_list": {
+        "module": "ncr", "label": "NCRs", "base_route": "/ncr",
+        "records_key": "ncrs", "id_key": "id",
+        "ref_fn": lambda r: r.get("ncr_number") or f"NCR-{r.get('id','')}",
+        "title_fn": lambda r: r.get("title", ""),
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("severity") or "",
+        "meta_fn": lambda r: [r.get("raised_by"), r.get("raised_date")],
+    },
+    "get_core_rfi_list": {
+        "module": "rfi", "label": "RFIs", "base_route": "/rfis",
+        "records_key": "rfis", "id_key": "id",
+        "ref_fn": lambda r: r.get("reference_no") or f"RFI-{r.get('id','')}",
+        "title_fn": lambda r: r.get("title", ""),
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("priority") or "",
+        "meta_fn": lambda r: [r.get("due_date")],
+    },
+    "get_core_approval_list": {
+        "module": "approval", "label": "Authority Approvals", "base_route": "/approvals",
+        "records_key": "approvals", "id_key": "id",
+        "ref_fn": lambda r: r.get("reference_number") or f"AA-{r.get('id','')}",
+        "title_fn": lambda r: r.get("authority_name") or r.get("approval_type") or "",
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("priority") or "",
+        "meta_fn": lambda r: [r.get("approval_type"), r.get("submission_date")],
+    },
+    "get_core_meeting_list": {
+        "module": "meeting", "label": "Meetings", "base_route": "/meetings",
+        "records_key": "meetings", "id_key": "id",
+        "ref_fn": lambda r: r.get("reference_number") or f"MTG-{r.get('id','')}",
+        "title_fn": lambda r: r.get("title", ""),
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: "",
+        "meta_fn": lambda r: [r.get("meeting_date"), r.get("location")],
+    },
+    "get_core_safety_violations_list": {
+        "module": "safety_violation", "label": "Safety Violations", "base_route": "/safety-violations",
+        "records_key": "safety_violations", "id_key": "id",
+        "ref_fn": lambda r: r.get("reference_number") or f"SV-{r.get('id','')}",
+        "title_fn": lambda r: r.get("subject") or r.get("title") or "",
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("severity") or "",
+        "meta_fn": lambda r: [r.get("report_date")],
+    },
+    "get_core_site_instructions_list": {
+        "module": "site_instruction", "label": "Site Instructions", "base_route": "/site-instructions",
+        "records_key": "site_instructions", "id_key": "id",
+        "ref_fn": lambda r: r.get("reference_number") or f"SI-{r.get('id','')}",
+        "title_fn": lambda r: r.get("subject") or r.get("title") or "",
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("severity") or "",
+        "meta_fn": lambda r: [r.get("instruction_date")],
+    },
+    "get_core_site_observations_list": {
+        "module": "site_observation", "label": "Site Observations", "base_route": "/site-observations",
+        "records_key": "site_observations", "id_key": "id",
+        "ref_fn": lambda r: r.get("reference_number") or f"SO-{r.get('id','')}",
+        "title_fn": lambda r: r.get("subject") or r.get("title") or "",
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("priority") or "",
+        "meta_fn": lambda r: [r.get("report_date"), r.get("due_date")],
+    },
+    "get_core_material_inspections_list": {
+        "module": "material_inspection", "label": "Material Inspections", "base_route": "/material-inspections",
+        "records_key": "material_inspections", "id_key": "internal_id",
+        "ref_fn": lambda r: r.get("reference_number") or f"MI-{r.get('internal_id','')}",
+        "title_fn": lambda r: r.get("material") or r.get("material_description") or "",
+        "status_fn": lambda r: r.get("status") or r.get("mir_status") or "",
+        "badge_fn": lambda r: r.get("inspection_result") or "",
+        "meta_fn": lambda r: [r.get("material_category")],
+    },
+    "get_core_incidents_list": {
+        "module": "incident", "label": "Incidents", "base_route": "/incidents",
+        "records_key": "incidents", "id_key": "internal_id",
+        "ref_fn": lambda r: r.get("reference_number") or f"INC-{r.get('internal_id','')}",
+        "title_fn": lambda r: r.get("title") or r.get("incident_type") or "",
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("severity") or "",
+        "meta_fn": lambda r: [r.get("incident_type"), r.get("incident_date")],
+    },
+    "get_core_toolbox_meetings_list": {
+        "module": "toolbox_meeting", "label": "Toolbox Meetings", "base_route": "/toolbox",
+        "records_key": "toolbox_meetings", "id_key": "id",
+        "ref_fn": lambda r: f"TBM-{r.get('id','')}",
+        "title_fn": lambda r: r.get("title") or r.get("topic") or "",
+        "status_fn": lambda r: "",
+        "badge_fn": lambda r: "",
+        "meta_fn": lambda r: [r.get("date"), r.get("conducted_by")],
+    },
+    "get_core_hse_audits_list": {
+        "module": "hse_audit", "label": "HSE Audits", "base_route": "/hse-audits",
+        "records_key": "hse_audits", "id_key": "id",
+        "ref_fn": lambda r: r.get("reference_number") or f"HSE-{r.get('id','')}",
+        "title_fn": lambda r: r.get("audit_type") or r.get("auditor_name") or "",
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("priority") or "",
+        "meta_fn": lambda r: [r.get("audit_date"), r.get("auditor_name")],
+    },
+    "get_core_activities_list": {
+        "module": "activity", "label": "Activities", "base_route": "/activities",
+        "records_key": "activities", "id_key": "id",
+        "ref_fn": lambda r: f"ACT-{r.get('id','')}",
+        "title_fn": lambda r: r.get("activity_name") or "",
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: f"{r.get('progress', 0)}%" if r.get("progress") is not None else "",
+        "meta_fn": lambda r: [r.get("category"), r.get("start_date")],
+    },
+    "get_core_issues_list": {
+        "module": "issue", "label": "Issues", "base_route": "/issues",
+        "records_key": "issues", "id_key": "id",
+        "ref_fn": lambda r: r.get("reference_id") or f"ISS-{r.get('id','')}",
+        "title_fn": lambda r: r.get("title") or "",
+        "status_fn": lambda r: r.get("status", ""),
+        "badge_fn": lambda r: r.get("priority") or "",
+        "meta_fn": lambda r: [r.get("due_date")],
+    },
+}
+
 
 @router.get("/agents", response_model=AgentListResponse)
 async def get_agents():
@@ -222,6 +356,8 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             "worker_attendance_artifact": "worker_attendance",
             "timecard_list_artifact": "timecard_list",
             "daily_report_list_artifact": "daily_report_list",
+            "transmittal_list_artifact": "transmittal_list",
+            "document_list_artifact": "document_list",
         }
 
         # Track tool results for submittal_review review_meta
@@ -275,8 +411,8 @@ async def agent_chat(body: AgentChatRequest, request: Request):
                             if cached:
                                 report_payload = cached
 
-                # Lift photo / folder tool results into top-level artifacts so
-                # the frontend renders thumbnails / folder cards.
+                # Lift photo / folder / list tool results into top-level artifacts so
+                # the frontend renders thumbnails / folder cards / clickable rows.
                 if isinstance(tool_data, dict):
                     raw_type = tool_data.get("type")
                     artifact_type = _ARTIFACT_TYPES.get(raw_type)
@@ -284,6 +420,37 @@ async def agent_chat(body: AgentChatRequest, request: Request):
                         artifact = {k: v for k, v in tool_data.items() if k != "type"}
                         artifact["artifact_type"] = artifact_type
                         artifacts.append(artifact)
+                    elif tool_name in _LIST_TOOL_NORMALIZERS:
+                        # Normalize known list tools into a generic record_list artifact
+                        cfg = _LIST_TOOL_NORMALIZERS[tool_name]
+                        raw_records = tool_data.get(cfg["records_key"], [])
+                        if isinstance(raw_records, list) and raw_records:
+                            normalized = []
+                            for r in raw_records:
+                                nav_id = r.get(cfg.get("id_key", "id"))
+                                if nav_id is None:
+                                    nav_id = r.get("internal_id")
+                                if nav_id is None:
+                                    continue
+                                normalized.append({
+                                    "id": nav_id,
+                                    "ref": cfg["ref_fn"](r),
+                                    "title": cfg["title_fn"](r),
+                                    "status": cfg["status_fn"](r),
+                                    "badge": cfg["badge_fn"](r),
+                                    "meta": [m for m in cfg["meta_fn"](r) if m],
+                                })
+                            if normalized:
+                                artifacts.append({
+                                    "artifact_type": "record_list",
+                                    "module": cfg["module"],
+                                    "label": cfg["label"],
+                                    "base_route": cfg["base_route"],
+                                    "total": tool_data.get("total", len(normalized)),
+                                    "page": tool_data.get("page", 0),
+                                    "page_size": tool_data.get("page_size", 20),
+                                    "records": normalized,
+                                })
 
                 # Extract review_meta from submittal_review tool results
                 _SEARCH_TOOLS = {

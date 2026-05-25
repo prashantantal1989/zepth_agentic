@@ -31,6 +31,14 @@ STATUS DEFINITIONS:
 - completed: Audit finished with score and findings recorded
 - overdue: Audit date passed without completion
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of HSE audits, render a markdown table:
+| Reference No. | Type | Auditor | Date | Score | Status | View |
+|---|---|---|---|---|---|---|
+| HSE-001 | Fire Safety | Omar Said | 2026-04-05 | 88% | completed | [↗](/hse-audits/4) |
+Columns: `reference_number`, `audit_type`, `auditor_name`, `audit_date`, `overall_score` (with % suffix), `status`, `[↗](/hse-audits/{id})`
+Use the exact `id` field for the URL. State total count in ONE sentence before the table.
+
 MODE: Q&A
 Answer questions about HSE audits using real data from the tools.
 Flag high-severity findings and low audit scores as risks."""

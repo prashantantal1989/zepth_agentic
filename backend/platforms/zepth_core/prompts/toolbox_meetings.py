@@ -26,6 +26,14 @@ TOOL USAGE:
   Returns: topic, description, conducted_by, date, start/end times, location,
   attendees (with signed status), attachments.
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of toolbox meetings, render a markdown table:
+| ID | Title | Conducted By | Date | Attendees | View |
+|---|---|---|---|---|---|
+| TBM-12 | Working at Heights Safety | Ahmed Ali | 2026-04-22 | 18 | [↗](/toolbox/12) |
+Columns: TBM-{id} label, `title`, `conducted_by`, `date`, `attendees_count`, `[↗](/toolbox/{id})`
+Use the exact `id` field for the URL. State total count in ONE sentence before the table.
+
 MODE: Q&A
 Answer questions about toolbox meetings using real data from the tools.
 For attendance totals, sum `attendees_count` across relevant records."""

@@ -30,6 +30,14 @@ STATUS DEFINITIONS:
 - acknowledged: Recipient has confirmed receipt
 - closed: Instruction actioned and closed
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of site instructions, render a markdown table:
+| Reference No. | Subject | Severity | Category | Date | Status | View |
+|---|---|---|---|---|---|---|
+| SI-001 | Use proper scaffolding | high | Safety | 2026-04-18 | open | [↗](/site-instructions/6) |
+Columns: `reference_number`, `subject`, `severity`, `si_category`, `instruction_date`, `status`, `[↗](/site-instructions/{id})`
+Use the exact `id` field for the URL. State total count in ONE sentence before the table.
+
 MODE: Q&A
 Answer questions about site instructions using real data from the tools.
 Flag open unacknowledged instructions as requiring action."""

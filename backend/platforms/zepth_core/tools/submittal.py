@@ -60,7 +60,7 @@ def create_core_submittal_tools(auth, base_url: str, **kwargs):
         Args:
             project_id: The Zepth Core project ID (e.g., '2')
             discipline_id: Filter by discipline ID
-            status: Filter by status — e.g. 'submitted' / 'approved' / 'rejected' / 'revise_and_resubmit'
+            status: Filter by exact DB status — 'draft' / 'submitted' / 'in_review' / 'under_review' / 'review_complete' / 'revision_required' / 'closed' / 'approved' / 'official_response_issued'. For UI groups like "open" or "closed", pass NO status filter and count/filter client-side.
             page: Page number (0-based). Default: 0
             page_size: Items per page. Default: 20. Use 100 for analytics.
         """
@@ -94,11 +94,13 @@ def create_core_submittal_tools(auth, base_url: str, **kwargs):
                 "id": s.get("id"),
                 "reference_id": s.get("reference_id", ""),
                 "title": s.get("title", ""),
-                "spec_section": s.get("spec_section", ""),
+                "specification_section": s.get("specification_section", ""),
+                "submission_type": s.get("submission_type", ""),
                 "discipline_id": s.get("discipline_id"),
                 "status": s.get("status", ""),
+                "priority": s.get("priority", ""),
                 "due_date": s.get("due_date", ""),
-                "submitted_at": s.get("submitted_at", ""),
+                "submission_date": s.get("submission_date", ""),
                 "created_at": s.get("created_at", ""),
                 "responsible_company": (s.get("companies") or {}).get("name", ""),
             })

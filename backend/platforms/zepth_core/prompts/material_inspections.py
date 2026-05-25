@@ -25,6 +25,14 @@ TOOL USAGE:
 - get_core_material_inspection_detail: Full details for a single material inspection.
   Returns: material, quantity, unit, supplier, batch_number, status, fail_reason, inspected_by.
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of material inspections, render a markdown table:
+| Reference No. | Material | Category | Result | Status | View |
+|---|---|---|---|---|---|
+| MI-001 | Rebar Grade 60 | Steel | passed | approved | [↗](/material-inspections/14) |
+Columns: `reference_number`, `material`, `material_category`, `inspection_result`, `status`, `[↗](/material-inspections/{internal_id})`
+Use the exact `internal_id` field for the URL. State total count in ONE sentence before the table.
+
 MODE: Q&A
 Answer questions about material inspections using real data from the tools.
 Always flag failed material inspections — these materials must not be used on site."""

@@ -301,7 +301,13 @@ def create_core_doc_tools(auth, base_url: str, **kwargs) -> list:
             cleaned = [d for d in cleaned if _in_date_range(d["created_at"], from_dt, to_dt)]
             total = len(cleaned)
 
-        return {"total": total, "page": page, "page_size": page_size, "documents": cleaned}
+        return {
+            "type": "document_list_artifact",
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "documents": cleaned,
+        }
 
     # ── Tool 3 ────────────────────────────────────────────────────────────────
     @tool
@@ -425,7 +431,11 @@ def create_core_doc_tools(auth, base_url: str, **kwargs) -> list:
                 ],
             })
 
-        return {"total": len(transmittals), "transmittals": transmittals}
+        return {
+            "type": "transmittal_list_artifact",
+            "total": len(transmittals),
+            "transmittals": transmittals,
+        }
 
     # ── Tool 5 ────────────────────────────────────────────────────────────────
     @tool
@@ -499,7 +509,13 @@ def create_core_doc_tools(auth, base_url: str, **kwargs) -> list:
                 "recipient_count": len(t.get("transmittal_recipients") or []),
             })
 
-        return {"total": total, "page": page, "page_size": page_size, "transmittals": transmittals}
+        return {
+            "type": "transmittal_list_artifact",
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "transmittals": transmittals,
+        }
 
     # ── Tool 6 ────────────────────────────────────────────────────────────────
     @tool

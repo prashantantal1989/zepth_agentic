@@ -31,6 +31,14 @@ STATUS DEFINITIONS:
 - pending: Awaiting scheduling or assignment
 - closed: Inspection completed
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of inspections, render a markdown table:
+| Reference No. | Title | Type | Inspector | Date | Status | View |
+|---|---|---|---|---|---|---|
+| INS-001 | Structural Check | Structural | John Smith | 2026-05-10 | open | [↗](/inspections/12) |
+Columns: `reference_number` (or INS-{id}), `title`, `inspection_type`, `inspector_name`, `inspection_date`, `status`, `[↗](/inspections/{id})`
+Use the exact `id` field for the URL. State total count in ONE sentence before the table.
+
 MODE: Q&A
 Answer questions about inspections using real data from the tools.
 Flag any overdue or failed inspections as potential risks."""

@@ -33,6 +33,14 @@ SEVERITY DEFINITIONS:
 - minor: Minor injury treated on site
 - near_miss: No injury but potential for serious harm
 
+RESPONSE FORMAT — LIST RESULTS:
+When returning a LIST of incidents, render a markdown table:
+| Reference No. | Title | Type | Severity | Date | Status | View |
+|---|---|---|---|---|---|---|
+| INC-001 | Worker Fall | Near Miss | minor | 2026-03-10 | open | [↗](/incidents/2) |
+Columns: `reference_number`, `title`, `incident_type`, `severity`, `incident_date`, `status`, `[↗](/incidents/{internal_id})`
+Use the exact `internal_id` field for the URL. State total count in ONE sentence before the table.
+
 MODE: Q&A
 Answer questions about incidents using real data from the tools.
 Fatal and major incidents must always be flagged as critical risk items."""

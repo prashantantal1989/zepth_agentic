@@ -66,7 +66,7 @@ def create_core_transmittal_tools(auth, base_url: str, **kwargs):
 
         Args:
             project_id: The Zepth Core project ID (e.g., '2')
-            tab: Filter by folder — 'draft' / 'sent' / 'received'. Omit for all.
+            tab: Filter by status — 'drafts' (unsent) / 'sent' / 'inbox' (received). Omit for all.
             search: Keyword search across reference numbers and subjects
             subject: Filter by subject text
             purpose_id: Filter by transmittal purpose ID
@@ -125,12 +125,14 @@ def create_core_transmittal_tools(auth, base_url: str, **kwargs):
                 "recipient_count": len(t.get("transmittal_recipients") or []),
             })
 
-        return {
+        result = {
+            "type": "transmittal_list_artifact",
             "total": total,
             "page": page,
             "page_size": page_size,
             "transmittals": transmittals,
         }
+        return result
 
     # ── Tool 2 ────────────────────────────────────────────────────────────────
     @tool
