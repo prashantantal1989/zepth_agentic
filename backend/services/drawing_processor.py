@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
@@ -33,6 +34,7 @@ class ProcessingResult:
     text_pages: list[dict] = field(default_factory=list)  # [{page, text}]
     tables: list[dict] = field(default_factory=list)       # [{page, table}]
     vision_analyses: list[dict] = field(default_factory=list)  # [{page, analysis}]
+    regions: list[dict] = field(default_factory=list)      # [{id, page, region_kind, bbox_pt, ...}]
     processing_time_ms: int = 0
     status: str = "completed"
     error: str | None = None
@@ -88,6 +90,198 @@ def extract_pdf_tables(file_path: str | Path) -> list[dict]:
     except Exception as e:
         logger.warning("Table extraction failed: %s", e)
     return tables
+
+
+# ---------------------------------------------------------------------------
+# Region extraction — derives bounding boxes from actual PyMuPDF text blocks
+# ---------------------------------------------------------------------------
+
+_RE_FIRE = re.compile(
+    r'\b(F\.H\.C|FIRE\s+EXIT|FIRE\s+DOOR|PRESSURISATION\s+SHAFT|SMOKE\s+SHAFT|SPRINKLER)\b', re.I
+)
+_RE_PARKING = re.compile(
+    r'\b(P\d{2}|CP\d{2}|CAR\s+PARK(?:ING)?|MOTORCYCLE|BICYCLE\s+PARK(?:ING)?)\b', re.I
+)
+_RE_LEVEL = re.compile(
+    r'[+-]\d+\.\d{2,3}\s*(?:F\.?F\.?L\.?|D\.?M\.?D\.?|S\.?F\.?L\.?|SSL|F\.L\.)', re.I
+)
+_RE_ROOM = re.compile(
+    r'\b(ROOM|SUITE|OFFICE|STORE(?:ROOM)?|TOILET|WC|PANTRY|LOBBY|CAFE|GYM|POOL|PLANT\s+ROOM|'
+    r'KITCHEN|RECEPTION|BATHROOM|BEDROOM|LOUNGE|CORRIDOR|MEETING|CONFERENCE|SERVER)\b', re.I
+)
+_RE_REFERENCE = re.compile(
+    r'\b(DRAWING\s+NO|DWG\.?\s*NO|REVISION|PROJECT\s+NO|SCALE|DRAWN\s+BY|CHECKED\s+BY|'
+    r'LEGEND|SCHEDULE|TITLE\s+BLOCK|NOTES?|ABBREVIATION|KEY\s+PLAN)\b', re.I
+)
+_EXPAND_PCT = 0.02  # 2% of shorter side
+
+
+def _classify_block(text: str) -> str | None:
+    if _RE_REFERENCE.search(text):
+        return "reference"
+    if _RE_FIRE.search(text):
+        return "extraction"
+    if _RE_PARKING.search(text):
+        return "extraction"
+    if _RE_LEVEL.search(text):
+        return "extraction"
+    if _RE_ROOM.search(text):
+        return "extraction"
+    return None
+
+
+def _union_bbox(bboxes: list[list[float]]) -> list[float]:
+    x0 = min(b[0] for b in bboxes)
+    y0 = min(b[1] for b in bboxes)
+    x1 = max(b[2] for b in bboxes)
+    y1 = max(b[3] for b in bboxes)
+    return [x0, y0, x1, y1]
+
+
+def _expand_bbox(bbox: list[float], page_w: float, page_h: float) -> list[float]:
+    pad = _EXPAND_PCT * min(page_w, page_h)
+    x0, y0, x1, y1 = bbox
+    return [
+        max(0.0, x0 - pad),
+        max(0.0, y0 - pad),
+        min(page_w, x1 + pad),
+        min(page_h, y1 + pad),
+    ]
+
+
+def _region_label(kind: str, blocks: list[dict]) -> tuple[str, str]:
+    sample = "; ".join(b["text"][:50] for b in blocks[:3])
+    if kind == "reference":
+        return "Title / Reference Area", f"Contains title block or reference data: {sample}"
+    texts = " ".join(b["text"] for b in blocks)
+    if _RE_FIRE.search(texts):
+        fhc = len(re.findall(r"F\.H\.C", texts, re.I))
+        exits = len(re.findall(r"FIRE\s+EXIT", texts, re.I))
+        parts = []
+        if fhc:
+            parts.append(f"{fhc} FHC")
+        if exits:
+            parts.append(f"{exits} fire exit")
+        return "Fire Safety Elements", f"Fire safety labels: {', '.join(parts) or sample}"
+    if _RE_PARKING.search(texts):
+        return "Parking Zone", f"Parking labels detected: {sample}"
+    if _RE_LEVEL.search(texts):
+        return "Floor Level Annotations", f"Level datums found: {sample}"
+    return "Extraction Zone", f"Extracted elements: {sample}"
+
+
+def extract_page_blocks(page: "fitz.Page") -> tuple[list[dict], float, float, int]:
+    """Extract text blocks with bounding boxes from a PyMuPDF page.
+
+    PyMuPDF uses top-left origin with y downward — matches the display
+    coordinate system (and Syncfusion's annotation coordinate system) directly.
+    No Y-flip needed.
+
+    Returns (blocks, page_width_pt, page_height_pt, rotation_deg).
+    """
+    bounds = page.bound()  # post-rotation bounding rect
+    W, H = bounds.width, bounds.height
+    rotation = page.rotation
+    blocks: list[dict] = []
+    page_dict = page.get_text("dict", flags=fitz.TEXT_PRESERVE_WHITESPACE)
+    for bi, block in enumerate(page_dict.get("blocks", [])):
+        if block.get("type") != 0:  # skip image blocks
+            continue
+        x0, y0, x1, y1 = block["bbox"]
+        text_parts = []
+        max_font = 0.0
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                t = span.get("text", "").strip()
+                if t:
+                    text_parts.append(t)
+                if span.get("size", 0) > max_font:
+                    max_font = span["size"]
+        text = " ".join(text_parts).strip()
+        if len(text) < 2:
+            continue
+        blocks.append({
+            "id": f"pg{page.number + 1}_blk{bi}",
+            "page": page.number + 1,
+            "text": text,
+            "bbox_pt": [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)],
+            "bbox_norm": [
+                round(x0 / W, 4), round(y0 / H, 4),
+                round(x1 / W, 4), round(y1 / H, 4),
+            ],
+            "font_size": round(max_font, 1),
+        })
+    return blocks, W, H, rotation
+
+
+def build_regions(
+    blocks: list[dict],
+    page_w: float,
+    page_h: float,
+    page_num: int,
+    rotation: int,
+) -> list[dict]:
+    """Group classified text blocks into functional region annotations.
+
+    Proximity rule: blocks within 80pt vertically of an existing group's bbox
+    are merged into that group. Groups are split by region_kind so parking
+    blocks never merge with fire-safety blocks.
+    """
+    # Classify each block
+    classified: list[tuple[str, dict]] = []
+    for block in blocks:
+        kind = _classify_block(block["text"])
+        if kind:
+            classified.append((kind, block))
+
+    if not classified:
+        return []
+
+    # Group by kind + vertical proximity
+    groups: list[tuple[str, list[dict]]] = []  # [(kind, [blocks])]
+    for kind, block in classified:
+        bx = block["bbox_pt"]
+        merged = False
+        for gkind, gblocks in groups:
+            if gkind != kind:
+                continue
+            gbbox = _union_bbox([b["bbox_pt"] for b in gblocks])
+            # Merge if vertical gap < 80pt
+            if bx[1] <= gbbox[3] + 80 and bx[3] >= gbbox[1] - 80:
+                gblocks.append(block)
+                merged = True
+                break
+        if not merged:
+            groups.append((kind, [block]))
+
+    regions: list[dict] = []
+    for kind, gblocks in groups:
+        raw_bbox = _union_bbox([b["bbox_pt"] for b in gblocks])
+        exp_bbox = _expand_bbox(raw_bbox, page_w, page_h)
+        label, summary = _region_label(kind, gblocks)
+        regions.append({
+            "id": str(uuid.uuid4())[:12],
+            "page": page_num,
+            "region_kind": kind,
+            "label": label,
+            "summary": summary,
+            "member_ids": [b["id"] for b in gblocks],
+            "anchor_type": "direct",
+            "confidence": 0.75,
+            "not_covered": "Covers text block extents only; vector geometry (walls, dimension lines, graphic symbols) not included",
+            "bbox_pt": [round(v, 2) for v in exp_bbox],
+            "bbox_norm": [
+                round(exp_bbox[0] / page_w, 4),
+                round(exp_bbox[1] / page_h, 4),
+                round(exp_bbox[2] / page_w, 4),
+                round(exp_bbox[3] / page_h, 4),
+            ],
+            "page_width_pt": round(page_w, 2),
+            "page_height_pt": round(page_h, 2),
+            "page_rotation_deg": rotation,
+            "coords_are_post_rotation": True,
+        })
+    return regions
 
 
 def pdf_pages_to_images(
@@ -191,6 +385,16 @@ def process_upload(file_path: str | Path, upload_id: str) -> ProcessingResult:
         page_count = len(text_pages)
         logger.info("Extracted text from %d pages", page_count)
 
+        # 1b. Extract text blocks with bboxes → build regions
+        all_regions: list[dict] = []
+        doc_regions = fitz.open(str(file_path))
+        for pg in doc_regions:
+            pg_blocks, pw, ph, rot = extract_page_blocks(pg)
+            pg_regions = build_regions(pg_blocks, pw, ph, pg.number + 1, rot)
+            all_regions.extend(pg_regions)
+        doc_regions.close()
+        logger.info("Built %d extraction regions", len(all_regions))
+
         # 2. Extract tables
         logger.info("Extracting tables from %s", filename)
         tables = extract_pdf_tables(file_path)
@@ -224,6 +428,7 @@ def process_upload(file_path: str | Path, upload_id: str) -> ProcessingResult:
             text_pages=text_pages,
             tables=tables,
             vision_analyses=vision_analyses,
+            regions=all_regions,
             processing_time_ms=elapsed_ms,
             status="completed",
         )

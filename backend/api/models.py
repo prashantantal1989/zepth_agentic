@@ -138,6 +138,7 @@ class SubmittalReviewTriggerRequest(BaseModel):
     user_id: str
     client_id: str = ""
     selected_rag_agents: list[str] = Field(default_factory=list)
+    upload_id: Optional[str] = None  # Pre-processed drawing upload_id from frontend
 
 
 class SubmittalReviewTriggerResponse(BaseModel):
@@ -146,6 +147,43 @@ class SubmittalReviewTriggerResponse(BaseModel):
     submittal_item_id: int
     status: str  # "pending" | "already_running" | "error"
     message: str = ""
+
+
+class GeminiAnnotationTriggerRequest(BaseModel):
+    """Request to trigger Gemini Vision analysis on a submittal PDF."""
+
+    submittal_item_id: int
+    project_id: str
+    token: str
+    user_id: str
+    client_id: str = ""
+
+
+class GeminiAnnotationTriggerResponse(BaseModel):
+    """Immediate response after triggering Gemini Vision analysis."""
+
+    submittal_item_id: int
+    status: str  # "pending" | "already_running"
+    message: str = ""
+
+
+class UpdateAnnotationStatusRequest(BaseModel):
+    """Update the accept/reject status of a single annotation."""
+
+    submittal_item_id: int
+    annotation_id: str
+    status: str  # "accepted" | "rejected" | "pending"
+    token: str = ""
+    user_id: str = ""
+
+
+class BulkAnnotationStatusRequest(BaseModel):
+    """Update the accept/reject status of all annotations for a submittal."""
+
+    submittal_item_id: int
+    status: str  # "accepted" | "rejected" | "pending"
+    token: str = ""
+    user_id: str = ""
 
 
 class RFIReviewTriggerRequest(BaseModel):

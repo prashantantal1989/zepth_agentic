@@ -46,6 +46,7 @@ async def run_submittal_review(
     qdrant_client: Any,
     base_url: str,
     selected_rag_agents: list[str] | None = None,
+    upload_id: str | None = None,
 ) -> dict[str, Any]:
     """Main orchestrator: download docs → process → run agent → save review.
 
@@ -70,6 +71,7 @@ async def run_submittal_review(
         logger.info("[REVIEW-PIPELINE] User ID: %s", user_id)
         logger.info("[REVIEW-PIPELINE] Client ID: %s", client_id)
         logger.info("[REVIEW-PIPELINE] Base URL: %s", base_url)
+        logger.info("[REVIEW-PIPELINE] Upload ID (drawing): %s", upload_id or "none")
         logger.info("[REVIEW-PIPELINE] Work Dir: %s", work_dir)
         logger.info("=" * 80)
 
@@ -90,7 +92,7 @@ async def run_submittal_review(
         downloaded = await asyncio.get_event_loop().run_in_executor(
             None,
             download_all_documents,
-            token, user_id, submittal_item_id, base_url, work_dir, cdn_url,
+            token, user_id, submittal_item_id, base_url, work_dir, cdn_url, project_id,
         )
 
         submittal_docs = downloaded.get("submittal_docs", [])
@@ -318,6 +320,33 @@ async def run_submittal_review(
         logger.info("[REVIEW-PIPELINE] Step 8/9: ✓ Extraction complete")
 
         # Step 9: Save review to Zepth DB
+        # Merge drawing extraction metadata if upload_id was provided by frontend
+        if upload_id:
+            logger.info("[REVIEW-PIPELINE] Step 8b/9: Loading extraction metadata for upload_id=%s", upload_id)
+            from backend.services.drawing_processor import load_processing_result
+            extraction_result = load_processing_result(upload_id)
+            if extraction_result and extraction_result.get("status") == "completed":
+                review_meta["extraction"] = {
+                    "upload_id": extraction_result.get("upload_id", upload_id),
+                    "filename": extraction_result.get("filename", ""),
+                    "page_count": extraction_result.get("page_count", 0),
+                    "vision_pages_count": len(extraction_result.get("vision_analyses", [])),
+                    "tables_count": len(extraction_result.get("tables", [])),
+                    "processing_time_ms": extraction_result.get("processing_time_ms", 0),
+                }
+                logger.info(
+                    "[REVIEW-PIPELINE] Step 8b/9: ✓ Extraction metadata loaded: pages=%d, vision=%d, tables=%d",
+                    review_meta["extraction"]["page_count"],
+                    review_meta["extraction"]["vision_pages_count"],
+                    review_meta["extraction"]["tables_count"],
+                )
+            else:
+                logger.warning(
+                    "[REVIEW-PIPELINE] Step 8b/9: ✗ Could not load extraction for upload_id=%s (result=%s)",
+                    upload_id,
+                    extraction_result.get("status") if extraction_result else "not_found",
+                )
+
         logger.info("[REVIEW-PIPELINE] Step 9/9: Saving AI review to Zepth DB...")
         save_ai_review(
             token=token,

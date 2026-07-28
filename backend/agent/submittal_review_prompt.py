@@ -302,7 +302,7 @@ STEP 8 — GENERATE THE REVIEW REPORT
       REVISE AND RESUBMIT — significant issues requiring resubmission
       REJECTED — fundamental non-compliance or wrong product/system
 
-  ### 9. RAG Sources Used
+  ### 9. Reference Specification Sources
   Always include this table at the end of the report to show exactly
   which specification databases were queried and what was found:
 

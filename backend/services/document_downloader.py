@@ -97,7 +97,7 @@ def update_ai_review_status(
     url = f"{base_url}/submittal/updateAiReviewStatus"
     payload: dict[str, Any] = {
         "submittal_item_id": submittal_item_id,
-        "project_id": int(project_id),
+        "project_id": int(project_id) if project_id else None,
         "ai_review_status": status,
         "token": token,
     }
@@ -206,10 +206,18 @@ def _build_full_url(doc_url: str, has_full_path: bool, cdn_url: str, project_id:
     return f"{cdn_url}/{doc_url}"
 
 
-def collect_document_urls(review_docs: dict[str, Any], base_url: str, cdn_url: str = "") -> list[dict[str, Any]]:
+def collect_document_urls(
+    review_docs: dict[str, Any],
+    base_url: str,
+    cdn_url: str = "",
+    submittal_project_id: int | None = None,
+) -> list[dict[str, Any]]:
     """Extract downloadable document URLs from the AI review docs response.
 
     Returns a list of dicts: [{name, url, type: 'submittal'|'specification'}, ...]
+
+    submittal_project_id is used as a fallback project_id when a linked doc or
+    specification doesn't carry its own project_id in the API response.
     """
     docs = []
 
@@ -221,8 +229,17 @@ def collect_document_urls(review_docs: dict[str, Any], base_url: str, cdn_url: s
             project_id = att.get("project_id")
             source = att.get("source", "")
             full_url = _build_full_url(doc_url, has_full_path, cdn_url, project_id, source)
+            # Bug #2 fix: use doc_url basename as final fallback so we never save as ".pdf"
+            doc_url_basename = doc_url.split("/")[-1].split("_", 1)[-1]  # strip hash prefix
             docs.append({
-                "name": att.get("document_name") or att.get("document_number") or att.get("file_name", "unknown"),
+                "name": (
+                    att.get("document_name") or
+                    att.get("document_number") or
+                    att.get("file_name") or
+                    att.get("name") or
+                    doc_url_basename or
+                    "unknown"
+                ),
                 "url": full_url,
                 "type": "submittal",
                 "id": att.get("id"),
@@ -233,7 +250,8 @@ def collect_document_urls(review_docs: dict[str, Any], base_url: str, cdn_url: s
         doc_url = spec.get("doc_url", "")
         if doc_url:
             has_full_path = spec.get("has_full_path", "/" in doc_url)
-            project_id = spec.get("project_id")
+            # Bug #1 fix: fall back to submittal project_id if spec doesn't have one
+            project_id = spec.get("project_id") or submittal_project_id
             full_url = _build_full_url(doc_url, has_full_path, cdn_url, project_id)
             docs.append({
                 "name": spec.get("document_title") or spec.get("document_no") or spec.get("title", "unknown"),
@@ -248,7 +266,8 @@ def collect_document_urls(review_docs: dict[str, Any], base_url: str, cdn_url: s
         doc_url = doc_info.get("doc_url", "")
         if doc_url:
             has_full_path = doc_info.get("has_full_path", "/" in doc_url)
-            project_id = doc_info.get("project_id")
+            # Bug #1 fix: fall back to submittal project_id if linked doc doesn't have one
+            project_id = doc_info.get("project_id") or submittal_project_id
             full_url = _build_full_url(doc_url, has_full_path, cdn_url, project_id)
             docs.append({
                 "name": doc_info.get("document_title") or doc_info.get("document_number") or doc_info.get("title", "unknown"),
@@ -267,6 +286,7 @@ def download_all_documents(
     base_url: str,
     dest_dir: Path,
     cdn_url: str = "",
+    project_id: int | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
     """Fetch AI review doc list and download all documents.
 
@@ -275,7 +295,7 @@ def download_all_documents(
     """
     # 1. Get the doc selections
     review_docs = fetch_ai_review_docs(token, user_id, submittal_item_id, base_url)
-    doc_urls = collect_document_urls(review_docs, base_url, cdn_url=cdn_url)
+    doc_urls = collect_document_urls(review_docs, base_url, cdn_url=cdn_url, submittal_project_id=project_id)
 
     if not doc_urls:
         logger.warning("No documents found for submittal %d", submittal_item_id)

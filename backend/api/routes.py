@@ -13,11 +13,14 @@ from backend.supervisor.nodes.invoke import _ANALYSIS_SUFFIX, _CHART_KEYWORDS
 from backend.api.models import (
     AgentChatRequest,
     AgentListResponse,
+    BulkAnnotationStatusRequest,
     ChatResponse,
     DailyReportRequest,
     DailyReportResponse,
     DrawingStatusResponse,
     DrawingUploadResponse,
+    GeminiAnnotationTriggerRequest,
+    GeminiAnnotationTriggerResponse,
     HealthResponse,
     KPIRequest,
     KPIResponse,
@@ -27,6 +30,7 @@ from backend.api.models import (
     RFIReviewTriggerResponse,
     SupervisorChatRequest,
     SupervisorChatResponse,
+    UpdateAnnotationStatusRequest,
 )
 from backend.auth.user_token import UserTokenAuth
 from backend.config import get_settings
@@ -861,6 +865,7 @@ async def trigger_submittal_review(body: SubmittalReviewTriggerRequest, request:
                 qdrant_client=qdrant_client,
                 base_url=base_url,
                 selected_rag_agents=body.selected_rag_agents,
+                upload_id=body.upload_id,
             )
         finally:
             # Remove from active tasks when done
@@ -937,3 +942,136 @@ async def trigger_rfi_review(body: RFIReviewTriggerRequest, request: Request):
         status="pending",
         message="RFI pre-review has been triggered.",
     )
+
+
+# ── Gemini Vision Annotation Endpoints ───────────────────────────────────────
+
+
+@router.post("/submittal-review/gemini-trigger", response_model=GeminiAnnotationTriggerResponse)
+async def trigger_gemini_annotation(body: GeminiAnnotationTriggerRequest, request: Request):
+    """Run Gemini Vision on a submittal PDF and store structured annotations as JSON.
+
+    Fire-and-forget: returns immediately with status="pending".
+    Poll GET /submittal-review/annotations/{id} to check when annotations are ready.
+    """
+    import asyncio as _asyncio
+
+    from backend.services.gemini_annotation_store import save_annotations
+    from backend.services.gemini_vision_analyzer import analyze_submittal_with_gemini
+
+    settings = get_settings()
+    base_url = request.app.state.base_url
+    cdn_url = settings.zepth_cdn_url
+
+    # Idempotency — skip if analysis is already running for this submittal
+    if not hasattr(request.app.state, "gemini_tasks"):
+        request.app.state.gemini_tasks = {}
+    gemini_tasks: dict = request.app.state.gemini_tasks
+
+    existing = gemini_tasks.get(body.submittal_item_id)
+    if existing and not existing.done():
+        logger.info("[GEMINI-TRIGGER] Already running for submittal %d", body.submittal_item_id)
+        return GeminiAnnotationTriggerResponse(
+            submittal_item_id=body.submittal_item_id,
+            status="already_running",
+            message="Gemini Vision analysis is already in progress for this submittal.",
+        )
+
+    async def _run():
+        try:
+            logger.info("[GEMINI-TRIGGER] Starting analysis for submittal %d", body.submittal_item_id)
+            annotations = await _asyncio.get_event_loop().run_in_executor(
+                None,
+                analyze_submittal_with_gemini,
+                body.submittal_item_id,
+                body.token,
+                body.user_id,
+                base_url,
+                cdn_url,
+                body.project_id,
+            )
+            save_annotations(body.submittal_item_id, annotations)
+            logger.info("[GEMINI-TRIGGER] ✓ Completed for submittal %d — %d annotations saved",
+                        body.submittal_item_id, len(annotations))
+        except Exception as e:
+            logger.error("[GEMINI-TRIGGER] ✗ Failed for submittal %d: %s",
+                         body.submittal_item_id, e)
+        finally:
+            gemini_tasks.pop(body.submittal_item_id, None)
+
+    task = _asyncio.create_task(_run())
+    gemini_tasks[body.submittal_item_id] = task
+
+    logger.info("[GEMINI-TRIGGER] Background task started for submittal %d", body.submittal_item_id)
+    return GeminiAnnotationTriggerResponse(
+        submittal_item_id=body.submittal_item_id,
+        status="pending",
+        message="Gemini Vision analysis started. Poll /annotations/{id} to check when ready.",
+    )
+
+
+@router.get("/submittal-review/annotations/{submittal_item_id}")
+async def get_gemini_annotations(submittal_item_id: int, request: Request):
+    """Return saved Gemini Vision annotations for a submittal.
+
+    Returns {"status": "not_found", "annotations": []} when no analysis has run yet.
+    Returns {"status": "completed", "annotations": [...]} when done.
+    Returns {"status": "processing"} when analysis is still running.
+    """
+    from backend.services.gemini_annotation_store import load_annotations
+
+    # Check if analysis is still in progress
+    gemini_tasks: dict = getattr(request.app.state, "gemini_tasks", {})
+    if submittal_item_id in gemini_tasks:
+        task = gemini_tasks[submittal_item_id]
+        if not task.done():
+            return {
+                "submittal_item_id": submittal_item_id,
+                "status": "processing",
+                "annotations": [],
+                "total": 0,
+            }
+
+    data = load_annotations(submittal_item_id)
+    if data is None:
+        return {
+            "submittal_item_id": submittal_item_id,
+            "status": "not_found",
+            "annotations": [],
+            "total": 0,
+        }
+    return data
+
+
+@router.post("/submittal-review/annotation-status")
+async def update_annotation_status(body: UpdateAnnotationStatusRequest):
+    """Update the accept/reject/pending status of a single annotation."""
+    from backend.services.gemini_annotation_store import update_one_status
+
+    if body.status not in ("accepted", "rejected", "pending"):
+        raise HTTPException(status_code=400, detail=f"Invalid status: {body.status!r}")
+
+    ok = update_one_status(body.submittal_item_id, body.annotation_id, body.status)
+    if not ok:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No annotations found for submittal {body.submittal_item_id}.",
+        )
+    return {"success": True}
+
+
+@router.post("/submittal-review/annotation-status-bulk")
+async def update_annotation_status_bulk(body: BulkAnnotationStatusRequest):
+    """Update the accept/reject/pending status for ALL annotations of a submittal."""
+    from backend.services.gemini_annotation_store import update_all_status
+
+    if body.status not in ("accepted", "rejected", "pending"):
+        raise HTTPException(status_code=400, detail=f"Invalid status: {body.status!r}")
+
+    ok = update_all_status(body.submittal_item_id, body.status)
+    if not ok:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No annotations found for submittal {body.submittal_item_id}.",
+        )
+    return {"success": True}

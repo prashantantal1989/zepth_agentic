@@ -142,13 +142,24 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
 
         query_vector = get_single_embedding(query, settings.openai_api_key)
 
-        response = qdrant_client.query_points(
-            collection_name=MECHANICAL_SPEC_COLLECTION,
-            query=query_vector,
-            limit=top_k,
-            score_threshold=0.25,
-        )
-        results = response.points
+        try:
+            response = qdrant_client.query_points(
+                collection_name=MECHANICAL_SPEC_COLLECTION,
+                query=query_vector,
+                limit=top_k,
+                score_threshold=0.25,
+            )
+            results = response.points
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": MECHANICAL_SPEC_COLLECTION,
+                    "tool": "search_mechanical_spec",
+                    "message": "Mechanical specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -194,11 +205,22 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
             ]
         )
 
-        results, _next_offset = qdrant_client.scroll(
-            collection_name=MECHANICAL_SPEC_COLLECTION,
-            scroll_filter=filter_condition,
-            limit=100,
-        )
+        try:
+            results, _next_offset = qdrant_client.scroll(
+                collection_name=MECHANICAL_SPEC_COLLECTION,
+                scroll_filter=filter_condition,
+                limit=100,
+            )
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": MECHANICAL_SPEC_COLLECTION,
+                    "tool": "get_spec_by_section",
+                    "message": "Mechanical specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -262,13 +284,24 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
             }
 
         query_vector = get_single_embedding(query, settings.openai_api_key)
-        response = qdrant_client.query_points(
-            collection_name=ARCHITECTURAL_SPEC_COLLECTION,
-            query=query_vector,
-            limit=top_k,
-            score_threshold=0.25,
-        )
-        results = response.points
+        try:
+            response = qdrant_client.query_points(
+                collection_name=ARCHITECTURAL_SPEC_COLLECTION,
+                query=query_vector,
+                limit=top_k,
+                score_threshold=0.25,
+            )
+            results = response.points
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": ARCHITECTURAL_SPEC_COLLECTION,
+                    "tool": "search_architectural_spec",
+                    "message": "Architectural specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -309,11 +342,22 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
         filter_condition = Filter(
             must=[FieldCondition(key="section_number", match=MatchValue(value=section_number))]
         )
-        results, _next_offset = qdrant_client.scroll(
-            collection_name=ARCHITECTURAL_SPEC_COLLECTION,
-            scroll_filter=filter_condition,
-            limit=100,
-        )
+        try:
+            results, _next_offset = qdrant_client.scroll(
+                collection_name=ARCHITECTURAL_SPEC_COLLECTION,
+                scroll_filter=filter_condition,
+                limit=100,
+            )
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": ARCHITECTURAL_SPEC_COLLECTION,
+                    "tool": "get_arch_spec_by_section",
+                    "message": "Architectural specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -354,13 +398,24 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
             }
 
         query_vector = get_single_embedding(query, settings.openai_api_key)
-        response = qdrant_client.query_points(
-            collection_name=ELECTRICAL_SPEC_COLLECTION,
-            query=query_vector,
-            limit=top_k,
-            score_threshold=0.25,
-        )
-        results = response.points
+        try:
+            response = qdrant_client.query_points(
+                collection_name=ELECTRICAL_SPEC_COLLECTION,
+                query=query_vector,
+                limit=top_k,
+                score_threshold=0.25,
+            )
+            results = response.points
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": ELECTRICAL_SPEC_COLLECTION,
+                    "tool": "search_electrical_spec",
+                    "message": "Electrical specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -402,11 +457,22 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
         filter_condition = Filter(
             must=[FieldCondition(key="section_number", match=MatchValue(value=section_number))]
         )
-        results, _next_offset = qdrant_client.scroll(
-            collection_name=ELECTRICAL_SPEC_COLLECTION,
-            scroll_filter=filter_condition,
-            limit=100,
-        )
+        try:
+            results, _next_offset = qdrant_client.scroll(
+                collection_name=ELECTRICAL_SPEC_COLLECTION,
+                scroll_filter=filter_condition,
+                limit=100,
+            )
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": ELECTRICAL_SPEC_COLLECTION,
+                    "tool": "get_elec_spec_by_section",
+                    "message": "Electrical specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -447,13 +513,24 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
             }
 
         query_vector = get_single_embedding(query, settings.openai_api_key)
-        response = qdrant_client.query_points(
-            collection_name=STRUCTURE_SPEC_COLLECTION,
-            query=query_vector,
-            limit=top_k,
-            score_threshold=0.25,
-        )
-        results = response.points
+        try:
+            response = qdrant_client.query_points(
+                collection_name=STRUCTURE_SPEC_COLLECTION,
+                query=query_vector,
+                limit=top_k,
+                score_threshold=0.25,
+            )
+            results = response.points
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": STRUCTURE_SPEC_COLLECTION,
+                    "tool": "search_structure_spec",
+                    "message": "Structural specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -495,11 +572,22 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
         filter_condition = Filter(
             must=[FieldCondition(key="section_number", match=MatchValue(value=section_number))]
         )
-        results, _next_offset = qdrant_client.scroll(
-            collection_name=STRUCTURE_SPEC_COLLECTION,
-            scroll_filter=filter_condition,
-            limit=100,
-        )
+        try:
+            results, _next_offset = qdrant_client.scroll(
+                collection_name=STRUCTURE_SPEC_COLLECTION,
+                scroll_filter=filter_condition,
+                limit=100,
+            )
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": STRUCTURE_SPEC_COLLECTION,
+                    "tool": "get_structure_spec_by_section",
+                    "message": "Structural specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -540,13 +628,24 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
             }
 
         query_vector = get_single_embedding(query, settings.openai_api_key)
-        response = qdrant_client.query_points(
-            collection_name=LANDSCAPE_SPEC_COLLECTION,
-            query=query_vector,
-            limit=top_k,
-            score_threshold=0.25,
-        )
-        results = response.points
+        try:
+            response = qdrant_client.query_points(
+                collection_name=LANDSCAPE_SPEC_COLLECTION,
+                query=query_vector,
+                limit=top_k,
+                score_threshold=0.25,
+            )
+            results = response.points
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": LANDSCAPE_SPEC_COLLECTION,
+                    "tool": "search_landscape_spec",
+                    "message": "Landscape specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {
@@ -587,11 +686,22 @@ def create_submittal_review_tools(qdrant_client: Any, llm: Any = None, selected_
         filter_condition = Filter(
             must=[FieldCondition(key="section_number", match=MatchValue(value=section_number))]
         )
-        results, _next_offset = qdrant_client.scroll(
-            collection_name=LANDSCAPE_SPEC_COLLECTION,
-            scroll_filter=filter_condition,
-            limit=100,
-        )
+        try:
+            results, _next_offset = qdrant_client.scroll(
+                collection_name=LANDSCAPE_SPEC_COLLECTION,
+                scroll_filter=filter_condition,
+                limit=100,
+            )
+        except Exception as e:
+            if "404" in str(e) or "not found" in str(e).lower():
+                return {
+                    "found": 0,
+                    "collection": LANDSCAPE_SPEC_COLLECTION,
+                    "tool": "get_landscape_spec_by_section",
+                    "message": "Landscape specification collection not available (not yet ingested).",
+                    "results": [],
+                }
+            raise
 
         if not results:
             return {

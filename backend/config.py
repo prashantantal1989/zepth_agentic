@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     # Zepth Core (new platform) API base URL
     core_api_base_url: str = "http://localhost:4000/api"
 
+    # Gemini Vision annotation settings
+    gemini_api_key: str = ""
+    gemini_vision_model: str = "gemini-3.5-flash"
+    gemini_max_pages: int = 8  # max PDF pages to analyze per submittal
+
     # RFI Review agent settings (v1.3)
     zepth_service_token: str = ""
     zepth_webhook_secret: str = ""
