@@ -207,3 +207,21 @@ class RFIReviewTriggerResponse(BaseModel):
     rfi_id: str
     status: str  # "pending" | "already_running" | "error"
     message: str = ""
+
+
+class AnnotateUploadRequest(BaseModel):
+    """Request to annotate an already-uploaded PDF using a natural language prompt."""
+
+    upload_id: str
+    user_prompt: str
+    annotation_id: str = ""  # optional override key; defaults to upload_id
+
+
+class AnnotateUploadResponse(BaseModel):
+    """Response after prompt-based Gemini annotation of an uploaded PDF."""
+
+    annotation_id: str
+    status: str           # "completed" | "failed"
+    annotation_count: int
+    message: str = ""
+    viewer_url: str = ""  # /api/submittal-review/gemini-annotations/{annotation_id}

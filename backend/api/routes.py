@@ -13,6 +13,8 @@ from backend.supervisor.nodes.invoke import _ANALYSIS_SUFFIX, _CHART_KEYWORDS
 from backend.api.models import (
     AgentChatRequest,
     AgentListResponse,
+    AnnotateUploadRequest,
+    AnnotateUploadResponse,
     BulkAnnotationStatusRequest,
     ChatResponse,
     DailyReportRequest,
@@ -980,9 +982,7 @@ async def trigger_gemini_annotation(body: GeminiAnnotationTriggerRequest, reques
     async def _run():
         try:
             logger.info("[GEMINI-TRIGGER] Starting analysis for submittal %d", body.submittal_item_id)
-            annotations = await _asyncio.get_event_loop().run_in_executor(
-                None,
-                analyze_submittal_with_gemini,
+            annotations = await analyze_submittal_with_gemini(
                 body.submittal_item_id,
                 body.token,
                 body.user_id,
@@ -1075,3 +1075,61 @@ async def update_annotation_status_bulk(body: BulkAnnotationStatusRequest):
             detail=f"No annotations found for submittal {body.submittal_item_id}.",
         )
     return {"success": True}
+
+
+@router.post("/submittal-review/annotate-upload", response_model=AnnotateUploadResponse)
+async def annotate_upload(body: AnnotateUploadRequest):
+    """Annotate an already-uploaded PDF using a natural language prompt.
+
+    Workflow:
+      1. Frontend uploads PDF via POST /api/drawing/upload → gets upload_id
+      2. User types a prompt ("annotate the parking area only")
+      3. Frontend calls this endpoint with upload_id + user_prompt
+      4. Gemini Vision analyzes the PDF focused on the prompt
+      5. Annotations are saved and a viewer_url is returned
+      6. Frontend renders the "View Annotated Drawing" button using viewer_url
+    """
+    from backend.services.gemini_annotation_store import save_annotations
+    from backend.services.gemini_vision_analyzer import analyze_upload_with_prompt
+    from backend.services.drawing_processor import get_upload_dir
+
+    annotation_id = body.annotation_id.strip() or body.upload_id
+
+    # Validate upload exists
+    upload_dir = get_upload_dir(body.upload_id)
+    if not upload_dir.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Upload not found: {body.upload_id}. Upload the PDF first via POST /api/drawing/upload.",
+        )
+
+    try:
+        annotations = await analyze_upload_with_prompt(
+            upload_id=body.upload_id,
+            user_prompt=body.user_prompt,
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error("[ANNOTATE-UPLOAD] Failed for upload_id=%s: %s", body.upload_id, e)
+        return AnnotateUploadResponse(
+            annotation_id=annotation_id,
+            status="failed",
+            annotation_count=0,
+            message=str(e),
+        )
+
+    save_annotations(annotation_id, annotations)
+    viewer_url = f"/api/submittal-review/gemini-annotations/{annotation_id}"
+    logger.info("[ANNOTATE-UPLOAD] upload=%s → %d annotations saved as %s",
+                body.upload_id, len(annotations), annotation_id)
+
+    return AnnotateUploadResponse(
+        annotation_id=annotation_id,
+        status="completed",
+        annotation_count=len(annotations),
+        message=f"Annotation complete. {len(annotations)} annotation(s) generated.",
+        viewer_url=viewer_url,
+    )

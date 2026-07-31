@@ -29,7 +29,12 @@ from backend.services.document_downloader import (
     download_document,
     fetch_ai_review_docs,
 )
-from backend.services.drawing_processor import extract_page_blocks, pdf_pages_to_images
+from backend.services.drawing_processor import (
+    build_regions,
+    detect_parking_stall_zones,
+    extract_page_blocks,
+    pdf_pages_to_images,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,13 +42,25 @@ logger = logging.getLogger(__name__)
 
 _GEMINI_PROMPT = """You are a professional construction document reviewer specializing in engineering drawings and submittals.
 
-Analyze this drawing/submittal page and identify ALL issues, including:
+Analyze this drawing/submittal page and identify ALL issues AND zones of interest, including:
 - Missing or illegible labels, tags, dimensions, or callouts
 - Code compliance concerns or standard violations
 - Incomplete specifications or details
 - Discrepancies or inconsistencies
 - Missing revision marks or title block information
 - Any other concerns a project engineer should review
+
+ALSO annotate the following zones as severity "Information" (these are not errors — just region markers).
+These zone markers are MANDATORY — emit them EVEN IF you have already reached the 25-finding limit above:
+- Car parking zones (numbered stalls like 01–22): label "Car Parking Zone"
+  • anchor_text MUST include the FIRST visible stall number AND the LAST visible stall number (e.g. ["01", "22"]).
+    The resolver unions both positions to draw a box spanning the whole zone.
+  • Also include any nearby zone label ("BICYCLE PARKING STAND", "CAR PARKING", "VISITORS PARKING") if present.
+  • If stalls are split into two groups (e.g. 01–22 on right, 23–37 on left), emit TWO separate annotations.
+- Bicycle parking areas: label "Bicycle Parking", anchor_text: ["BICYCLE PARKING STAND"] or similar exact text
+- Motorcycle parking: label "Motorcycle Parking", anchor to label text
+- Loading / unloading areas: label "Loading Area", anchor to the exact text label on the drawing
+- POD parking / visitor parking: label "POD Parking Zone", anchor to label text
 
 DO NOT flag the following — they are pre-existing review annotations, not findings:
 - RFI callout notes already written on the drawing (e.g. "REFER RFI #...", "RFI RESPONSE", "PER RFI")
@@ -92,7 +109,7 @@ HARD RULES:
 2. If you cannot supply at least one of anchor_object_ids, anchor_text, or anchor_tag — DO NOT emit the region. A missing region is correct; a guessed one is a defect.
 3. Never anchor to a string that appears more than once on the sheet unless you also give anchor_view and a second nearby string in anchor_text to disambiguate.
 4. One region per finding. Do not emit several regions for one issue.
-5. Maximum 15 findings per page.
+5. Maximum 40 findings per page (Errors + Warnings + Information zone markers combined). Always include ALL detected parking/bicycle/loading zones even if near the limit.
 6. Return [] if no issues found."""
 
 
@@ -113,9 +130,195 @@ def _parse_gemini_json(text: str) -> list[dict]:
         return []
 
 
+# ── OCR fallback for scanned pages ───────────────────────────────────────────
+
+async def _ocr_blocks_with_vision(
+    img_path: str, page_num: int, page_w: float, page_h: float
+) -> list[dict]:
+    """Run GPT-4o vision on a scanned page to extract text with approximate bboxes.
+
+    Same OCR pattern as rfi_review/graph.py._ocr_with_vision().
+    Returns blocks compatible with extract_page_blocks() output.
+    """
+    import base64
+    from langchain_openai import ChatOpenAI
+    from langchain_core.messages import HumanMessage
+
+    settings = get_settings()
+    with open(img_path, "rb") as f:
+        img_b64 = base64.b64encode(f.read()).decode()
+
+    llm = ChatOpenAI(model="gpt-4o", max_tokens=3000, api_key=settings.openai_api_key)
+    msg = HumanMessage(content=[
+        {"type": "text", "text": (
+            "Extract ALL visible text from this drawing page. "
+            "Return ONLY a JSON array, each item: "
+            "{\"text\": \"...\", \"x_pct\": 0.0, \"y_pct\": 0.0, \"w_pct\": 0.1, \"h_pct\": 0.05} "
+            "Coordinates are fractions 0.0-1.0 of image dimensions. No commentary."
+        )},
+        {"type": "image_url", "image_url": {
+            "url": f"data:image/png;base64,{img_b64}", "detail": "high"
+        }},
+    ])
+    try:
+        resp = await llm.ainvoke([msg])
+        raw = re.search(r'\[.*\]', resp.content or "", re.DOTALL)
+        if not raw:
+            return []
+        items = json.loads(raw.group())
+        blocks = []
+        for i, item in enumerate(items):
+            text = str(item.get("text", "")).strip()
+            if not text:
+                continue
+            x0 = float(item.get("x_pct", 0)) * page_w
+            y0 = float(item.get("y_pct", 0)) * page_h
+            x1 = (float(item.get("x_pct", 0)) + float(item.get("w_pct", 0.1))) * page_w
+            y1 = (float(item.get("y_pct", 0)) + float(item.get("h_pct", 0.05))) * page_h
+            blocks.append({
+                "id": f"pg{page_num}_ocr{i}",
+                "page": page_num,
+                "text": text,
+                "bbox_pt": [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)],
+                "bbox_norm": [
+                    round(x0 / page_w, 4), round(y0 / page_h, 4),
+                    round(x1 / page_w, 4), round(y1 / page_h, 4),
+                ],
+                "font_size": 10.0,
+            })
+        return blocks
+    except Exception as e:
+        logger.warning("[GEMINI-ANALYZER] OCR fallback failed for page %d: %s", page_num, e)
+        return []
+
+
+# ── Parking zone visual detector ─────────────────────────────────────────────
+
+async def _detect_parking_zones_with_vision(
+    img_path: str,
+    page_num: int,
+    page_w: float,
+    page_h: float,
+) -> list[dict]:
+    """Dedicated Gemini Vision call to locate parking zones using visual coordinates.
+
+    Unlike the main review pass (which uses anchor text), this call asks Gemini
+    to return approximate bounding boxes as fractions of the image size.
+    This works even when stall numbers are embedded in vector graphics (not text-extractable).
+    """
+    settings = get_settings()
+    client = genai.Client(api_key=settings.gemini_api_key)
+
+    prompt = """Look at this construction floor plan drawing carefully.
+
+Find ONLY these specific zones:
+1. Car parking stall areas (numbered stalls with car graphics)
+2. Bicycle parking stands
+3. Motorcycle parking areas
+4. Loading / unloading areas
+5. Staircases (stair symbols, stair cores, stairwells)
+6. Lifts / elevators (lift shafts, elevator cores — usually square/rectangular cores with an "X" or "EV" label)
+
+For EACH zone you find, return one JSON object:
+{
+  "label": "Car Parking Zone",
+  "description": "e.g. stalls 01-22, right side of drawing",
+  "x_pct": 0.65,
+  "y_pct": 0.20,
+  "w_pct": 0.25,
+  "h_pct": 0.55
+}
+
+Coordinate rules (IMPORTANT — be accurate):
+- x_pct: left edge as fraction of total image WIDTH (0.0 = far left, 1.0 = far right)
+- y_pct: top edge as fraction of total image HEIGHT (0.0 = very top, 1.0 = very bottom)
+- w_pct: width of box as fraction of image WIDTH
+- h_pct: height of box as fraction of image HEIGHT
+- Box must cover the FULL zone including all car/stair/lift graphics, not just the label text
+
+Label values to use (exactly as written):
+- "Car Parking Zone"
+- "Bicycle Parking"
+- "Motorcycle Parking"
+- "Loading Area"
+- "Staircase"
+- "Lift / Elevator"
+
+Return ONLY a valid JSON array. No markdown, no explanation.
+Return [] if none of these zones are visible on this page."""
+
+    try:
+        with open(img_path, "rb") as f:
+            img_bytes = f.read()
+
+        response = client.models.generate_content(
+            model=settings.gemini_vision_model,
+            contents=[
+                prompt,
+                genai_types.Part.from_bytes(data=img_bytes, mime_type="image/png"),
+            ],
+        )
+        raw = response.text if hasattr(response, "text") else ""
+        items = _parse_gemini_json(raw)
+        logger.info("[PARKING-DETECT] Page %d: Gemini returned %d parking zones", page_num, len(items))
+
+        zones = []
+        for item in items:
+            try:
+                xp = float(item.get("x_pct", 0))
+                yp = float(item.get("y_pct", 0))
+                wp = float(item.get("w_pct", 0.1))
+                hp = float(item.get("h_pct", 0.1))
+            except (TypeError, ValueError):
+                continue
+            # Clamp to valid range
+            xp = max(0.0, min(1.0, xp))
+            yp = max(0.0, min(1.0, yp))
+            wp = max(0.01, min(1.0 - xp, wp))
+            hp = max(0.01, min(1.0 - yp, hp))
+
+            x0 = round(xp * page_w, 2)
+            y0 = round(yp * page_h, 2)
+            x1 = round((xp + wp) * page_w, 2)
+            y1 = round((yp + hp) * page_h, 2)
+            label = str(item.get("label", "Parking Zone")).strip()
+            desc = str(item.get("description", "")).strip()
+
+            zones.append({
+                "id": str(uuid.uuid4()),
+                "page": page_num,
+                "type": "Rectangle",
+                "bounds": {"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0},
+                "severity": "Information",
+                "label": label,
+                "element": label,
+                "summary": desc,
+                "comment": desc,
+                "status": "pending",
+                "region_kind": "extraction",
+                "anchor_type": "direct",
+                "confidence": 0.80,
+                "not_covered": None,
+                "bbox_pt": [x0, y0, x1, y1],
+                "bbox_norm": [
+                    round(x0 / page_w, 4), round(y0 / page_h, 4),
+                    round(x1 / page_w, 4), round(y1 / page_h, 4),
+                ],
+                "page_width_pt": round(page_w, 2),
+                "page_height_pt": round(page_h, 2),
+                "page_rotation_deg": 0,
+                "coords_are_post_rotation": True,
+            })
+        return zones
+
+    except Exception as e:
+        logger.warning("[PARKING-DETECT] Parking vision detection failed page %d: %s", page_num, e)
+        return []
+
+
 # ── Main analyzer ─────────────────────────────────────────────────────────────
 
-def analyze_submittal_with_gemini(
+async def analyze_submittal_with_gemini(
     submittal_item_id: int,
     token: str,
     user_id: str,
@@ -195,6 +398,14 @@ def analyze_submittal_with_gemini(
             page_num = page_idx + 1
             page_w_pt, page_h_pt, page_rot = page_info[page_idx]
             pg_blocks = pg_blocks_per_page[page_idx]
+
+            # If scanned page (no/sparse text layer), run GPT-4o OCR fallback
+            if len(pg_blocks) < 5:
+                logger.info("[GEMINI-ANALYZER] Page %d: sparse text (%d blocks) — running OCR fallback",
+                            page_num, len(pg_blocks))
+                pg_blocks = await _ocr_blocks_with_vision(img_path, page_num, page_w_pt, page_h_pt)
+                logger.info("[GEMINI-ANALYZER] Page %d: OCR extracted %d blocks", page_num, len(pg_blocks))
+
             logger.info("[GEMINI-ANALYZER] Analyzing page %d/%d (%.0fx%.0f pt, rot=%d°, %d blocks)",
                         page_num, len(image_paths), page_w_pt, page_h_pt, page_rot, len(pg_blocks))
 
@@ -224,80 +435,18 @@ def analyze_submittal_with_gemini(
                 raw_text = response.text if hasattr(response, "text") else ""
                 logger.debug("[GEMINI-ANALYZER] Page %d raw response: %s", page_num, raw_text[:400])
 
-                page_annotations = _parse_gemini_json(raw_text)
-                logger.info("[GEMINI-ANALYZER] Page %d: %d anchors from Gemini",
-                            page_num, len(page_annotations))
+                logger.info("[GEMINI-ANALYZER] Page %d: main review skipped — zone-detection mode only",
+                            page_num)
 
-                fitz_page = doc[page_idx]  # live page for ink-density check
-                resolved_count = 0
-                for ann in page_annotations:
-                    # Resolve anchors → exact bbox from text layer (+ ink-density check)
-                    bbox = resolve_anchor(ann, pg_blocks, page_w_pt, page_h_pt, page=fitz_page)
-                    if bbox is None:
-                        logger.info("[GEMINI-ANALYZER] Page %d — dropped (unresolved anchor or blank paper): %s",
-                                    page_num, ann.get("label", "?"))
-                        continue
+                # Zone detection via Gemini Vision (parking, staircase, lift — visual coordinates)
+                parking_vision_zones = await _detect_parking_zones_with_vision(
+                    img_path, page_num, page_w_pt, page_h_pt
+                )
+                all_annotations.extend(parking_vision_zones)
+                if parking_vision_zones:
+                    logger.info("[GEMINI-ANALYZER] Page %d: %d parking zones from vision detector",
+                                page_num, len(parking_vision_zones))
 
-                    x0, y0, x1, y1 = bbox
-
-                    severity = ann.get("severity", "Information")
-                    if severity not in ("Error", "Warning", "Information"):
-                        severity = "Information"
-
-                    svl = ann.get("subject_vs_label", "subject")
-                    if svl not in ("subject", "label_only"):
-                        svl = "subject"
-
-                    raw_confidence = ann.get("confidence", 0.7)
-                    try:
-                        confidence = max(0.0, min(1.0, float(raw_confidence)))
-                    except (TypeError, ValueError):
-                        confidence = 0.7
-
-                    not_covered = ann.get("not_covered") or None
-                    label = ann.get("label", "")
-                    summary = ann.get("summary", "")
-
-                    all_annotations.append({
-                        "id": str(uuid.uuid4()),
-                        "page": page_num,
-                        "type": "Rectangle",
-                        # Syncfusion viewer fields
-                        "bounds": {"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0},
-                        "severity": severity,
-                        "label": label,
-                        "element": label,        # backwards compat
-                        "summary": summary,
-                        "comment": summary,      # backwards compat
-                        "status": "pending",
-                        # Spec-compliant region fields
-                        "region_kind": "finding",
-                        "anchor_object_ids": ann.get("anchor_object_ids") or [],
-                        "anchor_text": ann.get("anchor_text") or [],
-                        "anchor_tag": ann.get("anchor_tag"),
-                        "anchor_view": ann.get("anchor_view"),
-                        "subject_vs_label": svl,
-                        "subject_description": ann.get("subject_description"),
-                        "member_ids": ann.get("anchor_object_ids") or [],
-                        "anchor_type": "proxy" if svl == "label_only" else "direct",
-                        "confidence": round(confidence, 3),
-                        "not_covered": not_covered,
-                        "bbox_pt": [x0, y0, x1, y1],
-                        "bbox_norm": [
-                            round(x0 / page_w_pt, 4),
-                            round(y0 / page_h_pt, 4),
-                            round(x1 / page_w_pt, 4),
-                            round(y1 / page_h_pt, 4),
-                        ],
-                        "page_width_pt": round(page_w_pt, 2),
-                        "page_height_pt": round(page_h_pt, 2),
-                        "page_rotation_deg": page_rot,
-                        "coords_are_post_rotation": True,
-                    })
-                    resolved_count += 1
-
-                logger.info("[GEMINI-ANALYZER] Page %d: %d/%d anchors resolved",
-                            page_num, resolved_count, len(page_annotations))
 
             except Exception as e:
                 logger.error("[GEMINI-ANALYZER] Error on page %d: %s", page_num, e)
@@ -307,4 +456,122 @@ def analyze_submittal_with_gemini(
 
     logger.info("[GEMINI-ANALYZER] Total annotations for submittal %d: %d",
                 submittal_item_id, len(all_annotations))
+    return all_annotations
+
+
+# ── Focused prompt builder ────────────────────────────────────────────────────
+
+def _build_focused_prompt(user_prompt: str) -> str:
+    """Wrap the base Gemini prompt with the user's natural language instruction."""
+    return (
+        f'The user has requested: "{user_prompt}"\n'
+        f"Focus ONLY on detecting and annotating what the user asked for.\n"
+        f"Ignore unrelated issues unless they are critical errors (severity=Error).\n\n"
+        + _GEMINI_PROMPT
+    )
+
+
+# ── Upload-based annotator ────────────────────────────────────────────────────
+
+async def analyze_upload_with_prompt(
+    upload_id: str,
+    user_prompt: str,
+) -> list[dict]:
+    """Annotate an already-uploaded PDF using a natural language prompt.
+
+    Loads the PDF from the local upload cache (uploads/drawings/{upload_id}/),
+    runs Gemini Vision with a prompt focused on the user's request, and returns
+    annotation dicts compatible with the Syncfusion PDF viewer.
+    """
+    from backend.services.drawing_processor import get_upload_dir
+
+    settings = get_settings()
+
+    if not settings.gemini_api_key:
+        raise ValueError(
+            "GEMINI_API_KEY is not set in .env — "
+            "add it to /var/www/html/Document_AI/.env and restart the server."
+        )
+
+    upload_dir = get_upload_dir(upload_id)
+    pdf_candidates = list(upload_dir.glob("*.pdf"))
+    if not pdf_candidates:
+        raise FileNotFoundError(f"No PDF found for upload_id={upload_id} in {upload_dir}")
+
+    pdf_path = pdf_candidates[0]
+    logger.info("[GEMINI-UPLOAD] Annotating upload %s (%s) with prompt: %s",
+                upload_id, pdf_path.name, user_prompt[:80])
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    focused_prompt = _build_focused_prompt(user_prompt)
+    all_annotations: list[dict] = []
+
+    doc = fitz.open(str(pdf_path))
+    page_info: list[tuple[float, float, int]] = []
+    pg_blocks_per_page: list[list[dict]] = []
+    for page in doc:
+        bounds = page.bound()
+        page_info.append((bounds.width, bounds.height, page.rotation))
+        blocks, _, _, _ = extract_page_blocks(page)
+        pg_blocks_per_page.append(blocks)
+
+    max_pages = min(len(page_info), settings.gemini_max_pages)
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        image_paths = pdf_pages_to_images(
+            pdf_path, Path(tmp_dir),
+            dpi=settings.vision_dpi,
+            max_pages=max_pages,
+        )
+
+        for page_idx, img_path in enumerate(image_paths):
+            page_num = page_idx + 1
+            page_w_pt, page_h_pt, _ = page_info[page_idx]
+            pg_blocks = pg_blocks_per_page[page_idx]
+
+            if len(pg_blocks) < 5:
+                pg_blocks = await _ocr_blocks_with_vision(img_path, page_num, page_w_pt, page_h_pt)
+
+            block_context = "\n".join(
+                f'[{b["id"]}] "{b["text"]}"'
+                for b in pg_blocks[:150]
+            )
+            full_prompt = (
+                focused_prompt
+                + "\n\nText blocks extracted from this page (use these IDs in anchor_object_ids):\n"
+                + block_context
+            )
+
+            try:
+                with open(img_path, "rb") as f:
+                    img_bytes = f.read()
+
+                response = client.models.generate_content(
+                    model=settings.gemini_vision_model,
+                    contents=[
+                        full_prompt,
+                        genai_types.Part.from_bytes(data=img_bytes, mime_type="image/png"),
+                    ],
+                )
+                raw_text = response.text if hasattr(response, "text") else ""
+                raw_items = _parse_gemini_json(raw_text)
+
+                fitz_page = doc[page_idx]
+                regions = build_regions(raw_items, pg_blocks, page_w_pt, page_h_pt)
+                for region in regions:
+                    resolved = resolve_anchor(region, fitz_page, pg_blocks, page_w_pt, page_h_pt)
+                    if resolved:
+                        resolved["page"] = page_num
+                        all_annotations.append(resolved)
+
+                vision_zones = await _detect_parking_zones_with_vision(
+                    img_path, page_num, page_w_pt, page_h_pt
+                )
+                all_annotations.extend(vision_zones)
+
+            except Exception as e:
+                logger.error("[GEMINI-UPLOAD] Error on page %d: %s", page_num, e)
+                continue
+
+    doc.close()
+    logger.info("[GEMINI-UPLOAD] upload=%s → %d annotations", upload_id, len(all_annotations))
     return all_annotations
