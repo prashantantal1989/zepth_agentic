@@ -28,7 +28,7 @@ from backend.agent.architectural_spec_prompt import ARCHITECTURE_DESIGN_AUDIT_SY
 from backend.agent.electrical_spec_prompt import ELECTRICAL_DESIGN_AUDIT_SYSTEM_PROMPT
 from backend.agent.ts_landscape_prompt import LANDSCAPE_DESIGN_AUDIT_SYSTEM_PROMPT
 from backend.agent.ts_structure_prompt import STRUCTURAL_DESIGN_AUDIT_SYSTEM_PROMPT
-from backend.agent.submittal_review_prompt import SUBMITTAL_REVIEW_SYSTEM_PROMPT
+from backend.agent.submittal_review_prompt import build_system_prompt as build_submittal_review_prompt, REPORT_MODE_MARKDOWN
 from backend.agent.rfi_review_prompt import RFI_REVIEW_SYSTEM_PROMPT
 from backend.tools.doc_register import create_doc_tools
 from backend.tools.submittal import create_submittal_tools
@@ -407,7 +407,7 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
         "description": "Review uploaded submittal documents against project mechanical specifications",
         "icon": "Sparkles",
         "create_tools": create_submittal_review_tools,
-        "base_prompt": SUBMITTAL_REVIEW_SYSTEM_PROMPT,
+        "base_prompt": build_submittal_review_prompt(REPORT_MODE_MARKDOWN),
         "tool_source": "rag_vision",
     },
     "rfi_review": {
