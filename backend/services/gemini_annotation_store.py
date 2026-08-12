@@ -31,7 +31,7 @@ def save_annotations(submittal_item_id: int, annotations: list[dict]) -> None:
         "total": len(annotations),
     }
     path.write_text(json.dumps(data, indent=2))
-    logger.info("[GEMINI-STORE] Saved %d annotations for submittal %d → %s",
+    logger.info("[GEMINI-STORE] Saved %d annotations for submittal %s → %s",
                 len(annotations), submittal_item_id, path)
 
 

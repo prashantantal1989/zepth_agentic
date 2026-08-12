@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads/drawings"
     oda_converter_path: str = ""  # path to ODAFileConverter binary; empty = auto-detect
     max_upload_size_mb: int = 100
-    vision_dpi: int = 150  # DPI for vision analysis images
+    vision_dpi: int = 300  # DPI for vision analysis images (300 DPI needed for small text on A0/A1 sheets)
     ocr_dpi: int = 300     # DPI for OCR of scanned PDFs
 
     # Zepth Core (new platform) API base URL
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     # Gemini Vision annotation settings
     gemini_api_key: str = ""
-    gemini_vision_model: str = "gemini-3.5-flash"
+    gemini_vision_model: str = "gemini-flash-latest"
     gemini_max_pages: int = 8  # max PDF pages to analyze per submittal
 
     # RFI Review agent settings (v1.3)

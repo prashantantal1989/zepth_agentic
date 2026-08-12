@@ -86,8 +86,8 @@ def _validate(bbox: list[float], page_w: float, page_h: float) -> bool:
     area_pct = area / page_area if page_area > 0 else 0
     if area_pct < 0.003:
         return False   # < 0.3% of page — blank or single glyph
-    if area_pct > 0.40:
-        return False   # > 40% of page — too large, likely noise
+    if area_pct > 0.60:
+        return False   # > 60% of page — too large, likely noise
     aspect = max(w, h) / min(w, h) if min(w, h) > 0 else 999
     if aspect > 10:
         return False   # extreme strip
@@ -135,6 +135,17 @@ def _match_text(needle: str, candidates: list[dict]) -> list[dict]:
     words = [w for w in nn.split() if len(w) >= 3]
     if words:
         matches = [b for b in candidates if all(w in _normalize(b["text"]) for w in words)]
+    # Pass 5: SequenceMatcher ratio ≥ 0.75
+    if not matches:
+        from difflib import SequenceMatcher
+        best_ratio, best_block = 0.0, None
+        for b in candidates:
+            ratio = SequenceMatcher(None, nn, _normalize(b["text"])).ratio()
+            if ratio > best_ratio:
+                best_ratio, best_block = ratio, b
+        if best_ratio >= 0.75 and best_block:
+            matches = [best_block]
+            logger.debug("[RESOLVER] SequenceMatcher ratio %.2f matched %r", best_ratio, best_block["text"][:40])
     return matches
 
 

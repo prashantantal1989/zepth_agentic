@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
-
 import shutil
+from typing import Optional
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form
@@ -342,6 +342,15 @@ async def agent_chat(body: AgentChatRequest, request: Request):
             f"[UPLOAD_ID: {body.upload_id}]\n\n{effective_query}\n\n"
             f"Use upload_id '{body.upload_id}' when calling get_drawing_extraction "
             f"and other upload-related tools."
+        )
+    # Inject reference document context for submittal_review agent
+    if body.reference_upload_id and body.agent_type == "submittal_review":
+        effective_query = (
+            f"{effective_query}\n\n"
+            f"[REFERENCE_DOCUMENT_UPLOAD_ID: {body.reference_upload_id}]\n"
+            f"A reference document has also been uploaded. Call get_drawing_extraction('{body.reference_upload_id}') "
+            f"to load the reference document content and use it as the reference drawing for the three-way "
+            f"cross-reference (submittal vs specification vs reference document)."
         )
     messages.append(HumanMessage(content=effective_query))
 
@@ -730,10 +739,11 @@ async def upload_drawing(
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided.")
     suffix = Path(file.filename).suffix.lower()
-    if suffix not in (".pdf",):
+    _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
+    if suffix not in (".pdf", *_IMAGE_SUFFIXES):
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported file type: {suffix}. Only PDF files are supported.",
+            detail=f"Unsupported file type: {suffix}. Supported types: PDF, PNG, JPG.",
         )
 
     # Validate file size
@@ -753,6 +763,12 @@ async def upload_drawing(
         f.write(contents)
 
     logger.info("Saved upload %s: %s (%d bytes)", upload_id, file.filename, len(contents))
+
+    # Convert image files to single-page PDF so the entire pipeline can process them uniformly
+    if suffix in _IMAGE_SUFFIXES:
+        from backend.services.drawing_processor import image_to_pdf
+        file_path = image_to_pdf(file_path, upload_dir)
+        logger.info("Converted image upload %s → PDF for processing", upload_id)
 
     # Run extraction pipeline in a thread so it blocks until complete (upload_id is ready to use immediately)
     import asyncio
@@ -786,6 +802,122 @@ async def get_upload_status(upload_id: str):
         page_count=result.get("page_count"),
         processing_time_ms=result.get("processing_time_ms"),
         error=result.get("error"),
+    )
+
+
+@router.get("/drawing/upload/{upload_id}/pdf")
+async def serve_upload_pdf(upload_id: str):
+    """Serve the uploaded PDF file for display in Syncfusion viewer."""
+    from backend.services.drawing_processor import get_upload_dir
+    from fastapi.responses import FileResponse
+    upload_dir = get_upload_dir(upload_id)
+    pdf_files = list(upload_dir.glob("*.pdf"))
+    if not pdf_files:
+        raise HTTPException(status_code=404, detail="PDF not found for this upload.")
+    return FileResponse(str(pdf_files[0]), media_type="application/pdf")
+
+
+@router.post("/drawing/export-excel")
+async def export_comparison_excel(
+    upload_id: str,
+    ref_upload_id: Optional[str] = None,
+    title: Optional[str] = None,
+    project_info: Optional[str] = None,
+):
+    """Generate a structured Excel comparison report for one or two uploaded drawings.
+
+    If ref_upload_id is provided, produces a 5-sheet comparison workbook
+    (Summary / Inconsistent / Review / Could-not-correlate / Consistent).
+    Otherwise produces a single-doc extraction workbook.
+    """
+    from fastapi.responses import StreamingResponse as _StreamingResponse
+    from backend.services.excel_report_generator import generate_comparison_excel
+
+    try:
+        buf, meta = generate_comparison_excel(upload_id, ref_upload_id, title, project_info)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception as exc:
+        logger.error("Excel export failed for upload %s: %s", upload_id, exc)
+        raise HTTPException(status_code=500, detail=f"Excel generation failed: {exc}")
+
+    safe_id = upload_id[:8].replace("/", "_")
+    filename = f"review_report_{safe_id}.xlsx"
+    return _StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition":    f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": (
+                "X-Comparison-Status, X-Strategy, X-Doc-Type-Main, X-Doc-Type-Ref"
+            ),
+            "X-Comparison-Status": meta.get("status", "OK"),
+            "X-Strategy":          meta.get("strategy", ""),
+            "X-Doc-Type-Main":     meta.get("main_type", ""),
+            "X-Doc-Type-Ref":      meta.get("ref_type", ""),
+        },
+    )
+
+
+@router.post("/drawing/bbs-data")
+async def get_bbs_data(upload_id: str):
+    """Return Bar Bending Schedule as JSON for in-chat display."""
+    from backend.services.drawing_processor import get_upload_dir
+    from backend.services.beam_detail_extractor import (
+        extract_beam_details, calculate_bbs, bbs_summary,
+    )
+
+    upload_dir = get_upload_dir(upload_id)
+    img_path = upload_dir / "page_1.png"
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail=f"page_1.png not found for upload {upload_id}")
+
+    try:
+        beams = extract_beam_details(img_path)
+    except Exception as exc:
+        logger.error("BBS data extraction failed for upload %s: %s", upload_id, exc)
+        raise HTTPException(status_code=500, detail=f"Extraction failed: {exc}")
+
+    if not beams:
+        raise HTTPException(status_code=422, detail="No beam details could be extracted from this drawing")
+
+    result = []
+    for beam in beams:
+        rows    = calculate_bbs(beam)
+        summary = bbs_summary(beam, rows)
+        result.append({
+            "beam_id":    beam.get("beam_id", "Beam"),
+            "width_mm":   beam.get("width_mm"),
+            "depth_mm":   beam.get("depth_mm"),
+            "span_mm":    beam.get("span_mm"),
+            "cover_mm":   beam.get("cover_mm"),
+            "bbs_rows":   rows,
+            "summary":    summary,
+        })
+
+    return {"beams": result, "upload_id": upload_id}
+
+
+@router.post("/drawing/export-bbs-excel")
+async def export_bbs_excel(upload_id: str):
+    """Generate a Bar Bending Schedule Excel from a beam detail drawing."""
+    from fastapi.responses import StreamingResponse as _StreamingResponse
+    from backend.services.excel_report_generator import generate_bbs_excel
+
+    try:
+        buf = generate_bbs_excel(upload_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception as exc:
+        logger.error("BBS Excel export failed for upload %s: %s", upload_id, exc)
+        raise HTTPException(status_code=500, detail=f"BBS generation failed: {exc}")
+
+    safe_id = upload_id[:8].replace("/", "_")
+    filename = f"bbs_{safe_id}.xlsx"
+    return _StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
@@ -1123,6 +1255,7 @@ async def annotate_upload(body: AnnotateUploadRequest):
 
     save_annotations(annotation_id, annotations)
     viewer_url = f"/api/submittal-review/gemini-annotations/{annotation_id}"
+    document_url = f"/api/drawing/upload/{body.upload_id}/pdf"
     logger.info("[ANNOTATE-UPLOAD] upload=%s → %d annotations saved as %s",
                 body.upload_id, len(annotations), annotation_id)
 
@@ -1132,4 +1265,6 @@ async def annotate_upload(body: AnnotateUploadRequest):
         annotation_count=len(annotations),
         message=f"Annotation complete. {len(annotations)} annotation(s) generated.",
         viewer_url=viewer_url,
+        annotations=annotations,
+        document_url=document_url,
     )

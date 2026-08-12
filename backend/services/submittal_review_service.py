@@ -148,6 +148,7 @@ async def run_submittal_review(
         # Step 4: Process reference documents for additional context
         logger.info("[REVIEW-PIPELINE] Step 4/9: Processing %d reference documents...", len(reference_docs))
         ref_contexts = []
+        ref_upload_ids: list[str] = []
         for doc in reference_docs:
             upload_id = generate_upload_id()
             logger.info("[REVIEW-PIPELINE]   Processing reference doc '%s' → upload_id=%s", doc["name"], upload_id)
@@ -163,6 +164,7 @@ async def run_submittal_review(
             if result and result.get("status") == "completed":
                 context = build_review_context(result)
                 ref_contexts.append(f"## Reference Document: {doc['name']}\n{context}")
+                ref_upload_ids.append(upload_id)
                 logger.info("[REVIEW-PIPELINE]   ✓ Processed ref '%s': %d pages, %dms, context_length=%d chars",
                             doc["name"], result.get("page_count", 0), proc_elapsed, len(context))
             else:
@@ -302,6 +304,7 @@ async def run_submittal_review(
         review_meta["agent_time_ms"] = agent_elapsed
         review_meta["documents_processed"] = len(submittal_docs)
         review_meta["reference_docs_processed"] = len(reference_docs)
+        review_meta["ref_upload_ids"] = ref_upload_ids
 
         logger.info("[REVIEW-PIPELINE]   Review Meta: RAG searches=%d, spec sections=%d, total chunks=%d",
                     len(review_meta.get("rag_searches", [])),

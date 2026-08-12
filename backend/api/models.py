@@ -24,6 +24,7 @@ class AgentChatRequest(BaseModel):
     agent_type: str = "doc_register"
     analysis_mode: Optional[str] = None
     upload_id: Optional[str] = None
+    reference_upload_id: Optional[str] = None
 
     @field_validator("user_id", "project_id", mode="before")
     @classmethod
@@ -225,3 +226,5 @@ class AnnotateUploadResponse(BaseModel):
     annotation_count: int
     message: str = ""
     viewer_url: str = ""  # /api/submittal-review/gemini-annotations/{annotation_id}
+    annotations: list[dict] = []  # full annotation objects for direct frontend use
+    document_url: str = ""        # URL to serve the uploaded PDF in Syncfusion viewer
