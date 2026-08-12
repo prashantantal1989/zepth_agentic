@@ -203,6 +203,24 @@ async def fetch_and_read_drawings(
             len(ifc_docs), len(candidates), discipline, floors,
         )
 
+    # IFC bypass: if whitelist was empty and no explicit refs, fall back to all project drawings
+    if not candidates and not ifc_docs and not drawing_refs:
+        logger.warning(
+            "[DRAWING-READER] IFC bypass: whitelist is empty — fetching all project drawings via filter_docs"
+        )
+        try:
+            all_docs_resp = await asyncio.to_thread(dr_tools.filter_docs, project_id=project_id, auth=auth)
+            doc_list = (all_docs_resp.get("data") or []) if isinstance(all_docs_resp, dict) else []
+            disc_lower = (discipline or "").lower()
+            for d in doc_list:
+                doc_disc = (d.get("discipline") or "").lower()
+                if disc_lower and doc_disc and disc_lower not in doc_disc and doc_disc not in disc_lower:
+                    continue
+                candidates.append(d)
+            logger.info("[DRAWING-READER] IFC bypass: %d candidate drawings from filter_docs", len(candidates))
+        except Exception as _exc:
+            logger.warning("[DRAWING-READER] IFC bypass filter_docs failed: %s", _exc)
+
     if len(candidates) > AI_DRAWING_CAP:
         for extra in candidates[AI_DRAWING_CAP:]:
             skipped.append({"ref": extra.get("doc_number"), "reason": "cap_reached"})

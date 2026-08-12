@@ -144,10 +144,46 @@ async def _extract_text_from_doc(doc_meta: dict, auth, project_id: int,
         except Exception as e:
             logger.warning("[DOC-EXTRACT] Strategy 1 ERROR for %s (id=%s): %s", name, doc_reg_id, e)
 
+    # Strategy 1.5: look up doc via filter_docs to find its CDN path
+    if not pdf_bytes and doc_reg_id:
+        logger.info("[DOC-EXTRACT] Strategy 1.5: filter_docs lookup — doc_id=%s", doc_reg_id)
+        try:
+            all_docs_resp = await asyncio.to_thread(rfi_tools.filter_docs, project_id=project_id, auth=auth)
+            doc_list = (all_docs_resp.get("data") or []) if isinstance(all_docs_resp, dict) else []
+            matched = next(
+                (d for d in doc_list if (d.get("id") or d.get("document_id")) == int(doc_reg_id)), None
+            )
+            if matched:
+                fallback_url = (
+                    matched.get("file_path") or matched.get("doc_url") or matched.get("download_url")
+                )
+                if fallback_url:
+                    if not fallback_url.startswith("http"):
+                        cdn = get_settings().zepth_cdn_url.rstrip("/")
+                        fallback_url = f"{cdn}/doc_mgmt/{project_id}/docs/{fallback_url.lstrip('/')}"
+                    logger.info("[DOC-EXTRACT] Strategy 1.5: url=%s", fallback_url)
+                    resp15 = await asyncio.to_thread(lambda u=fallback_url: _req.get(u, timeout=60))
+                    if resp15.status_code == 200 and len(resp15.content) > 100:
+                        pdf_bytes = resp15.content
+                        logger.info("[DOC-EXTRACT] Strategy 1.5 SUCCESS: %d bytes for %s", len(pdf_bytes), name)
+                    else:
+                        logger.warning(
+                            "[DOC-EXTRACT] Strategy 1.5 FAILED: HTTP %d, %d bytes — url=%s",
+                            resp15.status_code, len(resp15.content), fallback_url,
+                        )
+                else:
+                    logger.warning("[DOC-EXTRACT] Strategy 1.5: doc_id=%s found in filter_docs but no file_path/doc_url", doc_reg_id)
+            else:
+                logger.warning("[DOC-EXTRACT] Strategy 1.5: doc_id=%s not found in filter_docs (%d docs)", doc_reg_id, len(doc_list))
+        except Exception as _exc15:
+            logger.warning("[DOC-EXTRACT] Strategy 1.5 ERROR for %s (id=%s): %s", name, doc_reg_id, _exc15)
+
     # Strategy 2: Download from CDN via doc_url
     if not pdf_bytes and doc_url:
         cdn_base = get_settings().zepth_cdn_url.rstrip("/")
-        if source == "rfi":
+        if doc_url.startswith("http://") or doc_url.startswith("https://"):
+            url = doc_url  # already a full URL — use directly
+        elif source == "rfi":
             url = f"{cdn_base}/rfi/docs/{doc_url}"
         else:
             url = f"{cdn_base}/doc_mgmt/{project_id}/docs/{doc_url}"
@@ -247,8 +283,8 @@ async def load_rfi(state: RFIReviewState) -> dict:
 
     # Merge trigger form fields (from React Add RFI page) — these override details API
     trigger_ff = state.get("trigger_form_fields", {})
-    for key in ("rfi_type", "floors_selected", "discipline", "spec_section", "drawing_refs"):
-        if trigger_ff.get(key):
+    for key in ("rfi_type", "floors_selected", "discipline", "spec_section", "drawing_refs", "ai_ref_doc_ids"):
+        if trigger_ff.get(key) is not None:
             form[key] = trigger_ff[key]
 
     logger.info(
@@ -304,11 +340,33 @@ async def load_rfi(state: RFIReviewState) -> dict:
             logger.info("[N1] Doc extraction task[%d] OK: name=%r chars=%d", i, r.get("name"), len(r.get("extracted_text", "")))
 
     attachment_texts = [r for r in all_results if isinstance(r, dict)]
-    ai_ref_doc_texts: list = []  # skipped — get-ai-review-docs removed
+
+    # Fetch AI reference documents (registry docs passed from the create form)
+    ai_ref_doc_ids = form.get("ai_ref_doc_ids") or []
+    if ai_ref_doc_ids:
+        logger.info("[N1] Queuing %d AI ref doc(s) for download (source=doc_register):", len(ai_ref_doc_ids))
+        ref_tasks = [
+            _extract_text_from_doc(
+                {"dc_documents_id": int(did), "doc_name": str(did)},
+                auth, pid, source="doc_register",
+            )
+            for did in ai_ref_doc_ids
+        ]
+        ref_results = await asyncio.gather(*ref_tasks, return_exceptions=True)
+        for i, r in enumerate(ref_results):
+            if isinstance(r, Exception):
+                logger.error("[N1] AI ref doc task[%d] exception: %s", i, r)
+            elif r is None:
+                logger.warning("[N1] AI ref doc task[%d] returned None", i)
+            else:
+                logger.info("[N1] AI ref doc task[%d] OK: name=%r chars=%d", i, r.get("name"), len(r.get("extracted_text", "")))
+        ai_ref_doc_texts = [r for r in ref_results if isinstance(r, dict)]
+    else:
+        ai_ref_doc_texts = []
 
     logger.info(
-        "[N1] RESULT: %d/%d RFI attachment(s) extracted",
-        len(attachment_texts), len(q_list),
+        "[N1] RESULT: %d/%d RFI attachment(s) extracted, %d/%d AI ref doc(s) extracted",
+        len(attachment_texts), len(q_list), len(ai_ref_doc_texts), len(ai_ref_doc_ids),
     )
     logger.info(_banner("Node 1 ── load_rfi  COMPLETE"))
 
@@ -414,6 +472,25 @@ async def retrieval_planner(state: RFIReviewState) -> dict:
         plan.get("fetch_materials"), plan.get("needs_doc_register_search"), plan.get("floor_required"),
     )
     logger.info("[N4] Planner reasoning: \"%s\"", plan.get("planner_reasoning", ""))
+
+    # ── Post-planner safety fallbacks ────────────────────────────────────────
+    # 1. Clash/Discrepancy with floors but planner returned no drawings — force retrieval
+    if (form.get("rfi_type") == "clash_discrepancy"
+            and form.get("floors_selected")
+            and not plan.get("fetch_drawings")):
+        disc = form.get("discipline") or ""
+        plan["fetch_drawings"] = [{"discipline": disc, "floors": form.get("floors_selected", [])}]
+        logger.info("[N4-FALLBACK] clash_discrepancy override: fetch_drawings set to %s", plan["fetch_drawings"])
+
+    # 2. User selected RAG agents but planner skipped spec — force spec retrieval
+    selected_agents = state.get("selected_rag_agents") or []
+    if selected_agents and not plan.get("fetch_spec"):
+        plan["fetch_spec"] = {
+            "discipline": form.get("discipline") or "",
+            "section": form.get("spec_section") or "",
+        }
+        logger.info("[N4-FALLBACK] selected_rag_agents override: fetch_spec forced to %s", plan["fetch_spec"])
+
     logger.info(_banner("Node 4 ── retrieval_planner  COMPLETE"))
 
     return {
@@ -524,6 +601,7 @@ async def execute_retrieval(state: RFIReviewState) -> dict:
             data.get("title", ""),
             data.get("description", ""),
             selected_rag_agents=selected_agents,
+            rfi_type=form.get("rfi_type", ""),
         )
     else:
         logger.info("[N6] Spec RAG: SKIPPED (planner did not request fetch_spec)")
@@ -859,8 +937,7 @@ async def format_and_post(state: RFIReviewState) -> dict:
     score = state.get("confidence_score", 0.0)
     processing_time_ms = int((time.time() - state.get("_start_time", time.time())) * 1000)
     logger.info("[N9] processing_time_ms=%d  confidence=%.2f (%s)", processing_time_ms, score, confidence_label(score))
-    _rfi_data = state.get("rfi_data") or {}
-    _form = (_rfi_data.get("form_fields") or {}) if isinstance(_rfi_data, dict) else {}
+    _form = state.get("form_fields") or {}
     note = {
         "rfi_id": state["rfi_id"],
         "project_id": state["project_id"],

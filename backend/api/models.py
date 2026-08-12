@@ -202,6 +202,7 @@ class RFIReviewTriggerRequest(BaseModel):
     discipline: str = ""
     spec_section: str = ""
     drawing_refs: str = ""
+    ai_ref_doc_ids: list[int] = []
 
 
 class RFIReviewTriggerResponse(BaseModel):

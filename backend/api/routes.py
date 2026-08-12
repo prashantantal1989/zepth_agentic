@@ -1061,6 +1061,7 @@ async def trigger_rfi_review(body: RFIReviewTriggerRequest, request: Request):
                     "discipline": body.discipline,
                     "spec_section": body.spec_section,
                     "drawing_refs": body.drawing_refs,
+                    "ai_ref_doc_ids": body.ai_ref_doc_ids,
                 },
             )
         except Exception as e:

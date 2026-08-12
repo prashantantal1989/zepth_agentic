@@ -35,6 +35,7 @@ async def call_spec_rag(
     title: str,
     description: str,
     selected_rag_agents: list[str] | None = None,
+    rfi_type: str = "",
 ) -> list:
     """Search Qdrant spec collections. Uses selected_rag_agents if provided, else auto-detect from discipline."""
     settings = get_settings()
@@ -60,7 +61,10 @@ async def call_spec_rag(
     logger.info("[SPEC-RAG] Will search collections: %s (source=%s)",
                 collections, "user-selected" if selected_rag_agents else "auto-detect")
 
-    query = f"{title} {(description or '')[:500]}"
+    query = f"{title} {(description or '')[:500]}".strip()
+    if not query:
+        query = f"{rfi_type or ''} {discipline or ''} clash discrepancy drawing".strip()
+        logger.warning("[SPEC-RAG] Empty title/description — using fallback query: %r", query)
     if spec_section:
         query = f"{spec_section} {query}"
 

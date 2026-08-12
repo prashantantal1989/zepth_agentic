@@ -241,45 +241,46 @@ def fetch_all_pages_filter_docs(*, project_id: int, discipline: Any = None, auth
 
 
 def download_doc_details(*, project_id: int, document_id: int, auth) -> bytes | None:
-    """POST downloadDocDetails → returns PDF bytes.
-
-    TODO #3: API may return a signed URL; if so, fetch it.
-    """
+    """Fetch document PDF bytes via /documents/details (returns a Supabase signed URL)."""
     import requests
 
     headers = auth.get_auth_headers()
     token = auth.get_valid_token()
     r = requests.post(
-        f"{_base()}/document-register/downloadDocDetails",
+        f"{_base()}/documents/details",
         headers=headers,
         json={
-            "project_id": project_id,
-            "document_id": document_id,
+            "id": document_id,
             "user_id": str(auth.user_id),
             "token": token,
         },
         timeout=60,
     )
     if r.status_code != 200:
+        logger.warning(
+            "[download_doc_details] document_id=%s: /documents/details returned HTTP %d",
+            document_id, r.status_code,
+        )
         return None
-    ctype = r.headers.get("content-type", "").lower()
-    if "application/pdf" in ctype or "octet-stream" in ctype:
-        return r.content
     try:
         data = r.json()
     except Exception:
-        return r.content
-    url = None
-    if isinstance(data, dict):
-        url = (
-            data.get("download_url")
-            or data.get("file_path")
-            or (data.get("data") or {}).get("download_url")
-        )
-    if not url:
         return None
-    if not url.startswith("http"):
-        url = get_settings().zepth_cdn_url.rstrip("/") + "/" + url.lstrip("/")
+    # Response shape: { status, code, data: [{ file_url, ... }] }
+    doc_list = data.get("data") if isinstance(data, dict) else None
+    if not doc_list or not isinstance(doc_list, list):
+        logger.warning(
+            "[download_doc_details] document_id=%s: unexpected response shape. body=%s",
+            document_id, str(data)[:500],
+        )
+        return None
+    url = doc_list[0].get("file_url") if doc_list else None
+    if not url:
+        logger.warning(
+            "[download_doc_details] document_id=%s: no file_url in response. body=%s",
+            document_id, str(data)[:500],
+        )
+        return None
     r2 = requests.get(url, timeout=60)
     return r2.content if r2.status_code == 200 else None
 
