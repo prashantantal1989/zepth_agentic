@@ -36,6 +36,10 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 _TILE_CACHE: dict[str, list[dict]] = {}
 
+# File-level extraction result cache: keyed by SHA-256(image_bytes).
+# Zero model calls when the same image is processed twice (re-exports, retries).
+_FILE_RESULT_CACHE: dict[str, list[dict]] = {}
+
 def _tile_cache_key(tile_bytes: bytes, model: str) -> str:
     h = hashlib.sha256(tile_bytes + model.encode()).hexdigest()
     return h
@@ -299,30 +303,47 @@ def _call_pass1(tile_path: str, max_retries: int = 3) -> list[dict]:
 # Gemini Pass 2 call
 # ---------------------------------------------------------------------------
 
-def _call_pass2(crop_path: str) -> Optional[dict]:
-    """Run PASS2_VERIFICATION_PROMPT on a cropped beam label image."""
+def _call_pass2(crop_path: str, max_retries: int = 3) -> Optional[dict]:
+    """Run PASS2_VERIFICATION_PROMPT on a cropped beam label image. Retries on rate-limit errors."""
     from google.genai import types as _types
     from backend.services.beam_extraction_prompts import PASS2_VERIFICATION_PROMPT, PASS2_RESPONSE_SCHEMA
 
     client, model = _get_gemini_client()
-    try:
-        with open(crop_path, "rb") as f:
-            img_bytes = f.read()
-        img_part = _types.Part.from_bytes(data=img_bytes, mime_type="image/png")
-        response = client.models.generate_content(
-            model=model,
-            contents=[img_part, PASS2_VERIFICATION_PROMPT],
-            config=_types.GenerateContentConfig(
-                temperature=0,
-                response_mime_type="application/json",
-                response_schema=PASS2_RESPONSE_SCHEMA,
-            ),
-        )
-        raw = (response.text or "").strip()
-        return json.loads(raw) if raw else None
-    except Exception as e:
-        logger.error("[PASS2] Failed for %s: %s", crop_path, e)
-        return None
+    with open(crop_path, "rb") as f:
+        img_bytes = f.read()
+    img_part = _types.Part.from_bytes(data=img_bytes, mime_type="image/png")
+
+    for attempt in range(1, max_retries + 1):
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=[img_part, PASS2_VERIFICATION_PROMPT],
+                config=_types.GenerateContentConfig(
+                    temperature=0,
+                    response_mime_type="application/json",
+                    response_schema=PASS2_RESPONSE_SCHEMA,
+                ),
+            )
+            raw = (response.text or "").strip()
+            return json.loads(raw) if raw else None
+        except Exception as e:
+            err_str = str(e).lower()
+            is_retryable = any(
+                code in err_str
+                for code in ("429", "503", "500", "rate", "quota", "unavailable", "deadline")
+            )
+            if is_retryable and attempt < max_retries:
+                retry_after = _retry_after_seconds(e)
+                wait = (retry_after if retry_after else (2 ** attempt)) + random.uniform(0, 1)
+                logger.warning(
+                    "[PASS2] %s attempt %d/%d failed — waiting %.1fs",
+                    Path(crop_path).name, attempt, max_retries, wait,
+                )
+                time.sleep(wait)
+            else:
+                logger.error("[PASS2] Failed for %s: %s", crop_path, e)
+                return None
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -372,7 +393,7 @@ def _process_tile(args: tuple) -> list[dict]:
     detections is far more likely a failed API call than a genuinely empty region.
     The warning lets you spot silent failures in the log without crashing.
     """
-    tile_path, x_off, y_off = args
+    tile_path, x_off, y_off, tile_idx = args
     tile_beams = _call_pass1(tile_path)
 
     results = []
@@ -380,7 +401,7 @@ def _process_tile(args: tuple) -> list[dict]:
         if not b.get("beam_id"):
             continue
         bid = b["beam_id"].strip().upper()
-        if bid.startswith(("BC", "S", "MB", "CS")):
+        if bid.startswith(("BC", "S", "CS")):
             continue
         bbox_tile = b.get("bbox") or {}
         page_bbox = {
@@ -396,6 +417,8 @@ def _process_tile(args: tuple) -> list[dict]:
             "cut_by_edge": b.get("cut_by_edge", False),
             "raw_text": b.get("raw_text", ""),
             "page_bbox": page_bbox,
+            "pass_num": 1,
+            "tile_idx": tile_idx,
         })
 
     if len(results) == 0:
@@ -421,16 +444,26 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
     Multi-pass beam extraction from a structural floor plan image.
 
     Pass 1: Tile the image, run all tile detections IN PARALLEL.
-    Pass 2: Only for beams with legible=False — verify on 3x-upscaled crop (also parallel).
+    Pass 2: Verify ALL beams on 3x-upscaled crop (also parallel) — catches confident-but-wrong reads.
     Conflicts (same ID at different tile locations) are resolved by size vote — no extra API calls.
 
-    Returns list of dicts: [{id, size, confident, pass2_verified, page_bbox}]
+    Returns list of dicts: [{id, size, confident, pass2_verified, pass_num, tile_idx, confidence, page_bbox}]
     """
     img_path = Path(img_path)
+
+    # ---- File-level SHA-256 cache: zero model calls if same image seen before ----
+    with open(str(img_path), "rb") as _f:
+        _file_bytes = _f.read()
+    _file_hash = hashlib.sha256(_file_bytes).hexdigest()
+    if _file_hash in _FILE_RESULT_CACHE:
+        cached_result = _FILE_RESULT_CACHE[_file_hash]
+        logger.info("[EXTRACT] File cache hit: %s (hash=%s) → %d beams", img_path.name, _file_hash[:12], len(cached_result))
+        return cached_result
+
     beams_by_id: dict[str, dict] = {}
 
     _, _model_used = _get_gemini_client()
-    logger.info("[EXTRACT] Starting extraction: file=%s model=%s", img_path.name, _model_used)
+    logger.info("[EXTRACT] Starting extraction: file=%s model=%s hash=%s", img_path.name, _model_used, _file_hash[:12])
 
     with tempfile.TemporaryDirectory() as tmp:
         tiles = _tile_image_multipass(img_path, tmp)
@@ -438,8 +471,10 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
         # ---- Pass 1: tiles in parallel, capped to avoid Gemini rate limits ----
         raw_detections: list[dict] = []
         max_workers = min(len(tiles), 6)   # 6 concurrent max to avoid 429 rate limits
+        # Enumerate tiles to pass tile_idx for provenance stamping
+        indexed_tiles = [(*t, idx) for idx, t in enumerate(tiles)]
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
-            futures = {executor.submit(_process_tile, t): t for t in tiles}
+            futures = {executor.submit(_process_tile, t): t for t in indexed_tiles}
             for future in as_completed(futures):
                 try:
                     raw_detections.extend(future.result())
@@ -515,9 +550,10 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
 
         logger.info("[DEDUP] %d unique beam IDs after dedup", len(beams_by_id))
 
-        # ---- Pass 2: only for legible=False beams (parallel) ----
-        needs_verify = {bid: beam for bid, beam in beams_by_id.items() if not beam.get("legible", True)}
-        logger.info("[PASS2] %d beams need verification", len(needs_verify))
+        # ---- Pass 2: verify ALL beams on 3x-upscaled crop (parallel) ----
+        # Verifying every record catches confident-but-wrong readings (e.g. "B4" read as "B14").
+        needs_verify = dict(beams_by_id)
+        logger.info("[PASS2] Verifying all %d beams", len(needs_verify))
 
         if needs_verify:
             def _verify_beam(args):
@@ -535,15 +571,28 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
                         if result is None:
                             beams_by_id[bid]["confident"] = False
                             beams_by_id[bid]["pass2_verified"] = False
+                            beams_by_id[bid]["confidence"] = "low"
                         elif not result.get("is_beam", True):
-                            del beams_by_id[bid]
-                            logger.info("[PASS2] %s removed — not a beam", bid)
+                            # Only delete if the beam was already flagged as illegible in Pass 1.
+                            # For clearly-legible beams, trust Pass 1 (crop may be too small).
+                            orig_legible = beams_by_id[bid].get("legible", True)
+                            if not orig_legible:
+                                del beams_by_id[bid]
+                                logger.info("[PASS2] %s removed — not a beam (was illegible)", bid)
+                            else:
+                                # Mark low-confidence but keep the detection
+                                beams_by_id[bid]["confident"] = False
+                                beams_by_id[bid]["pass2_verified"] = True
+                                beams_by_id[bid]["confidence"] = "low"
+                                beams_by_id[bid]["pass_num"] = 2
                         else:
                             beam = beams_by_id.get(bid)
                             if beam:
                                 beam["size"] = result.get("size", beam["size"]) or beam["size"]
-                                beam["confident"] = result.get("confident", False)
+                                beam["confident"] = result.get("confident", True)
                                 beam["pass2_verified"] = True
+                                beam["pass_num"] = 2
+                                beam["confidence"] = "high" if result.get("confident", True) else "medium"
                                 if result.get("beam_id"):
                                     verified_id = result["beam_id"].strip().upper()
                                     if verified_id != bid:
@@ -552,12 +601,14 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
                     except Exception as e:
                         logger.error("[PASS2] Worker failed: %s", e)
 
-        # Mark remaining unverified beams as confident
+        # Stamp any beams that weren't touched by Pass 2 (e.g. crop failed)
         for beam in beams_by_id.values():
             if "confident" not in beam:
                 beam["confident"] = True
             if "pass2_verified" not in beam:
                 beam["pass2_verified"] = False
+            if "confidence" not in beam:
+                beam["confidence"] = "high" if beam.get("legible", True) else "medium"
 
         # ---- BUG 2: VALID_ID filter — reject junk tokens -------------------------
         # Pattern: optional MB prefix + 1–3 digits + optional single letter suffix.
@@ -607,7 +658,8 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
                         logger.info("[PASS3] %s re-crop failed — marked legible=False", _bid)
 
     verified_beams = list(beams_by_id.values())
-    logger.info("[EXTRACT] Final beam count: %d", len(verified_beams))
+    logger.info("[EXTRACT] Final beam count: %d (hash=%s)", len(verified_beams), _file_hash[:12])
+    _FILE_RESULT_CACHE[_file_hash] = verified_beams
     return verified_beams
 
 
@@ -756,20 +808,27 @@ def compare_and_build_report(
                     "remark": f"No ETABS section with {draw_w}×{draw_d}mm dimensions",
                 })
 
-    # ---- Gap check: find missing beam numbers ----
-    detected_ids = set()
+    # ---- Gap check: find missing beam numbers (B-series and MB-series) ----
+    b_nums: set[int] = set()
+    mb_nums: set[int] = set()
     for b in drawing_beams:
-        bid = b.get("id", "")
-        m = re.match(r"^B(\d+)$", bid.upper())
-        if m:
-            detected_ids.add(int(m.group(1)))
+        bid = b.get("id", "").upper()
+        m_b = re.match(r"^B(\d+)$", bid)
+        m_mb = re.match(r"^MB(\d+)$", bid)
+        if m_b:
+            b_nums.add(int(m_b.group(1)))
+        elif m_mb:
+            mb_nums.add(int(m_mb.group(1)))
 
     not_detected: list[str] = []
-    if detected_ids:
-        max_num = max(detected_ids)
-        for n in range(1, max_num + 1):
-            if n not in detected_ids:
+    if b_nums:
+        for n in range(1, max(b_nums) + 1):
+            if n not in b_nums:
                 not_detected.append(f"B{n}")
+    if mb_nums:
+        for n in range(1, max(mb_nums) + 1):
+            if n not in mb_nums:
+                not_detected.append(f"MB{n}")
 
     total_compared = len(consistent) + len(inconsistent) + len(review) + len(could_not_correlate)
 

@@ -30,6 +30,7 @@ from backend.agent.ts_landscape_prompt import LANDSCAPE_DESIGN_AUDIT_SYSTEM_PROM
 from backend.agent.ts_structure_prompt import STRUCTURAL_DESIGN_AUDIT_SYSTEM_PROMPT
 from backend.agent.submittal_review_prompt import build_system_prompt as build_submittal_review_prompt, REPORT_MODE_MARKDOWN
 from backend.agent.rfi_review_prompt import RFI_REVIEW_SYSTEM_PROMPT
+from backend.agent.drawing_review_prompt import DRAWING_REVIEW_SYSTEM_PROMPT
 from backend.tools.doc_register import create_doc_tools
 from backend.tools.submittal import create_submittal_tools
 from backend.tools.authority_approval import create_authority_approval_tools
@@ -416,6 +417,14 @@ AGENT_REGISTRY: dict[str, dict[str, Any]] = {
         "icon": "Sparkles",
         "create_tools": create_submittal_review_tools,
         "base_prompt": RFI_REVIEW_SYSTEM_PROMPT,
+        "tool_source": "rag_vision",
+    },
+    "drawing_review": {
+        "name": "Drawing Review Agent",
+        "description": "Compare and review construction drawings — primary vs reference, with spec cross-check via RAG",
+        "icon": "FileSearch",
+        "create_tools": create_submittal_review_tools,
+        "base_prompt": DRAWING_REVIEW_SYSTEM_PROMPT,
         "tool_source": "rag_vision",
     },
 }

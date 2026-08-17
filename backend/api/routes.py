@@ -19,6 +19,9 @@ from backend.api.models import (
     ChatResponse,
     DailyReportRequest,
     DailyReportResponse,
+    DrawingReviewJobResponse,
+    DrawingReviewTriggerRequest,
+    DrawingReviewTriggerResponse,
     DrawingStatusResponse,
     DrawingUploadResponse,
     GeminiAnnotationTriggerRequest,
@@ -859,6 +862,84 @@ async def export_comparison_excel(
     )
 
 
+@router.post("/drawing/drawing-review-excel")
+async def export_drawing_review_excel(
+    upload_id: str,
+    ref_upload_id: str,
+    title: Optional[str] = None,
+):
+    """Generate a Drawing Review Excel by comparing vision-analysis beam data for two uploads.
+
+    Uses result.json cached beam data — no additional Gemini calls.
+    Returns a 5-sheet workbook: Summary / Inconsistent / Review / Verify / Consistent.
+    """
+    from fastapi.responses import StreamingResponse as _StreamingResponse
+    from backend.services.excel_report_generator import generate_drawing_review_excel
+
+    try:
+        buf, meta = generate_drawing_review_excel(upload_id, ref_upload_id, title)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except Exception as exc:
+        logger.error("Drawing review Excel export failed for %s vs %s: %s", upload_id, ref_upload_id, exc)
+        raise HTTPException(status_code=500, detail=f"Excel generation failed: {exc}")
+
+    safe_id = upload_id[:8].replace("/", "_")
+    filename = f"drawing_review_{safe_id}.xlsx"
+    return _StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": "X-Comparison-Status, X-Strategy",
+            "X-Comparison-Status": meta.get("status", "OK"),
+            "X-Strategy": meta.get("strategy", "id_join"),
+        },
+    )
+
+
+@router.post("/drawing/drawing-review-excel-from-report")
+async def export_drawing_review_excel_from_report(request: Request):
+    """Generate a styled Drawing Review Excel from the AI report markdown text.
+
+    Body: { review_text, primary_filename?, ref_filename? }
+    Returns a 4-sheet openpyxl workbook: Summary / A. Inconsistent / Consistent / Missing.
+    """
+    from fastapi.responses import StreamingResponse as _StreamingResponse
+    from backend.services.excel_report_generator import generate_drawing_review_excel_from_report
+
+    body = await request.json()
+    review_text    = body.get("review_text", "")
+    primary_fn     = body.get("primary_filename", "")
+    ref_fn         = body.get("ref_filename", "")
+
+    if not review_text:
+        raise HTTPException(status_code=400, detail="review_text is required")
+
+    try:
+        buf, meta = generate_drawing_review_excel_from_report(review_text, primary_fn, ref_fn)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:
+        logger.error("Drawing review Excel (from-report) failed: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Excel generation failed: {exc}")
+
+    safe_fn = (primary_fn or "drawing_review").replace(" ", "_")[:30]
+    filename = f"{safe_fn}.xlsx"
+    return _StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": "X-Total, X-Inconsistent, X-Consistent, X-Missing",
+            "X-Total":        str(meta.get("total", 0)),
+            "X-Inconsistent": str(meta.get("inconsistent", 0)),
+            "X-Consistent":   str(meta.get("consistent", 0)),
+            "X-Missing":      str(meta.get("missing", 0)),
+        },
+    )
+
+
 @router.post("/drawing/bbs-data")
 async def get_bbs_data(upload_id: str):
     """Return Bar Bending Schedule as JSON for in-chat display."""
@@ -1269,3 +1350,78 @@ async def annotate_upload(body: AnnotateUploadRequest):
         annotations=annotations,
         document_url=document_url,
     )
+
+# ── Drawing Review Endpoints ──────────────────────────────────────────────────
+
+
+@router.post("/drawing-review/trigger", response_model=DrawingReviewTriggerResponse)
+async def trigger_drawing_review(body: DrawingReviewTriggerRequest, request: Request):
+    """Trigger an AI drawing-vs-drawing review as a background task.
+
+    Both primary and reference PDFs must already be uploaded via
+    POST /api/drawing/upload so their upload_ids exist in the drawing cache.
+    Results are stored in app.state.drawing_review_jobs[job_id] — no DB needed.
+    """
+    import asyncio
+    import uuid
+
+    from backend.services.drawing_review_service import run_drawing_review
+
+    job_id = str(uuid.uuid4())
+
+    llm = request.app.state.llm
+    qdrant_client = getattr(request.app.state, "qdrant_client", None)
+    base_url = request.app.state.base_url
+
+    # Initialize job store if not present
+    if not hasattr(request.app.state, "drawing_review_jobs"):
+        request.app.state.drawing_review_jobs = {}
+
+    request.app.state.drawing_review_jobs[job_id] = {
+        "job_id": job_id,
+        "status": "pending",
+        "review_text": None,
+        "review_meta": None,
+        "error": None,
+    }
+
+    async def _run_and_store():
+        try:
+            result = await run_drawing_review(
+                job_id=job_id,
+                primary_upload_id=body.primary_upload_id,
+                reference_upload_ids=body.reference_upload_ids,
+                project_id=body.project_id,
+                token=body.token,
+                user_id=body.user_id,
+                client_id=body.client_id,
+                llm=llm,
+                qdrant_client=qdrant_client,
+                base_url=base_url,
+                selected_rag_agents=body.selected_rag_agents,
+                user_message=body.user_message,
+            )
+            request.app.state.drawing_review_jobs[job_id].update(result)
+        except Exception as exc:
+            logger.error("[DRAWING-REVIEW-TRIGGER] job %s failed: %s", job_id, exc)
+            request.app.state.drawing_review_jobs[job_id].update({
+                "status": "failed",
+                "error": str(exc),
+            })
+
+    asyncio.create_task(_run_and_store())
+
+    logger.info("[DRAWING-REVIEW-TRIGGER] job %s started (primary=%s, refs=%s)",
+                job_id, body.primary_upload_id, body.reference_upload_ids)
+
+    return DrawingReviewTriggerResponse(job_id=job_id, status="pending", message="Drawing review started.")
+
+
+@router.get("/drawing-review/{job_id}", response_model=DrawingReviewJobResponse)
+async def get_drawing_review(job_id: str, request: Request):
+    """Poll drawing review job status and result."""
+    jobs = getattr(request.app.state, "drawing_review_jobs", {})
+    job = jobs.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found.")
+    return DrawingReviewJobResponse(**job)

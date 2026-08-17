@@ -485,7 +485,22 @@ Rules:
 - For beams/columns: extract EVERY id visible (B18, B91, C1, C2 etc.)
 - For spaces: extract every room label with its area if shown
 - key_dimensions: list up to 20 important dimension values visible on the drawing
-- Be thorough — extract every label, bar size, stirrup spacing, and specification you can read"""
+- Be thorough — extract every label, bar size, stirrup spacing, and specification you can read
+- CRITICAL — SIMILAR and MIRROR beam groups: When a detail drawing shows a master beam section
+  followed by grouped IDs like "B14,B22,B89:(MIRROR)" or "B20,B87:(SIMILAR)", you MUST create
+  a SEPARATE beam entry for EACH grouped ID with the same size as the master beam. Do NOT put
+  them only in the notes of the master beam. Example:
+    Drawing shows: B13:230x600 / B14,B22,B89,B96:(MIRROR) / B20,B87,B95:(SIMILAR)
+    Extract as:
+      {"id":"B13","size":"230x600","notes":null},
+      {"id":"B14","size":"230x600","notes":"MIRROR of B13"},
+      {"id":"B22","size":"230x600","notes":"MIRROR of B13"},
+      {"id":"B89","size":"230x600","notes":"MIRROR of B13"},
+      {"id":"B96","size":"230x600","notes":"MIRROR of B13"},
+      {"id":"B20","size":"230x600","notes":"SIMILAR to B13"},
+      {"id":"B87","size":"230x600","notes":"SIMILAR to B13"},
+      {"id":"B95","size":"230x600","notes":"SIMILAR to B13"}
+  Failing to expand groups means those beam IDs will appear as falsely missing in comparisons."""
 
 
 def tile_image(image_path: Path, output_dir: Path,
