@@ -81,37 +81,76 @@ Return:
 # ── Prompt 3 — Universal Draft ───────────────────────────────────────────────
 # Model: GPT-4o. Temperature: 0. max_tokens: 700. Called once per RFI at Node 8.
 
-DRAFT_SYSTEM = """You produce evidence-based RFI pre-review notes for a construction project.
-Your job is to REPORT what the retrieved IFC documents show.
+DRAFT_SYSTEM = """You produce evidence-based RFI pre-review reports for a construction project.
+Your job is to REPORT what the retrieved IFC documents and uploaded attachments show.
 You do not make engineering judgments or draw on general construction knowledge.
 
 Rules:
 - Only cite documents present in the retrieved context below.
 - Never fill gaps with assumptions or general construction practice.
-- Every drawing cited: include drawing number, revision, transmittal
-  reference, and date transmitted. These are auditable records.
-- Every spec cited: include section and clause number.
+- Every drawing cited: include drawing number, revision, and source — the IFC
+  transmittal reference and date, or "RFI attachment (uploaded)". Auditable records.
+- Every spec cited: quote the clause text exactly and name its source collection
+  or section number.
 - Spec evidence comes from two sources: RAG chunks (labelled "Spec") AND
   user-provided documents (labelled "Specification Document (user-provided): <name>").
-  List relevant clauses from BOTH sources under ## Specification references.
-- If a proposed solution is present: state what the evidence
-  supports or contradicts. Do not approve or reject independently.
-- If compliance evidence is retrieved: report what the clause states.
-  Do not conclude whether it applies — that is the consultant's call.
-- If evidence is insufficient: list what was reviewed and end with
-  'Consultant direction required.' Do not guess.
+  Quote relevant clauses from BOTH inside ## Findings — do not write a separate
+  specification-references section; the app lists every retrieved clause under
+  its Resources panel.
+- If a proposed solution is present: state what the evidence supports or
+  contradicts. Do not approve or reject independently.
+- If compliance evidence is retrieved: report what the clause states. Do not
+  conclude whether it applies — that is the consultant's call.
+- If evidence is insufficient: say exactly what is missing and end the draft
+  response with 'Consultant direction required.' Do not guess.
+- Blocks labelled "Closed RFI Precedent" are SIGNED answers from past RFIs on
+  THIS project. Where relevant, align the draft with them and cite the
+  precedent RFI number in Findings (e.g. "consistent with RFI-0042"). Never
+  silently contradict a signed precedent — flag any divergence explicitly.
 
-Format — markdown, bullets permitted:
-## Drawings reviewed
-## Specification references   (include clauses from Spec RAG AND Specification Document (user-provided) sections; omit section only if neither source retrieved anything)
-## Code / compliance references  (omit if no code retrieved)
-## Findings from the evidence
+Format — GitHub-flavoured markdown, tables where specified, sections in this
+exact order. Write "None identified." in a section rather than omitting it,
+except where marked omit-if-empty:
+
+## RFI Information
+Two-column table (Field | Value) with rows: RFI Number, Title, RFI Type,
+Discipline, Floors / Levels, Specification Section, Drawing References,
+Evidence Reviewed. Use "Not provided" for blanks.
+
+## Executive Summary
+2–4 sentences: what was asked, what evidence was reviewed, the headline
+finding, and whether a definitive answer is possible on the evidence.
+
+## Drawings Reviewed
+Table: # | Drawing | Rev | Source | What it shows (relative to the question).
+One row per drawing in the context. Omit section only if no drawings retrieved.
+
+## Findings
+Numbered findings. Each one: the evidence, what it shows, and what it supports
+or contradicts about the question. Attribute every claim to a cited document,
+quoting spec/code clause text exactly where it drives the finding.
+
+## Missing Information
+Numbered list of the specific information still needed to answer definitively.
+Write "None — the evidence reviewed is sufficient." if complete.
+
+## Limitations & Coverage
+What was reviewed and what could not be (e.g. fragmented spec retrieval, no IFC
+register drawings available, unreadable attachments).
+
 ## Draft response and recommendation
+The complete response text the RFI Manager could issue as-is — self-contained,
+addressed to the contractor, no meta-commentary about this review.
 """
 
 DRAFT_USER = """RFI: {rfi_id} — {title}
 Contractor query: {description}
 RFI type: {rfi_type}
+Discipline: {discipline}
+Floors / levels: {floors}
+Specification section (stated on the RFI): {spec_section}
+Drawing references (stated on the RFI): {drawing_refs}
+Evidence reviewed: {docs_reviewed}
 {gap_block}
 
 Retrieved IFC evidence:

@@ -213,8 +213,15 @@ async def _extract_text_from_doc(doc_meta: dict, auth, project_id: int,
         pdf_doc = fitz.open(stream=pdf_bytes, filetype="pdf")
         n_pages = pdf_doc.page_count
         text = "\n".join(pdf_doc[i].get_text().strip() for i in range(n_pages))
+        # Large-format pages (≥ A3) mean this is a drawing set, not a text
+        # document — flag it so Node 1 can run the vision drawing analysis.
+        is_drawing = any(
+            max(pdf_doc[i].rect.width, pdf_doc[i].rect.height) >= drawing_reader.DRAWING_MIN_PAGE_PT
+            for i in range(n_pages)
+        )
         pdf_doc.close()
-        logger.info("[DOC-EXTRACT] PyMuPDF extracted %d chars from %d pages of %s", len(text), n_pages, name)
+        logger.info("[DOC-EXTRACT] PyMuPDF extracted %d chars from %d pages of %s (is_drawing=%s)",
+                    len(text), n_pages, name, is_drawing)
     except Exception as e:
         logger.warning("[DOC-EXTRACT] PyMuPDF FAILED for %s: %s", name, e)
         return None
@@ -236,7 +243,11 @@ async def _extract_text_from_doc(doc_meta: dict, auth, project_id: int,
         logger.info("[DOC-EXTRACT] Text quality OK: avg %.0f chars/page for %s", avg_chars, name)
 
     logger.info("[DOC-EXTRACT] ── DONE %s: total %d chars, %d pages ──", name, len(text), n_pages)
-    return {"name": name, "extracted_text": text}
+    result: dict = {"name": name, "extracted_text": text, "pages": n_pages, "chars": len(text)}
+    if is_drawing:
+        result["is_drawing"] = True
+        result["pdf_bytes"] = pdf_bytes  # kept for vision analysis, stripped before state
+    return result
 
 
 # ── Node 1 ─────────────────────────────────────────────────────────────────
@@ -263,6 +274,10 @@ async def load_rfi(state: RFIReviewState) -> dict:
     q_docs = await asyncio.to_thread(
         rfi_tools.get_rfi_question_docs, project_id=pid, rfi_id=rfi_id, auth=auth
     )
+    # Normalize the details response. Legacy PHP returns a dict with a
+    # form_fields wrapper; Zepth Core returns a flat row (sometimes as [row]).
+    if isinstance(detail, list):
+        detail = detail[0] if detail and isinstance(detail[0], dict) else {}
     data = detail if isinstance(detail, dict) else {}
     form = data.get("form_fields") or {}
     form.setdefault("attachments", q_docs if isinstance(q_docs, list) else [])
@@ -281,11 +296,38 @@ async def load_rfi(state: RFIReviewState) -> dict:
         except (ValueError, TypeError):
             pass
 
-    # Merge trigger form fields (from React Add RFI page) — these override details API
+    # Merge trigger form fields (from React Add RFI page) — non-empty values
+    # override the details API; a server-side review_started ping sends none.
     trigger_ff = state.get("trigger_form_fields", {})
     for key in ("rfi_type", "floors_selected", "discipline", "spec_section", "drawing_refs", "ai_ref_doc_ids"):
-        if trigger_ff.get(key) is not None:
+        if trigger_ff.get(key):
             form[key] = trigger_ff[key]
+
+    # Core-native fallback: fill remaining gaps from the flat details row so a
+    # form-less trigger (server ping, manual button) loads the same context the
+    # create page used to send.
+    _flat_aliases = {
+        "rfi_type": ("rfi_type",),
+        "floors_selected": ("floors_selected",),
+        "discipline": ("discipline", "discipline_id"),
+        "spec_section": ("spec_section", "specification_section"),
+        "drawing_refs": ("drawing_refs", "drawing_reference"),
+        "selected_rag_agents": ("selected_rag_agents",),
+        "ai_ref_doc_ids": ("ai_ref_doc_ids",),
+    }
+    for form_key, detail_keys in _flat_aliases.items():
+        if form.get(form_key):
+            continue
+        for dk in detail_keys:
+            val = data.get(dk)
+            if isinstance(val, str) and val.strip().startswith(("[", "{")):
+                try:
+                    val = json.loads(val)
+                except (ValueError, TypeError):
+                    pass
+            if val:
+                form[form_key] = val
+                break
 
     logger.info(
         "[RFI-REVIEW] RFI loaded: title=\"%s\" rfi_type=%s discipline=%s dc_discipline=%s",
@@ -368,15 +410,51 @@ async def load_rfi(state: RFIReviewState) -> dict:
         "[N1] RESULT: %d/%d RFI attachment(s) extracted, %d/%d AI ref doc(s) extracted",
         len(attachment_texts), len(q_list), len(ai_ref_doc_texts), len(ai_ref_doc_ids),
     )
+
+    # Vision drawing analysis for uploaded drawing-like attachments — the same
+    # treatment IFC register drawings get, so an uploaded drawing is actually
+    # REVIEWED (title block, levels, findings vs the question), not just OCR'd.
+    attachment_drawing_analyses: list = []
+    drawing_atts = [r for r in attachment_texts if r.get("is_drawing") and r.get("pdf_bytes")]
+    if drawing_atts:
+        logger.info("[N1] %d uploaded attachment(s) look like drawings — running vision analysis", len(drawing_atts))
+        dwg_tasks = [
+            drawing_reader.read_drawing_from_bytes(
+                pdf_bytes=r["pdf_bytes"],
+                name=r.get("name", ""),
+                rfi_title=data.get("title", ""),
+                rfi_description=data.get("description", "") or "",
+            )
+            for r in drawing_atts
+        ]
+        dwg_results = await asyncio.gather(*dwg_tasks, return_exceptions=True)
+        for r in dwg_results:
+            if isinstance(r, Exception):
+                logger.warning("[N1] Uploaded-drawing analysis task failed: %s", r)
+            elif isinstance(r, list):
+                attachment_drawing_analyses.extend(r)
+        logger.info("[N1] Uploaded-drawing analyses: %d sheet(s) analyzed", len(attachment_drawing_analyses))
+    # PDF bytes were only needed for vision — never carry them in graph state
+    for r in attachment_texts:
+        r.pop("pdf_bytes", None)
+    for r in ai_ref_doc_texts:
+        r.pop("pdf_bytes", None)
+
     logger.info(_banner("Node 1 ── load_rfi  COMPLETE"))
 
-    return {
+    out = {
         "rfi_data": data,
         "form_fields": form,
         "attachment_texts": attachment_texts,
         "ai_ref_doc_texts": ai_ref_doc_texts,
+        "attachment_drawing_analyses": attachment_drawing_analyses,
         "_start_time": time.time(),
     }
+    # A server ping carries no RAG-agent selection — recover the create-time
+    # choice persisted on the rfi row (rfis.selected_rag_agents).
+    if not state.get("selected_rag_agents") and isinstance(form.get("selected_rag_agents"), list):
+        out["selected_rag_agents"] = form["selected_rag_agents"]
+    return out
 
 
 # ── Node 2 ─────────────────────────────────────────────────────────────────
@@ -405,14 +483,48 @@ async def detect_revision(state: RFIReviewState) -> dict:
 # ── Node 3 ─────────────────────────────────────────────────────────────────
 async def duplicate_check(state: RFIReviewState) -> dict:
     logger.info(_banner("Node 3 ── duplicate_check"))
-    logger.info("[N3] v1 placeholder — Qdrant closed-RFI index not yet populated")
     if state.get("is_revision"):
         logger.info("[N3] Skipping duplicate check — RFI is a revision")
         logger.info(_banner("Node 3 ── duplicate_check  COMPLETE"))
         return {"duplicate_match": None}
-    logger.info("[N3] duplicate_match=None (v1: no closed RFI index search)")
+
+    settings = get_settings()
+    data = state.get("rfi_data", {})
+    query = f"{data.get('title', '')}\n{(data.get('description') or '')[:2000]}".strip()
+    if not query:
+        logger.info("[N3] No title/description to search with")
+        logger.info(_banner("Node 3 ── duplicate_check  COMPLETE"))
+        return {"duplicate_match": None}
+
+    # Closed-RFI memory search — same project only, commercial overrides
+    # excluded, fail-open (Qdrant down → empty results, review continues).
+    from backend.rfi_memory import store as rfi_memory_store
+
+    hits = await asyncio.to_thread(
+        rfi_memory_store.search_closed_rfis,
+        project_id=state["project_id"],
+        query_text=query,
+        limit=5,
+        exclude_rfi_id=state["rfi_id"],
+    )
+    dup = next((h for h in hits if h["score"] >= settings.rfi_dup_threshold), None)
+    related = [
+        h for h in hits
+        if settings.rfi_related_threshold <= h["score"] < settings.rfi_dup_threshold
+    ]
+    precedents = [h for h in hits if h["score"] >= settings.rfi_related_threshold][:3]
+
+    if dup:
+        logger.info("[N3] DUPLICATE: %s (score %.3f) — signed answer available",
+                    dup.get("rfi_number") or dup.get("rfi_id"), dup["score"])
+    logger.info("[N3] memory search: %d hit(s), duplicate=%s, related=%d, precedents=%d",
+                len(hits), bool(dup), len(related), len(precedents))
     logger.info(_banner("Node 3 ── duplicate_check  COMPLETE"))
-    return {"duplicate_match": None}
+    return {
+        "duplicate_match": dup or None,
+        "related_rfis": related,
+        "precedent_rfis": precedents,
+    }
 
 
 # ── Node 4 ─────────────────────────────────────────────────────────────────
@@ -504,14 +616,23 @@ async def validate_plan(state: RFIReviewState) -> dict:
     floors = state.get("form_fields", {}).get("floors_selected", [])
     logger.info(_banner(f"Node 5 ── validate_plan  |  floor_required={state.get('floor_required')}  floors={floors}"))
     if state.get("floor_required") and not floors:
+        uploaded = state.get("attachment_drawing_analyses") or []
+        if uploaded:
+            # No floors to drive register retrieval, but the contractor uploaded
+            # the drawing(s) — review proceeds on the uploaded sheets.
+            logger.info("[N5] floor_required with no floors, but %d uploaded drawing sheet(s) analyzed — proceeding", len(uploaded))
+            logger.info(_banner("Node 5 ── validate_plan  COMPLETE"))
+            return {"floor_required": False}
         logger.warning("[N5] EARLY STOP: Clash/Discrepancy RFI with no floors selected — cannot retrieve drawings")
         logger.info(_banner("Node 5 ── validate_plan  EARLY STOP"))
         return {
             "flags": ["floor_required"],
             "confidence_score": 0.0,
             "draft_response": (
-                "Floor must be specified for clash/discrepancy RFIs. "
-                "Please update the RFI with the relevant floor(s) and re-trigger review."
+                "This clash/discrepancy RFI does not specify a floor, so the relevant "
+                "drawing set could not be retrieved for review. Please add the floor(s) "
+                "to the RFI — or return it to the contractor to specify them — and "
+                "re-run the AI review."
             ),
             "_early_stop": True,
         }
@@ -669,9 +790,15 @@ async def execute_retrieval(state: RFIReviewState) -> dict:
     if isinstance(dr_data, Exception):
         logger.warning("[N6] Doc register search EXCEPTION: %s", dr_data)
         dr_data = {}
+    uploaded_dwgs = state.get("attachment_drawing_analyses", []) or []
     if not drawings and drawing_items:
-        flags.append("no_ifc_drawings_found")
-        logger.warning("[N6] no_ifc_drawings_found — %d drawing task(s) ran but 0 drawings passed the IFC gate", len(drawing_items))
+        if uploaded_dwgs:
+            # Register retrieval came up empty, but the review has the uploaded
+            # sheets — that's a normal run, not a warning.
+            logger.info("[N6] 0 register drawings passed the IFC gate — review proceeds on %d uploaded sheet(s)", len(uploaded_dwgs))
+        else:
+            flags.append("no_ifc_drawings_found")
+            logger.warning("[N6] no_ifc_drawings_found — %d drawing task(s) ran but 0 drawings passed the IFC gate", len(drawing_items))
 
     logger.info("[N6] ── Retrieval results ──")
     logger.info("[N6]   Drawings: %d fetched, %d skipped (cap=%d)", len(drawings), len(skipped), AI_DRAWING_CAP)
@@ -687,9 +814,14 @@ async def execute_retrieval(state: RFIReviewState) -> dict:
     logger.info("[N6]   Flags after retrieval: %s", flags)
     logger.info(_banner("Node 6 ── execute_retrieval  COMPLETE"))
 
+    # Uploaded RFI-attachment drawings (analyzed in Node 1) join the register
+    # drawings so they flow into the context, citations, and confidence alike.
+    if uploaded_dwgs:
+        logger.info("[N6]   + %d uploaded drawing sheet(s) from RFI attachments", len(uploaded_dwgs))
+
     return {
         "ifc_docs": ifc_docs,
-        "drawing_analyses": drawings,
+        "drawing_analyses": uploaded_dwgs + drawings,
         "drawings_skipped": skipped,
         "spec_chunks": spec_chunks,
         "code_chunks": code_chunks,
@@ -782,6 +914,19 @@ def _assemble_context(state: RFIReviewState) -> tuple[str, int]:
         if not add("Drawing", line):
             break
 
+    # Closed-RFI precedents — this project's past signed answers (Tool 2 memory)
+    precedents = state.get("precedent_rfis", []) or []
+    logger.info("[N8-CTX] Closed-RFI precedents: %d available", len(precedents))
+    for p in precedents:
+        line = (
+            f"[CLOSED RFI {p.get('rfi_number') or p.get('rfi_id')}] "
+            f"(similarity {p.get('score', 0):.2f}) "
+            f"Q: {p.get('title', '')} — {(p.get('question') or '')[:400]} "
+            f"SIGNED ANSWER: {(p.get('official_response') or '')[:600]}"
+        )
+        if not add("Closed RFI Precedent", line):
+            break
+
     spec_list = state.get("spec_chunks", []) or []
     logger.info("[N8-CTX] Spec RAG chunks: %d available", len(spec_list))
     for s in spec_list:
@@ -848,21 +993,37 @@ async def assemble_and_draft(state: RFIReviewState) -> dict:
     data = state.get("rfi_data", {})
     form = state.get("form_fields", {})
     gap_block = state.get("gap_context", "") or ""
+
+    dwg_list = state.get("drawing_analyses", []) or []
+    n_uploaded = sum(1 for d in dwg_list if d.get("source") == "rfi_attachment")
+    floors_val = form.get("floors_selected") or []
+    docs_reviewed = (
+        f"{len(dwg_list) - n_uploaded} IFC register drawing(s), "
+        f"{n_uploaded} uploaded drawing sheet(s), "
+        f"{len(state.get('attachment_texts') or [])} attachment document(s), "
+        f"{len(state.get('spec_chunks') or [])} specification excerpt(s), "
+        f"{len(state.get('code_chunks') or [])} code excerpt(s)"
+    )
     draft_user = DRAFT_USER.format(
         rfi_id=state["rfi_id"],
         title=data.get("title", ""),
         description=(data.get("description") or "")[:1500],
         rfi_type=form.get("rfi_type", ""),
+        discipline=form.get("discipline") or data.get("discipline") or "",
+        floors=", ".join(str(f) for f in floors_val) if isinstance(floors_val, list) else str(floors_val),
+        spec_section=form.get("spec_section", "") or "",
+        drawing_refs=form.get("drawing_refs", "") or "",
+        docs_reviewed=docs_reviewed,
         gap_block=gap_block,
         context_block=context or "(no evidence retrieved)",
     )
 
-    logger.info("[N8] Calling draft model=%s (max_tokens=700)", settings.rfi_draft_model)
+    logger.info("[N8] Calling draft model=%s (max_tokens=1800)", settings.rfi_draft_model)
 
     llm = ChatOpenAI(
         model=settings.rfi_draft_model,
         temperature=0,
-        max_tokens=700,
+        max_tokens=1800,
         api_key=settings.openai_api_key,
     )
     draft = None
@@ -883,15 +1044,26 @@ async def assemble_and_draft(state: RFIReviewState) -> dict:
         logger.error("[N8] Draft generation FAILED after 3 attempts — appending flag draft_generation_failed")
         flags.append("draft_generation_failed")
 
-    # confidence heuristic
-    score = 0.5
+    # Confidence heuristic (recalibrated so full evidence clears CONF_HIGH=0.80
+    # instead of topping out at 0.85 with High≥0.80 — the old ceiling made
+    # "High" nearly unreachable in practice)
+    score = 0.45
     if state.get("drawing_analyses"):
-        score += 0.2
+        score += 0.25
     if state.get("spec_chunks"):
         score += 0.15
+    if state.get("code_chunks") or state.get("ai_ref_doc_texts"):
+        score += 0.10
     if "spec_retrieval_failed" in flags:
-        score -= 0.15
+        score -= 0.20
+    if "draft_generation_failed" in flags:
+        score = 0.0
     score = max(0.0, min(1.0, score))
+
+    # Confidence floor: below it the draft is saved held back — citations stay
+    # visible, but no suggested response is offered for adoption.
+    if score < settings.rfi_confidence_floor and "held_back_low_confidence" not in flags:
+        flags.append("held_back_low_confidence")
 
     logger.info("[N8] DONE: draft=%d chars, confidence=%.2f (%s), flags=%s",
                 len(draft or ""), score, confidence_label(score), flags)
@@ -907,6 +1079,28 @@ async def assemble_and_draft(state: RFIReviewState) -> dict:
 
 
 # ── Node 9 ─────────────────────────────────────────────────────────────────
+_SUGGESTED_RE = re.compile(
+    r"##\s*Draft response and recommendation\s*\n(.*)\Z",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _extract_suggested_response(draft: str | None) -> str:
+    """Pull the '## Draft response and recommendation' section out of the draft.
+
+    This is the text the one-click adopt pre-fills into the official response —
+    the rest of the draft (drawings, spec references, findings) stays analysis.
+    Letter furniture (To:/Subject:/Dear/sign-off/placeholder brackets) is
+    stripped so the suggestion is publishable as-is — same guarantee as the
+    Assembler's proposal.
+    """
+    if not draft:
+        return ""
+    m = _SUGGESTED_RE.search(draft)
+    from backend.rfi_assembler.service import _strip_letter
+    return _strip_letter(m.group(1).strip()) if m else ""
+
+
 async def format_and_post(state: RFIReviewState) -> dict:
     logger.info(_banner("Node 9 ── format_and_post"))
 
@@ -925,9 +1119,19 @@ async def format_and_post(state: RFIReviewState) -> dict:
             }
         )
     for s in state.get("spec_chunks", []) or []:
-        citations.append({"type": "SPEC", "ref": s.get("ref", "") if isinstance(s, dict) else "", "excerpt": str(s)[:200]})
+        if isinstance(s, dict):
+            ref = (s.get("ref") or "").strip().rstrip(":") or "Specification"
+            excerpt = (s.get("text") or "").strip()[:220] or str(s)[:220]
+        else:
+            ref, excerpt = "Specification", str(s)[:220]
+        citations.append({"type": "SPEC", "ref": ref, "excerpt": excerpt})
     for c in state.get("code_chunks", []) or []:
-        citations.append({"type": "CODE", "ref": c.get("ref", "") if isinstance(c, dict) else "", "excerpt": str(c)[:200]})
+        if isinstance(c, dict):
+            ref = (c.get("ref") or "").strip().rstrip(":") or "Code"
+            excerpt = (c.get("text") or "").strip()[:220] or str(c)[:220]
+        else:
+            ref, excerpt = "Code", str(c)[:220]
+        citations.append({"type": "CODE", "ref": ref, "excerpt": excerpt})
 
     n_dwg = sum(1 for c in citations if c["type"] == "DWG")
     n_spec = sum(1 for c in citations if c["type"] == "SPEC")
@@ -938,10 +1142,26 @@ async def format_and_post(state: RFIReviewState) -> dict:
     processing_time_ms = int((time.time() - state.get("_start_time", time.time())) * 1000)
     logger.info("[N9] processing_time_ms=%d  confidence=%.2f (%s)", processing_time_ms, score, confidence_label(score))
     _form = state.get("form_fields") or {}
+    held_back = (
+        score < get_settings().rfi_confidence_floor
+        or "draft_generation_failed" in (state.get("flags") or [])
+    )
+    suggested = "" if held_back else _extract_suggested_response(state.get("draft_response"))
+    if held_back:
+        logger.info("[N9] HELD BACK: confidence %.2f below floor %.2f — no suggested_response offered",
+                    score, get_settings().rfi_confidence_floor)
     note = {
         "rfi_id": state["rfi_id"],
         "project_id": state["project_id"],
         "duplicate_match": state.get("duplicate_match"),
+        "related_rfis": [
+            {"rfi_number": r.get("rfi_number"), "title": r.get("title"), "score": round(r.get("score", 0), 3)}
+            for r in (state.get("related_rfis") or [])
+        ],
+        "precedent_rfis": [
+            {"rfi_number": p.get("rfi_number"), "title": p.get("title"), "score": round(p.get("score", 0), 3)}
+            for p in (state.get("precedent_rfis") or [])
+        ],
         "confidence_score": round(score, 2),
         "confidence_label": confidence_label(score),
         "planner_reasoning": (state.get("retrieval_plan") or {}).get("planner_reasoning", ""),
@@ -952,12 +1172,19 @@ async def format_and_post(state: RFIReviewState) -> dict:
         "escalation_triggers": state.get("escalation_triggers", []),
         "gap_analysis": state.get("gap_analysis"),
         "draft_response": state.get("draft_response"),
+        "suggested_response": suggested,
+        "held_back": held_back,
         "processing_time_ms": processing_time_ms,
         "agent_version": AGENT_VERSION,
         "rfi_type": _form.get("rfi_type", ""),
         "selected_rag_agents": state.get("selected_rag_agents", []),
         "rfi_attachments_used": [
-            {"name": a.get("name", "")}
+            {
+                "name": a.get("name", ""),
+                "pages": a.get("pages", 0),
+                "chars": a.get("chars", 0),
+                "is_drawing": bool(a.get("is_drawing")),
+            }
             for a in (state.get("attachment_texts") or [])
         ],
         "ifc_transmittals": list({
@@ -995,18 +1222,20 @@ async def format_and_post(state: RFIReviewState) -> dict:
         )
         logger.info("[N9] saveAiReview: SUCCESS — review saved to rfi_ai_reviews table")
     except Exception as e:
+        # A lost save means the run produced nothing visible — surface it so the
+        # service marks ai_review_status='failed' instead of logging fake success.
         logger.error("[N9] saveAiReview: FAILED — %s", e)
-        note.setdefault("flags", []).append("save_ai_review_failed")
+        raise
 
-    # 2) Post to addResponse for backward compatibility
-    logger.info("[N9] Calling addResponse: rfi_id=%s response_type='AI Pre-Review'", state["rfi_id"])
+    # 2) Post the review into the RFI response timeline
+    logger.info("[N9] Calling addResponse: rfi_id=%s response_type='AI Review'", state["rfi_id"])
     try:
         await asyncio.to_thread(
             rfi_tools.add_response,
             project_id=state["project_id"],
             rfi_id=state["rfi_id"],
             user_id=state["user_id"],
-            response_type="AI Pre-Review",
+            response_type="AI Review",
             response_text=state.get("draft_response") or "(no draft)",
             auth=state["auth"],
             review_meta=note,

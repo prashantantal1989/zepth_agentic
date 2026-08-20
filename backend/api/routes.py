@@ -1023,14 +1023,33 @@ async def trigger_submittal_review(body: SubmittalReviewTriggerRequest, request:
 
 @router.post("/rfi-review/trigger", response_model=RFIReviewTriggerResponse)
 async def trigger_rfi_review(body: RFIReviewTriggerRequest, request: Request):
-    """Trigger the RFI Pre-Review agent as a background task (v1.3)."""
+    """Trigger the RFI Pre-Review agent as a background task (v1.3).
+
+    Two callers: the authenticated frontend proxy (manual button, event
+    'manual') and the Zepth Core server ping fired when the manager submits the
+    RFI into review (event 'review_started', authenticated by X-Internal-Secret).
+    """
     import asyncio
+    import hmac as _hmac
     from backend.services.rfi_review_service import run_rfi_review
 
+    settings = get_settings()
     logger.info(
         "[RFI-REVIEW-TRIGGER] rfi_id=%s project_id=%s user_id=%s event=%s",
         body.rfi_id, body.project_id, body.user_id, body.event,
     )
+
+    is_server_ping = body.event == "review_started"
+    if is_server_ping:
+        provided = request.headers.get("X-Internal-Secret", "")
+        if not settings.zepth_webhook_secret or not _hmac.compare_digest(
+            provided, settings.zepth_webhook_secret
+        ):
+            raise HTTPException(status_code=401, detail="Invalid or missing X-Internal-Secret")
+    elif not body.token:
+        raise HTTPException(status_code=401, detail="token is required for user-triggered reviews")
+
+    user_id = body.user_id or settings.ai_service_account_id
 
     rfi_tasks: dict = getattr(request.app.state, "rfi_review_tasks", None)
     if rfi_tasks is None:
@@ -1046,12 +1065,39 @@ async def trigger_rfi_review(body: RFIReviewTriggerRequest, request: Request):
             message="An RFI review is already in progress.",
         )
 
+    # Double-fire protection for server pings: both review-start entry points in
+    # Core fire this event, so skip when a completed review already exists.
+    if is_server_ping:
+        try:
+            from backend.rfi_review import api_helpers as _rfi_tools
+
+            _auth = UserTokenAuth(
+                token=body.token, user_id=user_id,
+                base_url=settings.zepth_base_url, client_id=body.client_id,
+                subdomain=settings.zepth_subdomain,
+            )
+            existing_review = await asyncio.to_thread(
+                _rfi_tools.get_ai_review, rfi_id=body.rfi_id, auth=_auth
+            )
+            if isinstance(existing_review, dict) and (
+                existing_review.get("ai_review_status") == "completed"
+                or existing_review.get("ai_review_text")
+            ):
+                logger.info("[RFI-REVIEW-TRIGGER] skipping — completed review already exists")
+                return RFIReviewTriggerResponse(
+                    rfi_id=body.rfi_id,
+                    status="skipped_existing",
+                    message="A completed AI review already exists for this RFI.",
+                )
+        except Exception as e:
+            logger.warning("[RFI-REVIEW-TRIGGER] existing-review check failed (continuing): %s", e)
+
     async def _run_and_cleanup():
         try:
             await run_rfi_review(
                 rfi_id=body.rfi_id,
                 project_id=body.project_id,
-                user_id=body.user_id,
+                user_id=user_id,
                 token=body.token,
                 client_id=body.client_id,
                 selected_rag_agents=body.selected_rag_agents,
@@ -1077,6 +1123,141 @@ async def trigger_rfi_review(body: RFIReviewTriggerRequest, request: Request):
         status="pending",
         message="RFI pre-review has been triggered.",
     )
+
+
+# ── RFI Memory (Tool 2 — closed-RFI corpus) ──────────────────────────────────
+from backend.api.models import (  # noqa: E402
+    RfiMemoryIngestRequest,
+    RfiMemorySearchRequest,
+    RfiMemoryDeleteRequest,
+)
+
+
+def _require_internal_secret(request: Request) -> None:
+    import hmac as _hmac
+
+    settings = get_settings()
+    provided = request.headers.get("X-Internal-Secret", "")
+    if not settings.zepth_webhook_secret or not _hmac.compare_digest(
+        provided, settings.zepth_webhook_secret
+    ):
+        raise HTTPException(status_code=401, detail="Invalid or missing X-Internal-Secret")
+
+
+@router.post("/rfi-memory/ingest")
+async def rfi_memory_ingest(body: RfiMemoryIngestRequest, request: Request):
+    """Ingest one closed RFI (question + signed answer). Idempotent upsert.
+
+    Fired by Zepth Core on close/redistribute, and by the backfill script.
+    Never blocks closing — Core calls this fire-and-forget.
+    """
+    import asyncio
+
+    from backend.rfi_memory import store as rfi_memory_store
+
+    _require_internal_secret(request)
+    ok = await asyncio.to_thread(
+        rfi_memory_store.ingest_closed_rfi,
+        project_id=body.project_id,
+        rfi_id=body.rfi_id,
+        rfi_number=body.rfi_number,
+        title=body.title,
+        question=body.question,
+        official_response=body.official_response,
+        rfi_type=body.rfi_type,
+        discipline=body.discipline,
+        closed_at=body.closed_at,
+        commercial_override=body.commercial_override,
+    )
+    return {"status": "success" if ok else "skipped", "rfi_id": body.rfi_id}
+
+
+@router.post("/rfi-memory/search")
+async def rfi_memory_search(body: RfiMemorySearchRequest, request: Request):
+    """Search the closed-RFI memory within one project (used by Gatekeeper checks)."""
+    import asyncio
+
+    from backend.rfi_memory import store as rfi_memory_store
+
+    _require_internal_secret(request)
+    results = await asyncio.to_thread(
+        rfi_memory_store.search_closed_rfis,
+        project_id=body.project_id,
+        query_text=body.query,
+        limit=body.limit,
+    )
+    return {"status": "success", "results": results}
+
+
+@router.post("/rfi-manager/event")
+async def rfi_manager_event(body: dict, request: Request):
+    """Tool 5 event spine — a signal, not an action. Zepth Core pings here on
+    every RFI transition; the per-RFI manager recomputes idempotently."""
+    import asyncio
+
+    from backend.rfi_manager.service import handle_event
+
+    _require_internal_secret(request)
+    event = str(body.get("event") or "")
+    rfi_id = str(body.get("rfi_id") or "")
+    if not event or not rfi_id:
+        raise HTTPException(status_code=400, detail="event and rfi_id are required")
+    asyncio.create_task(handle_event(event, rfi_id, int(body.get("project_id") or 0)))
+    return {"status": "accepted", "event": event, "rfi_id": rfi_id}
+
+
+@router.post("/rfi-draft/variants")
+async def rfi_draft_variants(body: dict, request: Request):
+    """Tool 1 — three styled rewrites of the Drafter's suggestion, on demand.
+
+    Synchronous (one fast LLM call, no pipeline re-run): the caller gets the
+    variants back directly; they are also persisted into
+    review_meta.suggested_alternatives."""
+    from backend.rfi_review.variants import generate_variants
+
+    if not str(body.get("token") or ""):
+        _require_internal_secret(request)
+    rfi_id = str(body.get("rfi_id") or "")
+    if not rfi_id:
+        raise HTTPException(status_code=400, detail="rfi_id is required")
+    return await generate_variants(rfi_id, int(body.get("project_id") or 0))
+
+
+@router.post("/rfi-assembler/compose")
+async def rfi_assembler_compose(body: dict, request: Request):
+    """Tool 6 — compose the consolidated proposed response.
+
+    Two callers: the review.completed server signal (internal secret) and the
+    manager's on-demand "Compose proposed response" button (authenticated via
+    the Express proxy, which forwards the user token in the body)."""
+    import asyncio
+
+    from backend.rfi_assembler.service import compose
+
+    if not str(body.get("token") or ""):
+        _require_internal_secret(request)
+    rfi_id = str(body.get("rfi_id") or "")
+    if not rfi_id:
+        raise HTTPException(status_code=400, detail="rfi_id is required")
+    asyncio.create_task(compose(rfi_id, int(body.get("project_id") or 0), trigger="manual",
+                                variation=bool(body.get("variation"))))
+    return {"status": "accepted", "rfi_id": rfi_id}
+
+
+@router.post("/rfi-memory/delete")
+async def rfi_memory_delete(body: RfiMemoryDeleteRequest, request: Request):
+    """Remove one RFI from the memory (reversibility — behaviour follows)."""
+    import asyncio
+
+    from backend.rfi_memory import store as rfi_memory_store
+
+    _require_internal_secret(request)
+    ok = await asyncio.to_thread(
+        rfi_memory_store.delete_closed_rfi,
+        project_id=body.project_id,
+        rfi_id=body.rfi_id,
+    )
+    return {"status": "success" if ok else "not_found", "rfi_id": body.rfi_id}
 
 
 # ── Gemini Vision Annotation Endpoints ───────────────────────────────────────

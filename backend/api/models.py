@@ -188,12 +188,17 @@ class BulkAnnotationStatusRequest(BaseModel):
 
 
 class RFIReviewTriggerRequest(BaseModel):
-    """Request to trigger an automatic AI RFI pre-review."""
+    """Request to trigger an automatic AI RFI pre-review.
+
+    token/user_id default empty: a server-side `review_started` ping carries no
+    user context — it authenticates with X-Internal-Secret and the run falls back
+    to the AI service account.
+    """
 
     rfi_id: str
     project_id: int
-    user_id: int
-    token: str
+    user_id: int = 0
+    token: str = ""
     client_id: int = 0
     event: str = ""
     selected_rag_agents: list[str] = []
@@ -203,6 +208,32 @@ class RFIReviewTriggerRequest(BaseModel):
     spec_section: str = ""
     drawing_refs: str = ""
     ai_ref_doc_ids: list[int] = []
+
+
+class RfiMemoryIngestRequest(BaseModel):
+    """One closed RFI (question + signed answer) for the Tool-2 memory."""
+
+    project_id: int
+    rfi_id: str
+    rfi_number: str = ""
+    title: str = ""
+    question: str = ""
+    official_response: str = ""
+    rfi_type: str = ""
+    discipline: str = ""
+    closed_at: str = ""
+    commercial_override: bool = False
+
+
+class RfiMemorySearchRequest(BaseModel):
+    project_id: int
+    query: str
+    limit: int = 5
+
+
+class RfiMemoryDeleteRequest(BaseModel):
+    project_id: int
+    rfi_id: str
 
 
 class RFIReviewTriggerResponse(BaseModel):
