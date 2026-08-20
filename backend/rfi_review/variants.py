@@ -1,0 +1,99 @@
+"""On-demand alternative drafts for the Drafter's suggested response (Tool 1).
+
+One cheap LLM call rewrites the EXISTING draft in three distinct styles over
+the same analysis — no pipeline re-run, no new evidence gathering. Persisted
+into review_meta.suggested_alternatives (merge-update via Core) so they
+survive reloads; regenerating replaces the previous set.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import re
+
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+
+from backend.config import get_settings
+from backend.rfi_assembler.service import _service_auth, _strip_letter
+from backend.rfi_manager import core_client
+from backend.rfi_review import api_helpers as rfi_tools
+
+logger = logging.getLogger(__name__)
+
+VARIANTS_SYSTEM = """You rewrite a construction RFI draft response in three distinct styles,
+all grounded in the SAME analysis. Never invent facts not present in the inputs.
+
+The three styles:
+1. "concise"  — the shortest correct answer; direct, no preamble.
+2. "detailed" — full reasoning with the drawing/spec citations woven in.
+3. "cautious" — flags the open questions, requests the missing information,
+   and routes direction to the consultant where evidence is incomplete.
+
+Rules for every variant:
+- Plain text only: no markdown emphasis (no ** or #), no letter formatting
+  (no To:/Subject:/Dear/sign-off), no placeholder brackets like [Name].
+- FORMAT like a professional RFI response, never one flat paragraph:
+  a short opening line, numbered points (1. 2. 3.) for findings or evidence,
+  hyphen bullets for requested information, and a blank line between sections.
+  The "concise" variant may be a single short paragraph plus a one-line ask;
+  "detailed" and "cautious" MUST use the numbered/bulleted structure.
+- Self-contained and publishable as-is.
+
+Return STRICT JSON only:
+{"variants": [{"style": "concise", "text": "..."},
+              {"style": "detailed", "text": "..."},
+              {"style": "cautious", "text": "..."}]}"""
+
+
+async def generate_variants(rfi_id: str, project_id: int = 0) -> dict:
+    """Build three styled rewrites of the current draft; save + return them."""
+    settings = get_settings()
+    auth = _service_auth()
+
+    review = await asyncio.to_thread(rfi_tools.get_ai_review, rfi_id=str(rfi_id), auth=auth)
+    meta = (review or {}).get("review_meta") or {}
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except (ValueError, TypeError):
+            meta = {}
+    base = meta.get("suggested_response") or ""
+    analysis = ((review or {}).get("ai_review_text") or "")[:3500]
+    if not base and not analysis:
+        return {"status": "error", "reason": "no AI review to derive variants from"}
+
+    llm = ChatOpenAI(model=settings.rfi_draft_model, temperature=0.5, max_tokens=1600,
+                     api_key=settings.openai_api_key)
+    user_msg = (
+        f"Current draft response:\n{base or '(none — derive from the analysis)'}\n\n"
+        f"Analysis (the source of truth):\n{analysis}"
+    )
+    parsed: dict | None = None
+    for attempt in range(2):
+        try:
+            resp = await llm.ainvoke([SystemMessage(content=VARIANTS_SYSTEM), HumanMessage(content=user_msg)])
+            raw = re.sub(r"^```(?:json)?|```$", "", resp.content.strip(), flags=re.MULTILINE).strip()
+            parsed = json.loads(raw)
+            break
+        except Exception as e:  # noqa: BLE001 — retry once on any parse/API hiccup
+            logger.warning("[VARIANTS] attempt %d failed: %s", attempt + 1, e)
+            await asyncio.sleep(1)
+    if not parsed:
+        return {"status": "error", "reason": "variant generation failed"}
+
+    variants = [
+        {"style": str(v.get("style") or "alternative"), "text": _strip_letter(str(v.get("text") or ""))}
+        for v in (parsed.get("variants") or []) if v.get("text")
+    ][:3]
+    if not variants:
+        return {"status": "error", "reason": "no variants produced"}
+
+    await asyncio.to_thread(
+        core_client._post,
+        "/request-for-information/saveDraftVariants",
+        {"rfi_id": str(rfi_id), "variants": variants},
+    )
+    logger.info("[VARIANTS] RFI %s → %d styled drafts", rfi_id, len(variants))
+    return {"status": "success", "variants": variants}

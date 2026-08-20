@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
 
 from openai import OpenAI
 
@@ -10,6 +11,13 @@ logger = logging.getLogger(__name__)
 
 EMBEDDING_MODEL = "text-embedding-3-small"
 EMBEDDING_DIMENSIONS = 1536
+
+
+@lru_cache(maxsize=4)
+def _client(api_key: str) -> OpenAI:
+    """Reuse the OpenAI client (and its connection pool) across calls —
+    rebuilding it per request adds hundreds of ms of TLS/setup latency."""
+    return OpenAI(api_key=api_key)
 
 
 def get_embeddings(texts: list[str], api_key: str) -> list[list[float]]:
@@ -22,8 +30,7 @@ def get_embeddings(texts: list[str], api_key: str) -> list[list[float]]:
     Returns:
         List of embedding vectors (each a list of floats).
     """
-    client = OpenAI(api_key=api_key)
-    response = client.embeddings.create(
+    response = _client(api_key).embeddings.create(
         model=EMBEDDING_MODEL,
         input=texts,
         dimensions=EMBEDDING_DIMENSIONS,

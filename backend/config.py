@@ -43,7 +43,6 @@ class Settings(BaseSettings):
     zepth_webhook_secret: str = ""
     ai_drawing_cap: int = 8
     ai_context_token_cap: int = 3500
-    ai_closed_rfi_index_path: str = "data/closed_rfi_index"
     ai_materials_schedule_path: str = "data/materials_schedule"
     ai_service_account_id: int = 0
     rfi_draft_model: str = "gpt-4o-2024-11-20"
@@ -51,7 +50,24 @@ class Settings(BaseSettings):
     rfi_vision_model: str = "gpt-4o-mini"
     rfi_ifc_purpose_filter: str = "Issued for Construction"
 
-    @field_validator("zepth_base_url")
+    # RFI Process Owner — Tool 1 (Drafter)
+    # Write-back base for rfi-ai routes; empty → fall back to zepth_base_url
+    rfi_ai_callback_base_url: str = ""
+    # Drafts scoring below this are saved held_back (no suggested_response, no adopt)
+    rfi_confidence_floor: float = 0.55
+
+    # RFI Process Owner — Tool 2 (Memory: closed-RFI corpus)
+    # Similarity ≥ dup_threshold → duplicate_match; [related, dup) → related RFIs
+    rfi_dup_threshold: float = 0.85
+    rfi_related_threshold: float = 0.70
+
+    # RFI Process Owner — Tool 5 (Manager: one AI process owner per RFI)
+    rfi_step_default_days: int = 5           # steps without deadline_days (flagged in warnings)
+    rfi_deadzone_rungs_days: str = "2,4,6"   # nudge/firm/escalate — days after submission with no workflow
+    rfi_step_rungs_days: str = "-2,0,1,3"    # reminder/deadline-day/lead/exec — vs each active step's due date
+    rfi_manager_tick_minutes: int = 15       # safety-net sweep (events are the real trigger)
+
+    @field_validator("zepth_base_url", "rfi_ai_callback_base_url")
     @classmethod
     def _strip_trailing_slash(cls, v: str) -> str:
         return v.rstrip("/")

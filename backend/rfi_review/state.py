@@ -14,6 +14,8 @@ class RFIReviewState(TypedDict, total=False):
     prior_rfi_id: str | None
 
     duplicate_match: dict | None
+    related_rfis: list        # memory hits below dup threshold (Tool 2)
+    precedent_rfis: list      # top closed-RFI precedents injected into context (Tool 2)
 
     retrieval_plan: dict
     floor_required: bool
@@ -46,6 +48,7 @@ class RFIReviewState(TypedDict, total=False):
     selected_rag_agents: list
     trigger_form_fields: dict
 
-    attachment_texts: list       # [{name, extracted_text}]
+    attachment_texts: list       # [{name, extracted_text, is_drawing?}]
     ai_ref_doc_texts: list       # [{name, extracted_text}]
+    attachment_drawing_analyses: list  # vision analyses of uploaded drawing attachments (Node 1)
     _start_time: float           # time.time() set in Node 1 for elapsed tracking
