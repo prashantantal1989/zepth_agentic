@@ -63,3 +63,13 @@ Thumbs.db
 *.wmv
 
 uploads/
+
+# Local planning / seed docs (not for the repo)
+RFI_AI_ONE_GO_TEST.md
+RFI_AI_Team_Build_Timeline.xlsx
+RFI_IMPLEMENTATION_PLANNER.md
+RFI_PROCESS_OWNER_PLAN.md
+RFI_Process_Ownership_AI_Agent_Plan.pdf
+RFI_Process_Ownership_AI_Agent_Plan_ original.pdf
+SECURITY_REMEDIATION_PLAN.md
+SUBMITTAL_PROCESS_OWNER_PLAN.md
