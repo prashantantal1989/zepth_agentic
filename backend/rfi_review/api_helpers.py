@@ -7,6 +7,7 @@ avoid the LangChain tool decoration so the graph can call them directly.
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
 from backend.config import get_settings
@@ -15,21 +16,61 @@ from backend.tools.http_client import safe_request
 logger = logging.getLogger(__name__)
 
 
+class WriteBackError(RuntimeError):
+    """A Zepth write-back failed after all retry attempts."""
+
+
 def _base() -> str:
-    return get_settings().zepth_base_url
+    s = get_settings()
+    return s.rfi_ai_callback_base_url or s.zepth_base_url
+
+
+def _headers(auth) -> dict:
+    headers = auth.get_auth_headers()
+    # Service-account calls carry no user token — an empty "Bearer " value is an
+    # illegal header (httpx refuses to send it), and the internal secret below
+    # authenticates the request on its own.
+    if not (headers.get("Authorization") or "Bearer").removeprefix("Bearer").strip():
+        headers.pop("Authorization", None)
+    secret = get_settings().zepth_webhook_secret
+    if secret:
+        headers["X-Internal-Secret"] = secret
+    return headers
 
 
 def _post(path: str, auth, payload: dict, context: str) -> Any:
-    headers = auth.get_auth_headers()
     token = auth.get_valid_token()
     body = {"user_id": str(auth.user_id), "token": token, **payload}
-    r = safe_request("POST", f"{_base()}{path}", headers=headers, json=body, context=context)
+    r = safe_request("POST", f"{_base()}{path}", headers=_headers(auth), json=body, context=context)
     if isinstance(r, dict) and "error" in r:
         logger.warning("%s error: %s", context, r["error"])
         return None
     if isinstance(r, dict) and r.get("status") == "success":
         return r.get("data", r)
     return r
+
+
+def _post_write(path: str, auth, payload: dict, context: str, attempts: int = 3) -> Any:
+    """Write-back variant of `_post`: bounded retry, raises WriteBackError on final failure.
+
+    Reads may degrade silently; write-backs must not — a lost saveAiReview shows the
+    user a review that never arrives.
+    """
+    token = auth.get_valid_token()
+    body = {"user_id": str(auth.user_id), "token": token, **payload}
+    last_err: Any = None
+    for i in range(attempts):
+        r = safe_request("POST", f"{_base()}{path}", headers=_headers(auth), json=body, context=context)
+        if isinstance(r, dict) and "error" in r:
+            last_err = r["error"]
+            logger.warning("%s attempt %d/%d failed: %s", context, i + 1, attempts, last_err)
+            if i < attempts - 1:
+                time.sleep(min(2 ** i, 8))
+            continue
+        if isinstance(r, dict) and r.get("status") == "success":
+            return r.get("data", r)
+        return r
+    raise WriteBackError(f"{context} failed after {attempts} attempts: {last_err}")
 
 
 # ── RFI ────────────────────────────────────────────────────────────────────
@@ -80,7 +121,7 @@ def add_response(
     if review_meta:
         import json as _json
         payload["review_meta"] = _json.dumps(review_meta, default=str)
-    return _post(
+    return _post_write(
         "/request-for-information/addResponse",
         auth,
         payload,
@@ -369,7 +410,7 @@ def update_ai_review_status(
     }
     if error_message:
         payload["error_message"] = error_message
-    return _post(
+    return _post_write(
         "/request-for-information/updateAiReviewStatus",
         auth,
         payload,
@@ -389,7 +430,7 @@ def save_ai_review(
     }
     if review_meta:
         payload["review_meta"] = _json.dumps(review_meta, default=str)
-    return _post(
+    return _post_write(
         "/request-for-information/saveAiReview",
         auth,
         payload,

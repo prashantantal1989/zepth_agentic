@@ -66,9 +66,32 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("LangSmith tracing DISABLED")
 
+    # 5. Tool 5 (the Manager): safety-net tick — events are the real trigger;
+    # this sweep only catches lost pings and advances time-based ladder rungs.
+    scheduler = None
+    try:
+        from apscheduler.schedulers.asyncio import AsyncIOScheduler
+        from backend.rfi_manager.service import tick as rfi_manager_tick
+
+        scheduler = AsyncIOScheduler()
+        scheduler.add_job(
+            rfi_manager_tick,
+            "interval",
+            minutes=settings.rfi_manager_tick_minutes,
+            id="rfi_manager_tick",
+            coalesce=True,
+            max_instances=1,
+        )
+        scheduler.start()
+        logger.info("RFI Manager tick scheduled every %d min", settings.rfi_manager_tick_minutes)
+    except Exception as e:
+        logger.warning("RFI Manager tick NOT scheduled: %s", e)
+
     logger.info("Application started – LLM and Qdrant ready")
     yield
 
+    if scheduler:
+        scheduler.shutdown(wait=False)
     logger.info("Application shutdown")
 
 
