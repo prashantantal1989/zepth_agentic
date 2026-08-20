@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     # Gemini Vision annotation settings
     gemini_api_key: str = ""
-    gemini_vision_model: str = "gemini-flash-latest"
+    gemini_vision_model: str = "gemini-2.0-flash-001"  # pinned version for deterministic results
     gemini_max_pages: int = 8  # max PDF pages to analyze per submittal
 
     # RFI Review agent settings (v1.3)
