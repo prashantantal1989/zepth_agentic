@@ -260,3 +260,34 @@ class AnnotateUploadResponse(BaseModel):
     viewer_url: str = ""  # /api/submittal-review/gemini-annotations/{annotation_id}
     annotations: list[dict] = []  # full annotation objects for direct frontend use
     document_url: str = ""        # URL to serve the uploaded PDF in Syncfusion viewer
+
+
+class DrawingReviewTriggerRequest(BaseModel):
+    """Request to trigger an AI drawing-vs-drawing review."""
+
+    primary_upload_id: str
+    reference_upload_ids: list[str] = Field(default_factory=list)
+    project_id: str
+    token: str
+    user_id: str
+    client_id: str = ""
+    selected_rag_agents: list[str] = Field(default_factory=list)
+    user_message: str = ""
+
+
+class DrawingReviewTriggerResponse(BaseModel):
+    """Immediate response after triggering a drawing review."""
+
+    job_id: str
+    status: str  # "pending" | "already_running"
+    message: str = ""
+
+
+class DrawingReviewJobResponse(BaseModel):
+    """Polling response for a drawing review job."""
+
+    job_id: str
+    status: str  # "pending" | "processing" | "completed" | "failed"
+    review_text: Optional[str] = None
+    review_meta: Optional[dict] = None
+    error: Optional[str] = None

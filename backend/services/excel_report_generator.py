@@ -734,6 +734,363 @@ def generate_comparison_excel(
     return buf, meta
 
 
+# ---------------------------------------------------------------------------
+# Drawing-vs-Drawing review Excel (uses vision analysis data from result.json)
+# ---------------------------------------------------------------------------
+
+def _beams_from_result(result: dict) -> dict[str, str]:
+    """Extract {beam_id: size_str} from vision_analyses in result.json."""
+    beams: dict[str, str] = {}
+    for va in (result.get("vision_analyses") or []):
+        for b in ((va.get("structured") or {}).get("beams") or []):
+            bid = (b.get("id") or "").strip().upper()
+            size = (b.get("size") or "").strip()
+            if bid and bid not in beams:
+                beams[bid] = size
+    return beams
+
+
+def generate_drawing_review_excel(
+    primary_upload_id: str,
+    ref_upload_id: str,
+    title: Optional[str] = None,
+) -> tuple[io.BytesIO, dict]:
+    """
+    Generate a Drawing Review Excel report by comparing beam data already
+    extracted by the vision analysis pipeline (result.json) for both uploads.
+
+    Avoids running a second round of Gemini extraction — uses cached data only.
+    Returns (BytesIO buffer, meta dict).
+    """
+    import re
+    from openpyxl import Workbook
+
+    primary_result = _load(primary_upload_id)
+    if not primary_result:
+        raise ValueError(f"No processed result for primary_upload_id={primary_upload_id}")
+    ref_result = _load(ref_upload_id)
+    if not ref_result:
+        raise ValueError(f"No processed result for ref_upload_id={ref_upload_id}")
+
+    filename_a = primary_result.get("filename", primary_upload_id)
+    filename_b = ref_result.get("filename", ref_upload_id)
+
+    primary_beams = _beams_from_result(primary_result)
+    ref_beams     = _beams_from_result(ref_result)
+
+    logger.info(
+        "[DRAWING-REVIEW-EXCEL] primary=%s (%d beams)  ref=%s (%d beams)",
+        filename_a, len(primary_beams), filename_b, len(ref_beams),
+    )
+
+    # ── Cross-reference by beam ID ───────────────────────────────────────────
+    inconsistent: list[dict] = []
+    review:       list[dict] = []
+    correlate:    list[dict] = []
+    consistent:   list[dict] = []
+
+    all_ids = sorted(set(primary_beams) | set(ref_beams))
+
+    for bid in all_ids:
+        p_size = primary_beams.get(bid, "")
+        r_size = ref_beams.get(bid, "")
+
+        if bid in primary_beams and bid in ref_beams:
+            # Normalize size strings for comparison (collapse whitespace, lowercase ×/x)
+            def _norm(s: str) -> str:
+                return re.sub(r"\s+", "", s).lower().replace("×", "x").replace("~", "-")
+
+            p_norm = _norm(p_size)
+            r_norm = _norm(r_size)
+
+            if not p_size or not r_size:
+                # One side has no size extracted — needs review
+                review.append({
+                    "item": bid,
+                    "drawing_size": p_size or "(not extracted)",
+                    "ref_tag": bid,
+                    "ref_size": r_size or "(not extracted)",
+                    "remark": "Size missing in one or both drawings — manual verification needed",
+                })
+            elif p_norm == r_norm:
+                consistent.append({
+                    "item": bid,
+                    "drawing_size": p_size,
+                    "ref_tag": bid,
+                    "ref_size": r_size,
+                    "verification": "Visual match",
+                })
+            else:
+                # Check if it's a taper-vs-prismatic difference (review) or plain inconsistency
+                is_taper = ("-" in p_size or "~" in p_size or "var" in p_size.lower()
+                            or "-" in r_size or "~" in r_size or "var" in r_size.lower())
+                if is_taper:
+                    review.append({
+                        "item": bid,
+                        "drawing_size": p_size,
+                        "ref_tag": bid,
+                        "ref_size": r_size,
+                        "remark": f"Section shape difference: primary={p_size} vs reference={r_size} — confirm with structural consultant",
+                    })
+                else:
+                    inconsistent.append({
+                        "item": bid,
+                        "drawing_size": p_size,
+                        "ref_tag": bid,
+                        "ref_size": r_size,
+                        "deviation": f"Primary: {p_size}  vs  Reference: {r_size}",
+                        "location": "",
+                        "verification": "Visual match",
+                    })
+
+        elif bid in primary_beams:
+            # Present in primary only
+            correlate.append({
+                "item": bid,
+                "drawing_value": p_size or "(no size)",
+                "ref_value": "Not found in reference drawing",
+                "remark": "Present in primary drawing only",
+            })
+        else:
+            # Present in reference only
+            correlate.append({
+                "item": bid,
+                "drawing_value": "Not in primary drawing",
+                "ref_value": r_size or "(no size)",
+                "remark": "Present in reference drawing only — may be extraction gap in primary",
+            })
+
+    # ── Gap detection — B-series and MB-series ───────────────────────────────
+    b_nums:  set[int] = set()
+    mb_nums: set[int] = set()
+    for bid in primary_beams:
+        m_b  = re.match(r"^B(\d+)$", bid)
+        m_mb = re.match(r"^MB(\d+)$", bid)
+        if m_b:  b_nums.add(int(m_b.group(1)))
+        elif m_mb: mb_nums.add(int(m_mb.group(1)))
+
+    not_detected_ids: list[str] = []
+    if b_nums:
+        for n in range(1, max(b_nums) + 1):
+            if n not in b_nums:
+                not_detected_ids.append(f"B{n}")
+    if mb_nums:
+        for n in range(1, max(mb_nums) + 1):
+            if n not in mb_nums:
+                not_detected_ids.append(f"MB{n}")
+
+    # ── Build Excel ──────────────────────────────────────────────────────────
+    total = len(inconsistent) + len(review) + len(correlate) + len(consistent)
+    data = {
+        "summary": {
+            "title": title or f"Drawing Review: {filename_a} vs {filename_b}",
+            "drawing_a": filename_a,
+            "drawing_b": filename_b,
+            "total_compared": total,
+        },
+        "inconsistent":        inconsistent,
+        "review":              review,
+        "could_not_correlate": correlate,
+        "consistent":          consistent,
+        "strategy": "id_join",
+        "status":   "OK",
+    }
+
+    wb = Workbook()
+    _build_summary_sheet(wb, data, filename_a, filename_b)
+    _build_inconsistent_sheet(wb, inconsistent)
+    _build_review_sheet(wb, review)
+    _build_correlate_sheet(wb, correlate)
+    _build_consistent_sheet(wb, consistent)
+
+    # E-sheet — sequence gaps in primary drawing
+    if not_detected_ids:
+        nd_rows = [{"item": bid, "remark": "Sequence gap — beam ID missing from primary drawing extraction"} for bid in not_detected_ids]
+        _build_not_detected_sheet(wb, nd_rows)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+
+    meta = {
+        "status": "OK",
+        "strategy": "id_join",
+        "main_type": "layout_plan",
+        "ref_type": "layout_plan",
+        "main_drawing_no": filename_a,
+        "ref_drawing_no": filename_b,
+        "primary_beam_count": len(primary_beams),
+        "ref_beam_count": len(ref_beams),
+        "inconsistent_count": len(inconsistent),
+        "consistent_count": len(consistent),
+    }
+    logger.info(
+        "[DRAWING-REVIEW-EXCEL] done: total=%d inconsistent=%d consistent=%d gaps=%d",
+        total, len(inconsistent), len(consistent), len(not_detected_ids),
+    )
+    return buf, meta
+
+
+# ---------------------------------------------------------------------------
+# Drawing Review Excel from AI report markdown (matches page output exactly)
+# ---------------------------------------------------------------------------
+
+def generate_drawing_review_excel_from_report(
+    review_text: str,
+    primary_filename: str = "",
+    ref_filename: str = "",
+) -> tuple[io.BytesIO, dict]:
+    """Generate a styled Excel report by parsing the Beam Cross-Reference table
+    from the AI review report markdown text.
+
+    This guarantees the Excel always matches what is displayed on screen.
+    Returns (BytesIO buffer, meta dict).
+    """
+    import re
+    from openpyxl import Workbook
+    from string import ascii_uppercase
+
+    # ── Parse all markdown tables ──────────────────────────────────────────────
+    tables: list[dict] = []
+    cur: dict | None = None
+    for line in review_text.split("\n"):
+        if not line.strip().startswith("|"):
+            if cur:
+                tables.append(cur)
+                cur = None
+            continue
+        cells = [c.strip() for c in line.split("|")[1:-1]]
+        if all(re.match(r"^[-: ]+$", c) for c in cells):
+            continue  # separator row
+        if cur is None:
+            cur = {"header": cells, "rows": []}
+        else:
+            cur["rows"].append(cells)
+    if cur:
+        tables.append(cur)
+
+    # ── Find the Beam Cross-Reference table ────────────────────────────────────
+    beam_table = next(
+        (t for t in tables
+         if any(re.search(r"beam.?id", h, re.I) for h in t["header"])
+         and any(re.match(r"^status$", h, re.I) for h in t["header"])),
+        None,
+    )
+    if not beam_table:
+        raise ValueError("Beam Cross-Reference table not found in the review report")
+
+    header     = beam_table["header"]
+    all_rows   = beam_table["rows"]
+    status_idx = next(i for i, h in enumerate(header) if re.match(r"^status$", h, re.I))
+
+    def _status(row: list[str]) -> str:
+        return (row[status_idx] if status_idx < len(row) else "").upper()
+
+    inconsistent = [r for r in all_rows if _status(r) == "INCONSISTENT"]
+    consistent   = [r for r in all_rows if _status(r) == "CONSISTENT"]
+    missing      = [r for r in all_rows if _status(r).startswith("MISSING")]
+
+    # ── Build workbook ─────────────────────────────────────────────────────────
+    wb = Workbook()
+
+    # ── Summary sheet ──────────────────────────────────────────────────────────
+    ws = wb.active
+    ws.title = "Summary"
+
+    title_text = f"Drawing Review: {primary_filename}" if primary_filename else "Drawing Review Report"
+    _title_banner(ws, title_text, 3)
+    ws.column_dimensions["A"].width = 38
+    ws.column_dimensions["B"].width = 12
+    ws.column_dimensions["C"].width = 22
+
+    info_rows = []
+    if primary_filename:
+        info_rows.append(("Drawing checked", primary_filename))
+    if ref_filename:
+        info_rows.append(("Reference model", ref_filename))
+
+    for r_offset, (label, val) in enumerate(info_rows, start=3):
+        ws.cell(row=r_offset, column=1, value=label).font = _make_font(bold=True, size=9)
+        ws.cell(row=r_offset, column=2, value=val).font = _make_font(size=9)
+        ws.row_dimensions[r_offset].height = 16
+
+    results_row = max(6, 3 + len(info_rows) + 1)
+    ws.cell(row=results_row, column=1, value="RESULTS").font = _make_font(bold=True, color=_TEAL, size=11)
+    ws.row_dimensions[results_row].height = 20
+
+    hdr_row = results_row + 1
+    _header_row(ws, hdr_row, ["Category", "Count", "Sheet"])
+
+    categories = [
+        ("Inconsistent — drawing must be corrected", len(inconsistent), "A. Inconsistent", _RED_BG),
+        ("Missing elements",                          len(missing),      "Missing",         _BLU_BG),
+        ("Consistent — no action",                   len(consistent),   "Consistent",      _GRN_BG),
+    ]
+    for i, (cat, cnt, sheet_name, bg) in enumerate(categories):
+        _data_row(ws, hdr_row + 1 + i, [cat, cnt, sheet_name], bg_override=bg)
+
+    total_row = hdr_row + 1 + len(categories) + 1
+    _data_row(ws, total_row, ["Total beams reviewed", len(all_rows), ""])
+    for c in range(1, 4):
+        ws.cell(row=total_row, column=c).font = _make_font(bold=True, size=9)
+
+    # ── Per-status sheet builder ───────────────────────────────────────────────
+    col_widths_map = {
+        "#": 6, "beam id": 12, "primary size": 16,
+        "reference size": 16, "status": 24, "note": 45,
+    }
+
+    def _build_report_sheet(sheet_name: str, subtitle: str,
+                            data_rows: list[list[str]], row_bg: str) -> None:
+        ws_d = wb.create_sheet(sheet_name)
+        _title_banner(ws_d, sheet_name, len(header))
+        _subtitle(ws_d, 2, subtitle, len(header))
+        _header_row(ws_d, 3, header)
+        for i, h in enumerate(header):
+            col_ltr = ascii_uppercase[i] if i < 26 else "A" + ascii_uppercase[i - 26]
+            ws_d.column_dimensions[col_ltr].width = col_widths_map.get(h.lower(), 15)
+        for r_idx, row_data in enumerate(data_rows, start=4):
+            padded = row_data + [""] * max(0, len(header) - len(row_data))
+            alt = r_idx % 2 == 0
+            _data_row(ws_d, r_idx, padded, alt=alt,
+                      bg_override=(row_bg if alt else None))
+
+    _build_report_sheet(
+        "A. Inconsistent",
+        "Beams where dimensions differ between primary and reference drawings — must be corrected.",
+        inconsistent,
+        _RED_BG,
+    )
+    _build_report_sheet(
+        "Consistent",
+        "Beams that match between primary and reference drawings — no action required.",
+        consistent,
+        _GRN_BG,
+    )
+    _build_report_sheet(
+        "Missing",
+        "Beams present in one drawing but absent in the other.",
+        missing,
+        _BLU_BG,
+    )
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+
+    meta = {
+        "total": len(all_rows),
+        "inconsistent": len(inconsistent),
+        "consistent": len(consistent),
+        "missing": len(missing),
+    }
+    logger.info(
+        "[DRAWING-REVIEW-EXCEL-FROM-REPORT] done: total=%d inconsistent=%d consistent=%d missing=%d",
+        meta["total"], meta["inconsistent"], meta["consistent"], meta["missing"],
+    )
+    return buf, meta
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Dynamic classification helpers
 # ─────────────────────────────────────────────────────────────────────────────
