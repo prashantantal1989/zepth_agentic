@@ -85,6 +85,17 @@ def _clean(text: str | None) -> str:
 _MD_DECOR_RE = re.compile(r"[*_`#]+")
 
 
+def _soft_clean(text: str) -> str:
+    """Light cleanup for briefs that request a letter/email format: keep the
+    Dear/Regards furniture the user asked for, but still remove placeholder
+    brackets and markdown emphasis (plain-text boxes show ** as stars)."""
+    out = re.sub(r"\[(?:your|the )?(?:name|position|title|company|contractor|recipient|sender)[^\]]*\]",
+                 "", text or "", flags=re.I)
+    out = re.sub(r"\*\*(.+?)\*\*", r"\1", out, flags=re.S)
+    out = re.sub(r"__(.+?)__", r"\1", out, flags=re.S)
+    return re.sub(r"[ \t]+\n", "\n", out).strip()
+
+
 def _strip_letter(text: str) -> str:
     """Hard guarantee: no letter furniture in the proposal, whatever the LLM
     copied from letter-formatted reviewer responses. Drops leading To:/Subject:/
@@ -133,11 +144,13 @@ def _save(rfi_id: str | int, payload: dict) -> None:
 
 
 async def compose(rfi_id: str, project_id: int = 0, trigger: str = "stage_completed",
-                  variation: bool = False) -> dict:
+                  variation: bool = False, guidance: str = "") -> dict:
     """Build (or decline to build) the consolidated proposed response.
 
     variation=True (manager clicked Regenerate): sample with mild temperature
-    and ask for a different wording/structure — same facts, fresh phrasing."""
+    and ask for a different wording/structure — same facts, fresh phrasing.
+    guidance (manager's brief): tone/content instruction the merge must follow
+    while keeping every reviewer position accurate."""
     settings = get_settings()
     auth = _service_auth()
     started = datetime.utcnow().isoformat()
@@ -156,8 +169,25 @@ async def compose(rfi_id: str, project_id: int = 0, trigger: str = "stage_comple
     rows = (responses or {}).get("responses") if isinstance(responses, dict) else (responses or [])
     rows = rows if isinstance(rows, list) else []
     human_rows = [r for r in rows if (r.get("role") or "") != "AI Review"]
-    if len(human_rows) < 2:
-        # Single/no-reviewer RFIs: Tool 1's adopt covers them — stay out.
+
+    # Direct-answer RFIs: the manager's official response (stored on the rfis
+    # row) is legitimate material when the MANAGER asks for a compose.
+    if not human_rows and trigger == "manual":
+        official_text = _clean(rfi.get("official_response_comment")) or ""
+        if not official_text:
+            raw = _clean(rfi.get("official_response"))
+            # bare type codes ('approved') are not response text
+            if raw and raw.lower() not in ("approved", "approved_as_noted", "rejected", "responded"):
+                official_text = raw
+        if official_text:
+            human_rows = [{"reviewer_name": "RFI Manager", "role": "Official response",
+                           "response": "responded", "comment": official_text}]
+
+    # Automatic triggers keep the charter rule: consolidation needs 2+ voices.
+    # A manual click composes from whatever exists — with one voice the job is
+    # honest formalization, never a fabricated consensus.
+    min_rows = 1 if trigger == "manual" else 2
+    if len(human_rows) < min_rows:
         result = {"status": "skipped", "reason": f"only {len(human_rows)} human review response(s)",
                   "trigger": trigger, "composed_at": started}
         await asyncio.to_thread(_save, rfi_id, result)
@@ -208,20 +238,48 @@ async def compose(rfi_id: str, project_id: int = 0, trigger: str = "stage_comple
         if absent else ""
     )
 
-    llm = ChatOpenAI(model=settings.rfi_draft_model, temperature=0.4 if variation else 0,
+    guidance = (guidance or "").strip()[:600]
+    llm = ChatOpenAI(model=settings.rfi_draft_model,
+                     temperature=0.4 if (variation or guidance) else 0,
                      max_tokens=1400, api_key=settings.openai_api_key)
     user_msg = ASSEMBLER_USER.format(
         reference=reference, title=_clean(rfi.get("title")), question=_clean(rfi.get("title")),
         reviewer_block=reviewer_block, manager_note=manager_note, ai_draft=ai_draft,
         precedent_block=precedent_block, absentee_note=absentee_note,
     )
-    if variation:
+    if len(human_rows) == 1:
+        user_msg += ("\n\nOnly ONE response exists. Formalize it into a clean, publishable "
+                     "official response — do NOT invent additional reviewer positions or a "
+                     "consensus that does not exist.")
+    if guidance:
+        user_msg += ("\n\nThe manager's brief for this proposal:\n" + guidance + "\n\n"
+                     "Treat the brief as a direct chat instruction with FULL authority over "
+                     "the output — format, tone, language, structure, length, recipients, and "
+                     "any extra context it supplies (incorporate that context as authoritative). "
+                     "It overrides every default formatting rule above. Only two limits are "
+                     "permanent: never misrepresent a reviewer's stated position, and never "
+                     "use placeholder brackets like [Your Name] — if a signature line is "
+                     "needed, end with 'Regards,' alone; the manager signs.")
+    elif variation:
         user_msg += ("\n\nThe manager asked for a fresh take: keep the same facts and positions "
                      "but use a different wording and structure than a typical first draft.")
+    system_msg = ASSEMBLER_SYSTEM
+    if guidance:
+        # System-level so it outranks the default completeness/format rules —
+        # a tail note in the user message gets ignored for briefs like "20 words"
+        system_msg += (
+            "\n\nMANAGER BRIEF MODE — the user message contains a brief from the manager. "
+            "The brief has FINAL authority over style, format, length, language and "
+            "structure, overriding every rule above about format or completeness. Obey it "
+            "literally: '20 words' means at most about 20 words; 'one line' means one "
+            "line; 'in Arabic' means Arabic. Only these survive the brief: never "
+            "misrepresent a reviewer's stated position, never use placeholder brackets "
+            "like [Your Name], and return the same STRICT JSON shape."
+        )
     parsed: dict | None = None
     for attempt in range(3):
         try:
-            resp = await llm.ainvoke([SystemMessage(content=ASSEMBLER_SYSTEM), HumanMessage(content=user_msg)])
+            resp = await llm.ainvoke([SystemMessage(content=system_msg), HumanMessage(content=user_msg)])
             raw = re.sub(r"^```(?:json)?|```$", "", resp.content.strip(), flags=re.MULTILINE).strip()
             parsed = json.loads(raw)
             break
@@ -235,9 +293,10 @@ async def compose(rfi_id: str, project_id: int = 0, trigger: str = "stage_comple
         return result
 
     conflicts = parsed.get("conflicts") or []
+    clean = _soft_clean if guidance else _strip_letter
     result = {
         "status": "conflict" if conflicts else "ready",
-        "proposed_response": "" if conflicts else _strip_letter(parsed.get("proposed_response") or ""),
+        "proposed_response": "" if conflicts else clean(parsed.get("proposed_response") or ""),
         "per_reviewer_summary": parsed.get("per_reviewer_summary") or [],
         "conflicts": conflicts,
         "confidence": parsed.get("confidence"),
