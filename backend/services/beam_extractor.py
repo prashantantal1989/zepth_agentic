@@ -483,6 +483,10 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
 
         logger.info("[PASS1] Total raw detections from %d tiles (parallel): %d", len(tiles), len(raw_detections))
 
+        # Sort detections by tile index then beam ID so dedup clustering is
+        # deterministic regardless of which parallel worker finishes first.
+        raw_detections.sort(key=lambda d: (d.get("tile_idx", 0), d.get("id", "")))
+
         # ---- Deduplication: same beam_id + IoU > 0.3 → keep best legible reading ----
         # Same ID at truly different locations → collect all sizes, pick by majority vote
         id_all_detections: dict[str, list[dict]] = {}
@@ -565,41 +569,48 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
 
             with ThreadPoolExecutor(max_workers=min(len(needs_verify), 8)) as executor:
                 futures = {executor.submit(_verify_beam, item): item for item in needs_verify.items()}
+                # Collect all results first, then process in sorted order so that
+                # deletions and mutations happen deterministically regardless of
+                # which parallel worker finishes first.
+                pass2_results: list[tuple] = []
                 for future in as_completed(futures):
                     try:
-                        bid, result = future.result()
-                        if result is None:
-                            beams_by_id[bid]["confident"] = False
-                            beams_by_id[bid]["pass2_verified"] = False
-                            beams_by_id[bid]["confidence"] = "low"
-                        elif not result.get("is_beam", True):
-                            # Only delete if the beam was already flagged as illegible in Pass 1.
-                            # For clearly-legible beams, trust Pass 1 (crop may be too small).
-                            orig_legible = beams_by_id[bid].get("legible", True)
-                            if not orig_legible:
-                                del beams_by_id[bid]
-                                logger.info("[PASS2] %s removed — not a beam (was illegible)", bid)
-                            else:
-                                # Mark low-confidence but keep the detection
-                                beams_by_id[bid]["confident"] = False
-                                beams_by_id[bid]["pass2_verified"] = True
-                                beams_by_id[bid]["confidence"] = "low"
-                                beams_by_id[bid]["pass_num"] = 2
-                        else:
-                            beam = beams_by_id.get(bid)
-                            if beam:
-                                beam["size"] = result.get("size", beam["size"]) or beam["size"]
-                                beam["confident"] = result.get("confident", True)
-                                beam["pass2_verified"] = True
-                                beam["pass_num"] = 2
-                                beam["confidence"] = "high" if result.get("confident", True) else "medium"
-                                if result.get("beam_id"):
-                                    verified_id = result["beam_id"].strip().upper()
-                                    if verified_id != bid:
-                                        logger.info("[PASS2] ID corrected: %s → %s", bid, verified_id)
-                                        beam["id"] = verified_id
+                        pass2_results.append(future.result())
                     except Exception as e:
                         logger.error("[PASS2] Worker failed: %s", e)
+                pass2_results.sort(key=lambda r: r[0])  # sort by beam ID
+
+                for bid, result in pass2_results:
+                    if result is None:
+                        beams_by_id[bid]["confident"] = False
+                        beams_by_id[bid]["pass2_verified"] = False
+                        beams_by_id[bid]["confidence"] = "low"
+                    elif not result.get("is_beam", True):
+                        # Only delete if the beam was already flagged as illegible in Pass 1.
+                        # For clearly-legible beams, trust Pass 1 (crop may be too small).
+                        orig_legible = beams_by_id[bid].get("legible", True)
+                        if not orig_legible:
+                            del beams_by_id[bid]
+                            logger.info("[PASS2] %s removed — not a beam (was illegible)", bid)
+                        else:
+                            # Mark low-confidence but keep the detection
+                            beams_by_id[bid]["confident"] = False
+                            beams_by_id[bid]["pass2_verified"] = True
+                            beams_by_id[bid]["confidence"] = "low"
+                            beams_by_id[bid]["pass_num"] = 2
+                    else:
+                        beam = beams_by_id.get(bid)
+                        if beam:
+                            beam["size"] = result.get("size", beam["size"]) or beam["size"]
+                            beam["confident"] = result.get("confident", True)
+                            beam["pass2_verified"] = True
+                            beam["pass_num"] = 2
+                            beam["confidence"] = "high" if result.get("confident", True) else "medium"
+                            if result.get("beam_id"):
+                                verified_id = result["beam_id"].strip().upper()
+                                if verified_id != bid:
+                                    logger.info("[PASS2] ID corrected: %s → %s", bid, verified_id)
+                                    beam["id"] = verified_id
 
         # Stamp any beams that weren't touched by Pass 2 (e.g. crop failed)
         for beam in beams_by_id.values():

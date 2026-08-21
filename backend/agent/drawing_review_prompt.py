@@ -71,8 +71,28 @@ STEP 3 — JOIN BY BEAM ID
       appear in any "(SIMILAR)", "(MIRROR)", "SIMILAR TO", or equivalent notation
       anywhere in the reference drawing.
 
+  FLOOR PLAN ANNOTATION RELIABILITY:
+  Floor plan drawings annotate beam cross-sections in small text (often 2–3mm tall on A1
+  sheets). Vision AI can misread similar digits — "4"→"6", "23"→"20" are common errors.
+  Since the reference is a beam detail drawing with larger, unambiguous annotations,
+  treat the reference size as more reliable than the floor plan size.
+
+  When PRIMARY is a floor plan and sizes differ from REFERENCE:
+    • Width differs by ≤30mm only (e.g. 200 vs 230, same depth) → Status = REVIEW
+      Note: "Width may be misread in floor plan (e.g. 230→200); reference shows {ref_size} — verify original"
+    • Depth differs by ≤200mm only (e.g. 450 vs 600, same width) → Status = REVIEW
+      Note: "Depth may be misread in floor plan (e.g. 450→600); reference shows {ref_size} — verify original"
+    • Both width AND depth differ significantly → Status = INCONSISTENT (as normal)
+
   For each beam ID in REFERENCE (including SIMILAR/MIRROR expansions) but NOT in PRIMARY:
-    → Status = MISSING FROM PRIMARY
+    → Floor plans are processed by tiling large images; beams at tile boundaries can be missed.
+      Check if the ADJACENT beam IDs in the numeric sequence are present in the primary:
+      - Both neighbors present (e.g. B11 and B13 both in primary → B12 likely missed by tiling)
+        → Status = MISSING FROM PRIMARY
+          Note: "Likely extraction gap — B{N-1} and B{N+1} both present in primary; verify original drawing"
+      - Multiple consecutive IDs absent → may be genuinely missing from this sheet
+        → Status = MISSING FROM PRIMARY
+          Note: "Not found in primary extraction; verify if this beam appears on a different floor sheet"
 
 STEP 4 — GAP DETECTION
   Examine the B-series numbers extracted (B1, B2, B3 ...).
@@ -198,6 +218,14 @@ RULES
     missing is a major false-positive error.
 11. IN THE NOTE COLUMN: If a beam's reference size comes from a SIMILAR/MIRROR
     grouping, state that clearly, e.g. "Size from MIRROR grouping with B5".
+12. FLOOR PLAN DIGIT MISREAD TOLERANCE: Never mark as INCONSISTENT if the only
+    difference is width ≤30mm OR depth ≤200mm (one dimension only) when primary
+    is a floor plan. Use REVIEW and note the likely misread. Genuine INCONSISTENT
+    requires both dimensions to differ OR a single dimension to differ by >200mm.
+13. TILING GAP FOR MISSING FROM PRIMARY: Before marking a reference-only beam as
+    "MISSING FROM PRIMARY", check the numeric sequence. If beam B{N-1} and B{N+1}
+    are both present in primary, classify the note as "Likely extraction gap" —
+    not "likely a genuine missing element".
 """
 
 

@@ -500,7 +500,14 @@ Rules:
       {"id":"B20","size":"230x600","notes":"SIMILAR to B13"},
       {"id":"B87","size":"230x600","notes":"SIMILAR to B13"},
       {"id":"B95","size":"230x600","notes":"SIMILAR to B13"}
-  Failing to expand groups means those beam IDs will appear as falsely missing in comparisons."""
+  Failing to expand groups means those beam IDs will appear as falsely missing in comparisons.
+- FLOOR PLAN SIZE CAUTION: If page_type is "floor_plan", individual beam labels in the layout
+  may NOT have cross-section size annotations — instead nearby numbers may be SPAN LENGTHS
+  (e.g. 4500, 6000, 8000mm). Rules:
+    • Cross-section size: BOTH values must be under 1200mm (e.g. "230x600", "200x450").
+    • Span length: second value ≥ 1200mm → do NOT use as size. E.g. "B4: 230×6000" → size=null.
+    • If no clear cross-section annotation is directly on that beam label, set size=null.
+  Detail drawings (page_type "beam_detail") always have explicit cross-sections — extract freely."""
 
 
 def tile_image(image_path: Path, output_dir: Path,
