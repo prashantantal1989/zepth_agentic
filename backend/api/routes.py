@@ -1301,7 +1301,9 @@ async def rfi_draft_variants(body: dict, request: Request):
     rfi_id = str(body.get("rfi_id") or "")
     if not rfi_id:
         raise HTTPException(status_code=400, detail="rfi_id is required")
-    return await generate_variants(rfi_id, int(body.get("project_id") or 0))
+    return await generate_variants(rfi_id, int(body.get("project_id") or 0),
+                                   guidance=str(body.get("guidance") or ""),
+                                   user_id=int(body.get("user_id") or 0))
 
 
 @router.post("/rfi-assembler/compose")
@@ -1321,7 +1323,8 @@ async def rfi_assembler_compose(body: dict, request: Request):
     if not rfi_id:
         raise HTTPException(status_code=400, detail="rfi_id is required")
     asyncio.create_task(compose(rfi_id, int(body.get("project_id") or 0), trigger="manual",
-                                variation=bool(body.get("variation"))))
+                                variation=bool(body.get("variation")),
+                                guidance=str(body.get("guidance") or "")))
     return {"status": "accepted", "rfi_id": rfi_id}
 
 

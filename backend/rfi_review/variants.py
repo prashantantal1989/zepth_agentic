@@ -16,7 +16,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 
 from backend.config import get_settings
-from backend.rfi_assembler.service import _service_auth, _strip_letter
+from backend.rfi_assembler.service import _service_auth, _soft_clean, _strip_letter
 from backend.rfi_manager import core_client
 from backend.rfi_review import api_helpers as rfi_tools
 
@@ -47,8 +47,41 @@ Return STRICT JSON only:
               {"style": "cautious", "text": "..."}]}"""
 
 
-async def generate_variants(rfi_id: str, project_id: int = 0) -> dict:
-    """Build three styled rewrites of the current draft; save + return them."""
+GUIDED_SYSTEM = """You rewrite a construction RFI draft response following the USER'S BRIEF.
+The brief is a direct chat instruction with FULL authority over the output —
+format (mail/letter/plain/bullets), tone, language, structure, length,
+emphasis, recipients, and any extra context it supplies (incorporate that
+context as authoritative). Whatever the brief asks, do it — LITERALLY:
+'20 words' means at most about 20 words; 'one line' means one line;
+'in Arabic' means Arabic.
+
+Only these limits are permanent:
+- Stay truthful to the analysis: never invent project facts the evidence and
+  the brief do not supply. If the brief asks for something the evidence
+  cannot support, address it as an open point rather than fabricating.
+- NEVER use placeholder brackets like [Your Name] — if a signature line is
+  needed, end with 'Regards,' alone; the human signs.
+- No markdown emphasis (no ** or #) — the text lands in plain-text boxes.
+
+Defaults ONLY when the brief says nothing about format: professional RFI
+response structure — short opening line, numbered points for findings,
+hyphen bullets for requests, blank lines between sections.
+
+Return STRICT JSON only: {"text": "..."}"""
+
+
+async def generate_variants(rfi_id: str, project_id: int = 0, guidance: str = "",
+                            user_id: int = 0) -> dict:
+    """Build rewrites of the current draft; save + return them.
+
+    PER-USER: generated alternatives belong to whoever generated them
+    (suggested_alternatives_by_user[user_id]) — one person's brief-tailored
+    draft must never appear on another user's screen. The Drafter's base
+    suggestion stays shared; everything generated on demand is personal.
+
+    Without guidance: three styles (concise/detailed/cautious) replacing the
+    user's previous set. With guidance: ONE tailored rewrite following the
+    brief, prepended as style 'custom' while the user's styled set is kept."""
     settings = get_settings()
     auth = _service_auth()
 
@@ -64,16 +97,21 @@ async def generate_variants(rfi_id: str, project_id: int = 0) -> dict:
     if not base and not analysis:
         return {"status": "error", "reason": "no AI review to derive variants from"}
 
+    guidance = (guidance or "").strip()[:600]
     llm = ChatOpenAI(model=settings.rfi_draft_model, temperature=0.5, max_tokens=1600,
                      api_key=settings.openai_api_key)
     user_msg = (
         f"Current draft response:\n{base or '(none — derive from the analysis)'}\n\n"
         f"Analysis (the source of truth):\n{analysis}"
     )
+    if guidance:
+        user_msg += f"\n\nThe user's brief (follow it):\n{guidance}"
+    system = GUIDED_SYSTEM if guidance else VARIANTS_SYSTEM
+
     parsed: dict | None = None
     for attempt in range(2):
         try:
-            resp = await llm.ainvoke([SystemMessage(content=VARIANTS_SYSTEM), HumanMessage(content=user_msg)])
+            resp = await llm.ainvoke([SystemMessage(content=system), HumanMessage(content=user_msg)])
             raw = re.sub(r"^```(?:json)?|```$", "", resp.content.strip(), flags=re.MULTILINE).strip()
             parsed = json.loads(raw)
             break
@@ -83,17 +121,27 @@ async def generate_variants(rfi_id: str, project_id: int = 0) -> dict:
     if not parsed:
         return {"status": "error", "reason": "variant generation failed"}
 
-    variants = [
-        {"style": str(v.get("style") or "alternative"), "text": _strip_letter(str(v.get("text") or ""))}
-        for v in (parsed.get("variants") or []) if v.get("text")
-    ][:3]
-    if not variants:
-        return {"status": "error", "reason": "no variants produced"}
+    if guidance:
+        custom_text = _soft_clean(str(parsed.get("text") or ""))
+        if not custom_text:
+            return {"status": "error", "reason": "no guided draft produced"}
+        # Prepend the brief-driven draft; keep THIS USER's styled set only
+        by_user = meta.get("suggested_alternatives_by_user") or {}
+        mine = by_user.get(str(user_id)) if isinstance(by_user, dict) else None
+        existing = [v for v in (mine or []) if isinstance(v, dict) and v.get("style") != "custom"]
+        variants = [{"style": "custom", "text": custom_text}] + existing[:3]
+    else:
+        variants = [
+            {"style": str(v.get("style") or "alternative"), "text": _strip_letter(str(v.get("text") or ""))}
+            for v in (parsed.get("variants") or []) if v.get("text")
+        ][:3]
+        if not variants:
+            return {"status": "error", "reason": "no variants produced"}
 
     await asyncio.to_thread(
         core_client._post,
         "/request-for-information/saveDraftVariants",
-        {"rfi_id": str(rfi_id), "variants": variants},
+        {"rfi_id": str(rfi_id), "user_id": int(user_id), "variants": variants},
     )
     logger.info("[VARIANTS] RFI %s → %d styled drafts", rfi_id, len(variants))
     return {"status": "success", "variants": variants}
