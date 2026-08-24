@@ -773,11 +773,13 @@ async def upload_drawing(
         file_path = image_to_pdf(file_path, upload_dir)
         logger.info("Converted image upload %s → PDF for processing", upload_id)
 
-    # Run extraction pipeline in a thread so it blocks until complete (upload_id is ready to use immediately)
-    import asyncio
-    await asyncio.get_event_loop().run_in_executor(None, process_upload, str(file_path), upload_id)
-    result = load_processing_result(upload_id)
-    status = result.get("status", "completed") if result else "failed"
+    # Run extraction pipeline in a background thread — return immediately so the
+    # HTTP request doesn't timeout on large drawings (12-tile vision analysis can
+    # take 5–7 minutes). Frontend polls /drawing/upload/{id}/status until ready.
+    import threading
+    thread = threading.Thread(target=process_upload, args=(str(file_path), upload_id), daemon=True)
+    thread.start()
+    status = "processing"
 
     return DrawingUploadResponse(
         upload_id=upload_id,
