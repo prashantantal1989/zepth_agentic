@@ -482,7 +482,9 @@ Extract ALL visible elements from this drawing page. Return ONLY a valid JSON ob
 
 Rules:
 - Only include fields where you can see data. Use null for unknown values, [] for empty arrays.
-- For beams/columns: extract EVERY id visible (B18, B91, C1, C2 etc.)
+- For beams/columns: extract EVERY id visible (B18, B91, C1, C2 etc.) with their sizes.
+  Beam labels typically appear as "B15 (230x600)" or "B12 (230x600)" — read the size in parentheses.
+  ROTATED TEXT: Vertical beams have labels rotated 90°. Read rotated text carefully.
 - For spaces: extract every room label with its area if shown
 - key_dimensions: list up to 20 important dimension values visible on the drawing
 - Be thorough — extract every label, bar size, stirrup spacing, and specification you can read
@@ -589,9 +591,9 @@ def analyze_page_with_vision(image_path: str, _unused: Any, page_num: int) -> di
                 # Rows: 4 for very tall drawings, 2 otherwise
                 # Cols: 3 for landscape (W > H*1.2), 2 for portrait/square
                 # This gives 6 tiles for A0/A1 landscape floor plans (better beam coverage)
-                tile_rows = 4 if H > W * 2.5 else 2
-                tile_cols = 3 if W > H * 1.2 else 2
-                tiles = tile_image(img_path, _Path(tmp), rows=tile_rows, cols=tile_cols)
+                tile_rows = 4 if H > W * 2.5 else 3
+                tile_cols = 4 if W > H * 1.2 else 3
+                tiles = tile_image(img_path, _Path(tmp), rows=tile_rows, cols=tile_cols, overlap=0.15)
                 merged: dict = {}
                 def _item_key(e) -> str:
                     """Return a dedup key for a list item (dict or plain value)."""

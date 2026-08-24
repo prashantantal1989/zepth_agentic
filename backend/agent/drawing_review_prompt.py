@@ -84,12 +84,24 @@ STEP 3 — JOIN BY BEAM ID
       Note: "Depth may be misread in floor plan (e.g. 450→600); reference shows {ref_size} — verify original"
     • Both width AND depth differ significantly → Status = INCONSISTENT (as normal)
 
-  For each beam ID in REFERENCE (including SIMILAR/MIRROR expansions) but NOT in PRIMARY:
+  IMPORTANT — beams found in PRIMARY without a size:
+    If a beam ID appears in the primary list but has NO size (e.g. "Beam B12" with no dimensions),
+    this is NORMAL for floor plans — the label is visible but the size text was too small to read.
+    This beam is NOT missing. Match it against reference by ID:
+      - Found in reference with size → Status = CONSISTENT
+        Note: "Size not annotated in primary (floor plan) — reference specifies {ref_size}"
+      - NOT found in reference → Status = MISSING FROM REFERENCE
+
+  For each beam ID in REFERENCE (including SIMILAR/MIRROR expansions) but NOT in PRIMARY at all:
     → Floor plans are processed by tiling large images; beams at tile boundaries can be missed.
+      Also, OCR can misread beam IDs (e.g. "B12" read as "B19", "B10" read as "B1").
       Check if the ADJACENT beam IDs in the numeric sequence are present in the primary:
       - Both neighbors present (e.g. B11 and B13 both in primary → B12 likely missed by tiling)
         → Status = MISSING FROM PRIMARY
           Note: "Likely extraction gap — B{N-1} and B{N+1} both present in primary; verify original drawing"
+      - Check for possible ID misreads: look for unexpected IDs in the primary list that
+        don't appear in reference (e.g. "B19" in primary but not in reference could be "B12" misread)
+        → If found, note the suspected misread in the Note field.
       - Multiple consecutive IDs absent → may be genuinely missing from this sheet
         → Status = MISSING FROM PRIMARY
           Note: "Not found in primary extraction; verify if this beam appears on a different floor sheet"
