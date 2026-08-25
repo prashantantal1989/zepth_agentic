@@ -1551,7 +1551,23 @@ async def trigger_drawing_review(body: DrawingReviewTriggerRequest, request: Req
     import asyncio
     import uuid
 
+    from backend.services.drawing_processor import load_processing_result
     from backend.services.drawing_review_service import run_drawing_review
+
+    # Guard: ensure all uploads have completed processing before starting review
+    all_ids = [body.primary_upload_id] + (body.reference_upload_ids or [])
+    for uid in all_ids:
+        result = load_processing_result(uid)
+        if not result:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Drawing upload '{uid}' is still processing. Please wait until processing completes.",
+            )
+        if result.get("status") == "failed":
+            raise HTTPException(
+                status_code=422,
+                detail=f"Drawing upload '{uid}' failed during processing: {result.get('error', 'unknown error')}",
+            )
 
     job_id = str(uuid.uuid4())
 

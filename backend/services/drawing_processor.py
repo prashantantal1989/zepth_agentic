@@ -92,26 +92,38 @@ def extract_pdf_text(file_path: str | Path) -> list[dict]:
     return pages
 
 
-def extract_pdf_tables(file_path: str | Path) -> list[dict]:
+def extract_pdf_tables(file_path: str | Path, timeout: int = 60) -> list[dict]:
     """Extract tables from PDF using pdfplumber.
 
     Returns a list of dicts: [{page: 1, table: [[...], ...]}, ...]
+    Uses a timeout to prevent hanging on complex construction drawings.
     """
-    tables = []
-    try:
-        import pdfplumber
+    import concurrent.futures
 
+    def _extract():
+        tables = []
+        import pdfplumber
         with pdfplumber.open(str(file_path)) as pdf:
             for i, page in enumerate(pdf.pages):
                 page_tables = page.extract_tables()
                 for table in page_tables:
-                    if table and len(table) > 1:  # Skip empty/single-row tables
+                    if table and len(table) > 1:
                         tables.append({"page": i + 1, "table": table})
+        return tables
+
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+            future = executor.submit(_extract)
+            return future.result(timeout=timeout)
+    except concurrent.futures.TimeoutError:
+        logger.warning("Table extraction timed out after %ds for %s — skipping tables", timeout, file_path)
+        return []
     except ImportError:
         logger.warning("pdfplumber not installed, skipping table extraction")
+        return []
     except Exception as e:
         logger.warning("Table extraction failed: %s", e)
-    return tables
+        return []
 
 
 # ---------------------------------------------------------------------------
