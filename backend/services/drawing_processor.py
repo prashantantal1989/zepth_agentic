@@ -96,28 +96,43 @@ def extract_pdf_tables(file_path: str | Path, timeout: int = 20) -> list[dict]:
     """Extract tables from PDF using pdfplumber.
 
     Returns a list of dicts: [{page: 1, table: [[...], ...]}, ...]
-    Uses a timeout to prevent hanging on complex construction drawings.
+    Uses a subprocess with timeout to prevent hanging on complex construction
+    drawings. A subprocess (not thread) is used so it can be killed on timeout
+    instead of leaving a zombie thread consuming CPU.
     """
-    import concurrent.futures
+    import multiprocessing
 
-    def _extract():
-        tables = []
-        import pdfplumber
-        with pdfplumber.open(str(file_path)) as pdf:
-            for i, page in enumerate(pdf.pages):
-                page_tables = page.extract_tables()
-                for table in page_tables:
-                    if table and len(table) > 1:
-                        tables.append({"page": i + 1, "table": table})
-        return tables
+    def _extract(queue):
+        try:
+            import pdfplumber
+            tables = []
+            with pdfplumber.open(str(file_path)) as pdf:
+                for i, page in enumerate(pdf.pages):
+                    page_tables = page.extract_tables()
+                    for table in page_tables:
+                        if table and len(table) > 1:
+                            tables.append({"page": i + 1, "table": table})
+            queue.put(tables)
+        except Exception as e:
+            queue.put(e)
 
     try:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-            future = executor.submit(_extract)
-            return future.result(timeout=timeout)
-    except concurrent.futures.TimeoutError:
-        logger.warning("Table extraction timed out after %ds for %s — skipping tables", timeout, file_path)
-        return []
+        queue = multiprocessing.Queue()
+        proc = multiprocessing.Process(target=_extract, args=(queue,), daemon=True)
+        proc.start()
+        proc.join(timeout=timeout)
+        if proc.is_alive():
+            proc.kill()
+            proc.join(timeout=5)
+            logger.warning("Table extraction timed out after %ds for %s — skipping tables", timeout, file_path)
+            return []
+        if queue.empty():
+            return []
+        result = queue.get_nowait()
+        if isinstance(result, Exception):
+            logger.warning("Table extraction failed: %s", result)
+            return []
+        return result
     except ImportError:
         logger.warning("pdfplumber not installed, skipping table extraction")
         return []
