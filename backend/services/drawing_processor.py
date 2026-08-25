@@ -92,7 +92,7 @@ def extract_pdf_text(file_path: str | Path) -> list[dict]:
     return pages
 
 
-def extract_pdf_tables(file_path: str | Path, timeout: int = 60) -> list[dict]:
+def extract_pdf_tables(file_path: str | Path, timeout: int = 20) -> list[dict]:
     """Extract tables from PDF using pdfplumber.
 
     Returns a list of dicts: [{page: 1, table: [[...], ...]}, ...]
@@ -569,30 +569,42 @@ def analyze_page_with_vision(image_path: str, _unused: Any, page_num: int) -> di
     W, H = _PILImage.open(image_path).size
     use_tiling = W > 1400 or H > 1400
 
-    def _call_gemini(path: str) -> dict:
-        """Send one image to Gemini and return parsed JSON dict."""
+    def _call_gemini(path: str, max_retries: int = 3) -> dict:
+        """Send one image to Gemini and return parsed JSON dict (with retry on 5xx)."""
         from google import genai as _genai
         from google.genai import types as _types
         client = _genai.Client(api_key=settings.gemini_api_key)
         with open(path, "rb") as f:
             img_bytes = f.read()
-        response = client.models.generate_content(
-            model=settings.gemini_vision_model,
-            contents=[
-                _STRUCTURED_EXTRACTION_PROMPT,
-                _types.Part.from_bytes(data=img_bytes, mime_type="image/png"),
-            ],
-        )
-        raw = (response.text or "").strip()
-        # Strip markdown fences if present
-        if raw.startswith("```"):
-            raw = raw.split("```")[1]
-            if raw.startswith("json"):
-                raw = raw[4:]
-        try:
-            return _json.loads(raw)
-        except Exception:
-            return {"_raw": raw}
+        last_exc = None
+        for attempt in range(max_retries):
+            try:
+                response = client.models.generate_content(
+                    model=settings.gemini_vision_model,
+                    contents=[
+                        _STRUCTURED_EXTRACTION_PROMPT,
+                        _types.Part.from_bytes(data=img_bytes, mime_type="image/png"),
+                    ],
+                )
+                raw = (response.text or "").strip()
+                # Strip markdown fences if present
+                if raw.startswith("```"):
+                    raw = raw.split("```")[1]
+                    if raw.startswith("json"):
+                        raw = raw[4:]
+                try:
+                    return _json.loads(raw)
+                except Exception:
+                    return {"_raw": raw}
+            except Exception as e:
+                last_exc = e
+                if attempt < max_retries - 1:
+                    wait = 2 ** attempt * 5  # 5s, 10s, 20s
+                    logger.warning("Gemini call failed (attempt %d/%d): %s — retrying in %ds",
+                                   attempt + 1, max_retries, str(e)[:120], wait)
+                    import time as _time
+                    _time.sleep(wait)
+        return {"_raw": f"Gemini failed after {max_retries} attempts: {last_exc}"}
 
     try:
         if use_tiling:
@@ -613,10 +625,15 @@ def analyze_page_with_vision(image_path: str, _unused: Any, page_num: int) -> di
                         return str(e.get("id") or e.get("name") or e)
                     return str(e)
 
-                for tile_path, _, _ in tiles:
-                    tile_result = _call_gemini(str(tile_path))
+                # Call Gemini on all tiles in parallel (up to 4 concurrent)
+                import concurrent.futures as _cf
+                tile_paths = [str(tp) for tp, _, _ in tiles]
+                with _cf.ThreadPoolExecutor(max_workers=4) as pool:
+                    tile_results = list(pool.map(_call_gemini, tile_paths))
+
+                for tile_result in tile_results:
                     if not isinstance(tile_result, dict):
-                        continue  # skip tiles that returned non-dict (e.g. raw text)
+                        continue
                     for key, val in tile_result.items():
                         if isinstance(val, list):
                             existing = merged.setdefault(key, [])
