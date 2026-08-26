@@ -56,6 +56,13 @@ class Settings(BaseSettings):
     # Drafts scoring below this are saved held_back (no suggested_response, no adopt)
     rfi_confidence_floor: float = 0.55
 
+    # Tool 1 — Document Register scan (no-attachment fallback):
+    # whole-catalog metadata match → judge top N → deep-read top K
+    rfi_scan_enabled: bool = True
+    rfi_scan_sim_threshold: float = 0.30
+    rfi_scan_judge_max: int = 8
+    rfi_scan_deep_read_max: int = 3
+
     # RFI Process Owner — Tool 2 (Memory: closed-RFI corpus)
     # Similarity ≥ dup_threshold → duplicate_match; [related, dup) → related RFIs
     rfi_dup_threshold: float = 0.85

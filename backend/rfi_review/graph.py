@@ -411,6 +411,26 @@ async def load_rfi(state: RFIReviewState) -> dict:
         len(attachment_texts), len(q_list), len(ai_ref_doc_texts), len(ai_ref_doc_ids),
     )
 
+    # ── Document Register scan — ONLY when the RFI arrived with no documents.
+    # Matches the whole register catalog by metadata, confirms candidates with
+    # one judge call, deep-reads at most rfi_scan_deep_read_max. Scan texts
+    # merge into attachment_texts BEFORE the vision block below, so drawing-like
+    # register finds get the full vision treatment like uploaded attachments.
+    register_scan_meta: dict = {"verdict": "skipped_has_attachments"}
+    if not attachment_texts and not ai_ref_doc_texts and get_settings().rfi_scan_enabled:
+        try:
+            from backend.rfi_review.register_scan import scan_register
+            question_text = f"{data.get('title', '')}\n" + re.sub(r"<[^>]+>", " ", data.get("description", "") or "")
+            scan = await scan_register(
+                question=question_text, project_id=pid, auth=auth,
+                rfi_title=data.get("title", ""), rfi_description=data.get("description", "") or "",
+            )
+            register_scan_meta = scan["meta"]
+            attachment_texts.extend(scan["texts"])
+        except Exception as e:  # noqa: BLE001 — the scan must never fail the review
+            logger.warning("[N1] Register scan failed (review continues): %s", e)
+            register_scan_meta = {"verdict": "scan_failed"}
+
     # Vision drawing analysis for uploaded drawing-like attachments — the same
     # treatment IFC register drawings get, so an uploaded drawing is actually
     # REVIEWED (title block, levels, findings vs the question), not just OCR'd.
@@ -428,12 +448,65 @@ async def load_rfi(state: RFIReviewState) -> dict:
             for r in drawing_atts
         ]
         dwg_results = await asyncio.gather(*dwg_tasks, return_exceptions=True)
-        for r in dwg_results:
+        for src_doc, r in zip(drawing_atts, dwg_results):
             if isinstance(r, Exception):
                 logger.warning("[N1] Uploaded-drawing analysis task failed: %s", r)
             elif isinstance(r, list):
+                # Register-scan finds are SEARCHED, not uploaded — label their
+                # sheets honestly or the review claims an upload that never happened
+                if src_doc.get("source") == "register_scan":
+                    for sheet in r:
+                        sheet["transmittal_ref"] = "Document Register (AI scan)"
+                        sheet["source"] = "register_scan"
+                src_doc["sheet_details"] = [
+                    {
+                        "doc_number": s.get("doc_number", ""),
+                        "drawing_type": s.get("drawing_type", ""),
+                        "area_covered": s.get("area_covered", ""),
+                        "summary": (s.get("vision") or {}).get("sheet_summary", ""),
+                        "inventory": [
+                            str(x) for x in ((s.get("vision") or {}).get("sheet_inventory") or [])
+                            if isinstance(x, (str, int, float))
+                        ][:14],
+                        # Zero counts are the model echoing the example keys, not
+                        # a real count of nothing — keep positive numbers only
+                        "counts": {
+                            k: v
+                            for k, v in (((s.get("vision") or {}).get("notable_counts") or {}).items())
+                            if isinstance(v, (int, float)) and v > 0
+                        },
+                    }
+                    for s in r
+                ]
                 attachment_drawing_analyses.extend(r)
         logger.info("[N1] Uploaded-drawing analyses: %d sheet(s) analyzed", len(attachment_drawing_analyses))
+
+    # Document-control profiles — the A4 cover/submittal page is invisible to
+    # the vision reader (drawing-sized pages only), so its facts (client,
+    # consultant, contractor, submittal no, approval action, consultant
+    # comments) are extracted here from the text of every read document.
+    profile_docs = [
+        r for r in attachment_texts + ai_ref_doc_texts
+        if len(r.get("extracted_text") or "") >= 200 or r.get("pdf_bytes")
+    ]
+    if profile_docs:
+        from backend.rfi_review.doc_profile import extract_doc_profile
+        prof_results = await asyncio.gather(
+            *(
+                extract_doc_profile(
+                    r.get("name", ""), r.get("extracted_text", ""), pdf_bytes=r.get("pdf_bytes")
+                )
+                for r in profile_docs
+            ),
+            return_exceptions=True,
+        )
+        for r, p in zip(profile_docs, prof_results):
+            if isinstance(p, dict) and p:
+                r["doc_profile"] = p
+        logger.info(
+            "[N1] Doc profiles: %d/%d document(s) profiled",
+            sum(1 for r in profile_docs if r.get("doc_profile")), len(profile_docs),
+        )
     # PDF bytes were only needed for vision — never carry them in graph state
     for r in attachment_texts:
         r.pop("pdf_bytes", None)
@@ -448,6 +521,7 @@ async def load_rfi(state: RFIReviewState) -> dict:
         "attachment_texts": attachment_texts,
         "ai_ref_doc_texts": ai_ref_doc_texts,
         "attachment_drawing_analyses": attachment_drawing_analyses,
+        "register_scan": register_scan_meta,
         "_start_time": time.time(),
     }
     # A server ping carries no RAG-agent selection — recover the create-time
@@ -903,6 +977,31 @@ def _assemble_context(state: RFIReviewState) -> tuple[str, int]:
 
     logger.info("[N8-CTX] ── Assembling context (cap=%d tokens) ──", AI_CONTEXT_TOKEN_CAP)
 
+    # Register-scan transparency (no-attachment RFIs): the draft must state
+    # what was scanned and what was found — including the none-found case
+    rs = state.get("register_scan") or {}
+    if rs.get("verdict") in ("found_relevant", "none_relevant"):
+        lines = [
+            f"No documents were attached to this RFI. The AI matched the question against "
+            f"all {rs.get('scanned_count', 0)} Document Register documents (metadata match), "
+            f"shortlisted {rs.get('candidates_considered', 0)}, and deep-read {rs.get('read_count', 0)}.",
+        ]
+        for d in (rs.get("relevant") or [])[:8]:
+            tag = "READ" if d.get("deep_read") else "related, not read"
+            rev = f" (Rev {d.get('revision')})" if d.get("revision") else ""
+            lines.append(
+                f"- [{tag}] {d.get('document_no') or d.get('file_name')} — "
+                f"{d.get('title')}{rev}: {d.get('reason', '')}"
+            )
+        if rs["verdict"] == "none_relevant":
+            lines.append("NO relevant document was found in the register for this question — say this "
+                         "explicitly in the report.")
+        # Context only — the report's "## Document Register Scan" section is
+        # injected deterministically in format_and_post (exact numbers, always
+        # present), never left to the drafting LLM.
+        add("Document Register Scan (context — do not write a section for this; it is added automatically)",
+            "\n".join(lines))
+
     dwg_list = state.get("drawing_analyses", []) or []
     logger.info("[N8-CTX] Drawings: %d available", len(dwg_list))
     for d in dwg_list:
@@ -996,14 +1095,22 @@ async def assemble_and_draft(state: RFIReviewState) -> dict:
 
     dwg_list = state.get("drawing_analyses", []) or []
     n_uploaded = sum(1 for d in dwg_list if d.get("source") == "rfi_attachment")
+    n_scan_sheets = sum(1 for d in dwg_list if d.get("source") == "register_scan")
+    att_list = state.get("attachment_texts") or []
+    n_uploaded_atts = sum(1 for a in att_list if a.get("source") != "register_scan")
+    n_scan_docs = (state.get("register_scan") or {}).get("read_count") or 0
     floors_val = form.get("floors_selected") or []
     docs_reviewed = (
-        f"{len(dwg_list) - n_uploaded} IFC register drawing(s), "
+        f"{len(dwg_list) - n_uploaded - n_scan_sheets} IFC register drawing(s), "
         f"{n_uploaded} uploaded drawing sheet(s), "
-        f"{len(state.get('attachment_texts') or [])} attachment document(s), "
+        f"{n_uploaded_atts} attachment document(s), "
         f"{len(state.get('spec_chunks') or [])} specification excerpt(s), "
         f"{len(state.get('code_chunks') or [])} code excerpt(s)"
     )
+    if n_scan_docs:
+        docs_reviewed += (
+            f", {n_scan_docs} document(s) found by AI Document Register scan"
+        )
     draft_user = DRAFT_USER.format(
         rfi_id=state["rfi_id"],
         title=data.get("title", ""),
@@ -1101,14 +1208,142 @@ def _extract_suggested_response(draft: str | None) -> str:
     return _strip_letter(m.group(1).strip()) if m else ""
 
 
+def _inject_register_scan_section(report: str, rs: dict | None) -> str:
+    """Deterministically insert '## Document Register Scan' into the report.
+
+    This is a transparency section whose numbers must be exact and whose
+    presence must be guaranteed — so it is never left to the drafting LLM
+    (which folds it into other sections or misstates counts)."""
+    if not rs or rs.get("verdict") not in ("found_relevant", "none_relevant"):
+        return report
+    # Drop any LLM-written version to avoid duplicates
+    report = re.sub(r"\n## Document Register Scan\b.*?(?=\n## |\Z)", "", report, flags=re.S)
+    lines = [
+        "## Document Register Scan",
+        f"No documents were attached to this RFI, so the AI searched the project "
+        f"Document Register: matched the question against all "
+        f"{rs.get('scanned_count', 0)} document(s), shortlisted "
+        f"{rs.get('candidates_considered', 0)}, deep-read {rs.get('read_count', 0)}.",
+        "",
+    ]
+    rel = rs.get("relevant") or []
+    if rs.get("verdict") == "none_relevant" or not rel:
+        lines.append("**No relevant document was found in the register for this question.**")
+    else:
+        lines.append("| # | Document | Rev | Status | Why relevant |")
+        lines.append("|---|----------|-----|--------|--------------|")
+        for i, d in enumerate(rel, 1):
+            status = "Read" if d.get("deep_read") else "Related (not read)"
+            doc_label = f"{d.get('document_no') or d.get('file_name') or ''} — {d.get('title') or ''}".strip(" —")
+            lines.append(f"| {i} | {doc_label} | {d.get('revision') or '-'} | {status} | {d.get('reason') or ''} |")
+    section = "\n".join(lines)
+    for anchor in ("\n## Drawings Reviewed", "\n## Findings"):
+        idx = report.find(anchor)
+        if idx >= 0:
+            return report[:idx] + "\n\n" + section + "\n" + report[idx:]
+    return report.rstrip() + "\n\n" + section + "\n"
+
+
+_PROFILE_FIELD_LABELS = [
+    ("document_type", "Type"),
+    ("project_name", "Project"),
+    ("project_no", "Project No"),
+    ("client", "Client"),
+    ("consultant", "Consultant"),
+    ("contractor", "Contractor"),
+    ("submittal_no", "Submittal No"),
+    ("revision", "Rev"),
+    ("date", "Date"),
+    ("description", "Description"),
+    ("approval_action", "Approval action"),
+    ("issued_by", "Issued by"),
+    ("response_by", "Response by"),
+]
+
+
+def _inject_document_details_section(report: str, attachments: list | None) -> str:
+    """Deterministically insert '## Document Details' into the report.
+
+    One block per read document: the document-control facts extracted from its
+    cover/submittal page (client, consultant, contractor, approval action,
+    consultant comments, drawing schedule) plus what AI vision saw on each
+    drawing sheet — the full reading of the file, not just the RFI-relevant
+    finding. Injected in code so presence and values never depend on the
+    drafting LLM."""
+    docs = [a for a in (attachments or []) if a.get("doc_profile") or a.get("sheet_details")]
+    if not docs:
+        return report
+    report = re.sub(r"\n## Document Details\b.*?(?=\n## |\Z)", "", report, flags=re.S)
+
+    def cell(v) -> str:
+        return str(v).replace("|", "/").replace("\n", " ").strip()
+
+    lines = ["## Document Details", "What the AI read from each document it reviewed."]
+    for a in docs:
+        src = (
+            "found by AI Document Register scan"
+            if a.get("source") == "register_scan" else "uploaded with the RFI"
+        )
+        lines += ["", f"### {a.get('name', 'Document')} ({src})"]
+        profile = a.get("doc_profile") or {}
+        rows = [(label, profile[key]) for key, label in _PROFILE_FIELD_LABELS if profile.get(key)]
+        if rows:
+            lines += ["| Field | Value |", "|-------|-------|"]
+            lines += [f"| {label} | {cell(v)} |" for label, v in rows]
+        listed = profile.get("drawings_listed") or []
+        if listed:
+            lines.append("\n**Drawings listed on the document:**")
+            for d in listed:
+                if isinstance(d, dict):
+                    rev = f" Rev {d.get('rev')}" if d.get("rev") not in (None, "") else ""
+                    lines.append(f"- {d.get('drawing_no', '')}{rev} — {d.get('title', '')}".rstrip(" —"))
+                else:
+                    lines.append(f"- {cell(d)}")
+        comments = profile.get("consultant_comments") or []
+        if comments:
+            lines.append("\n**Consultant comments on the document:**")
+            lines += [f"{i}. {cell(c)}" for i, c in enumerate(comments, 1)]
+        for s in a.get("sheet_details") or []:
+            if not (s.get("summary") or s.get("counts") or s.get("inventory")):
+                continue
+            head = s.get("doc_number") or "Sheet"
+            dtype = f" ({s.get('drawing_type')})" if s.get("drawing_type") else ""
+            lines.append(f"\n**{head}{dtype}:** {cell(s.get('summary') or '')}")
+            inv = s.get("inventory") or []
+            if inv:
+                lines.append("Shown on this sheet:")
+                lines += [f"- {cell(x)}" for x in inv]
+            counts = s.get("counts") or {}
+            if counts:
+                counted = "; ".join(f"{k}: {v}" for k, v in counts.items())
+                lines.append(f"Counted on this sheet: {counted}")
+    section = "\n".join(lines)
+    for anchor in ("\n## Drawings Reviewed", "\n## Findings"):
+        idx = report.find(anchor)
+        if idx >= 0:
+            return report[:idx] + "\n\n" + section + "\n" + report[idx:]
+    return report.rstrip() + "\n\n" + section + "\n"
+
+
 async def format_and_post(state: RFIReviewState) -> dict:
     logger.info(_banner("Node 9 ── format_and_post"))
+
+    # Guarantee the register-scan transparency section with exact numbers
+    state["draft_response"] = _inject_register_scan_section(
+        state.get("draft_response") or "", state.get("register_scan")
+    )
+    # Guarantee the per-document detail blocks (document-control facts + full
+    # sheet readings) — inserted after the register-scan section
+    state["draft_response"] = _inject_document_details_section(
+        state["draft_response"], state.get("attachment_texts")
+    )
 
     citations = []
     drawings_reviewed = []
     for d in state.get("drawing_analyses", []) or []:
         ref = f"{d.get('doc_number')} Rev {d.get('revision')} ({d.get('transmittal_ref')}, {d.get('date_transmitted')})"
         citations.append({"type": "DWG", "ref": ref, "excerpt": d.get("key_finding", "")})
+        vision = d.get("vision") or {}
         drawings_reviewed.append(
             {
                 "doc_number": d.get("doc_number"),
@@ -1116,6 +1351,25 @@ async def format_and_post(state: RFIReviewState) -> dict:
                 "transmittal_ref": d.get("transmittal_ref"),
                 "date_transmitted": d.get("date_transmitted"),
                 "key_finding": d.get("key_finding"),
+                # Full vision reading — the UI's expandable drawing detail
+                "drawing_type": d.get("drawing_type") or "",
+                "area_covered": d.get("area_covered") or "",
+                "answers_rfi": d.get("answers_rfi") or "",
+                "elements": d.get("rfi_relevant_elements") or [],
+                "levels": d.get("levels") or [],
+                "grids": d.get("grids") or [],
+                "conflicts": d.get("conflicts_visible") or None,
+                "revision_notes": d.get("revision_cloud_notes") or None,
+                "summary": vision.get("sheet_summary", ""),
+                "inventory": [
+                    str(x) for x in (vision.get("sheet_inventory") or [])
+                    if isinstance(x, (str, int, float))
+                ][:14],
+                "counts": {
+                    k: v
+                    for k, v in (vision.get("notable_counts") or {}).items()
+                    if isinstance(v, (int, float)) and v > 0
+                },
             }
         )
     for s in state.get("spec_chunks", []) or []:
@@ -1171,6 +1425,7 @@ async def format_and_post(state: RFIReviewState) -> dict:
         "flags": state.get("flags", []),
         "escalation_triggers": state.get("escalation_triggers", []),
         "gap_analysis": state.get("gap_analysis"),
+        "register_scan": state.get("register_scan"),
         "draft_response": state.get("draft_response"),
         "suggested_response": suggested,
         "held_back": held_back,
@@ -1184,6 +1439,9 @@ async def format_and_post(state: RFIReviewState) -> dict:
                 "pages": a.get("pages", 0),
                 "chars": a.get("chars", 0),
                 "is_drawing": bool(a.get("is_drawing")),
+                "source": "register_scan" if a.get("source") == "register_scan" else "uploaded",
+                "profile": a.get("doc_profile") or None,
+                "sheets": a.get("sheet_details") or [],
             }
             for a in (state.get("attachment_texts") or [])
         ],

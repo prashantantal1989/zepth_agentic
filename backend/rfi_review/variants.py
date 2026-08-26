@@ -93,7 +93,33 @@ async def generate_variants(rfi_id: str, project_id: int = 0, guidance: str = ""
         except (ValueError, TypeError):
             meta = {}
     base = meta.get("suggested_response") or ""
-    analysis = ((review or {}).get("ai_review_text") or "")[:3500]
+    # The transparency sections (register-scan table, document-control facts)
+    # open the report but carry no styling substance — strip them so the
+    # excerpt budget stays on the Findings and the draft. A compact facts line
+    # is re-added below so briefs like "mention the submittal number" still
+    # have the document-control values to draw on.
+    analysis = (review or {}).get("ai_review_text") or ""
+    analysis = re.sub(
+        r"\n## Document (?:Register Scan|Details)\b.*?(?=\n## |\Z)", "", analysis, flags=re.S
+    )[:3500]
+    _FACT_FIELDS = (
+        ("submittal_no", "Submittal No"), ("revision", "Rev"), ("date", "Date"),
+        ("approval_action", "Approval action"), ("client", "Client"),
+        ("consultant", "Consultant"), ("contractor", "Contractor"),
+        ("description", "Description"),
+    )
+    fact_lines = []
+    for a in meta.get("rfi_attachments_used") or []:
+        p = a.get("profile") or {}
+        bits = [f"{label} {p[key]}" for key, label in _FACT_FIELDS if p.get(key)]
+        if bits:
+            fact_lines.append(f"- {a.get('name', 'Document')}: " + "; ".join(bits))
+    if fact_lines:
+        analysis += (
+            "\n\nDocument-control facts from the documents reviewed "
+            "(authoritative — use these when the brief asks for them):\n"
+            + "\n".join(fact_lines)[:700]
+        )
     if not base and not analysis:
         return {"status": "error", "reason": "no AI review to derive variants from"}
 

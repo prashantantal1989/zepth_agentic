@@ -70,12 +70,26 @@ Return:
   "rfi_relevant_elements": [
     "element description at specific grid/level — max 8 items"
   ],
-  "levels_and_datums": ["FL+2800", "Beam soffit FL+2350"],
+  "levels_and_datums": ["only levels/datums actually printed on this sheet — [] if none are visible"],
   "conflicts_visible": "specific clash with grid ref or null",
   "revision_cloud_notes": "what changed or null",
   "answers_rfi": "yes|partially|no",
-  "key_finding": "one sentence: what this drawing contributes to the RFI answer"
+  "key_finding": "one sentence: what this drawing contributes to the RFI answer",
+  "sheet_summary": "2-3 sentences describing everything this sheet shows — spaces, layouts, schedules, sections, legends — not only what relates to the RFI",
+  "sheet_inventory": ["short item per DISTINCT thing shown on the sheet"],
+  "notable_counts": {{"parking slots": 42, "lifts": 8}}
 }}
+
+sheet_inventory: a complete content listing of the sheet — every room/space/area
+named on it, every schedule table (door schedule, glazing, louvers), legend
+groups (e.g. block types with thicknesses), sections/details drawn, systems and
+site features. One short item each, max 14. This is the full reading of the
+sheet, so do not limit it to RFI-relevant content.
+
+notable_counts: EVERY repeated element type you can reliably count on the sheet
+(parking slots, lifts, retail units, doors of a type, containers, stairs,
+columns). Up to 10 entries. Count only what is visibly countable — omit an
+entry rather than estimate, and omit the field only when nothing is countable.
 """
 
 # ── Prompt 3 — Universal Draft ───────────────────────────────────────────────
@@ -88,8 +102,12 @@ You do not make engineering judgments or draw on general construction knowledge.
 Rules:
 - Only cite documents present in the retrieved context below.
 - Never fill gaps with assumptions or general construction practice.
-- Every drawing cited: include drawing number, revision, and source — the IFC
-  transmittal reference and date, or "RFI attachment (uploaded)". Auditable records.
+- Every drawing cited: include drawing number, revision, and source. Copy the
+  source label from the retrieved context VERBATIM — the IFC transmittal
+  reference and date, "RFI attachment (uploaded)" for drawings the contractor
+  attached, or "Document Register (AI scan)" for drawings the AI found by
+  searching the project Document Register. Never call a searched drawing an
+  uploaded attachment. Auditable records.
 - Every spec cited: quote the clause text exactly and name its source collection
   or section number.
 - Spec evidence comes from two sources: RAG chunks (labelled "Spec") AND
