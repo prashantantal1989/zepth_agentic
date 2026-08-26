@@ -92,26 +92,53 @@ def extract_pdf_text(file_path: str | Path) -> list[dict]:
     return pages
 
 
-def extract_pdf_tables(file_path: str | Path) -> list[dict]:
+def extract_pdf_tables(file_path: str | Path, timeout: int = 20) -> list[dict]:
     """Extract tables from PDF using pdfplumber.
 
     Returns a list of dicts: [{page: 1, table: [[...], ...]}, ...]
+    Uses a subprocess with timeout to prevent hanging on complex construction
+    drawings. A subprocess (not thread) is used so it can be killed on timeout
+    instead of leaving a zombie thread consuming CPU.
     """
-    tables = []
-    try:
-        import pdfplumber
+    import multiprocessing
 
-        with pdfplumber.open(str(file_path)) as pdf:
-            for i, page in enumerate(pdf.pages):
-                page_tables = page.extract_tables()
-                for table in page_tables:
-                    if table and len(table) > 1:  # Skip empty/single-row tables
-                        tables.append({"page": i + 1, "table": table})
+    def _extract(queue):
+        try:
+            import pdfplumber
+            tables = []
+            with pdfplumber.open(str(file_path)) as pdf:
+                for i, page in enumerate(pdf.pages):
+                    page_tables = page.extract_tables()
+                    for table in page_tables:
+                        if table and len(table) > 1:
+                            tables.append({"page": i + 1, "table": table})
+            queue.put(tables)
+        except Exception as e:
+            queue.put(e)
+
+    try:
+        queue = multiprocessing.Queue()
+        proc = multiprocessing.Process(target=_extract, args=(queue,), daemon=True)
+        proc.start()
+        proc.join(timeout=timeout)
+        if proc.is_alive():
+            proc.kill()
+            proc.join(timeout=5)
+            logger.warning("Table extraction timed out after %ds for %s — skipping tables", timeout, file_path)
+            return []
+        if queue.empty():
+            return []
+        result = queue.get_nowait()
+        if isinstance(result, Exception):
+            logger.warning("Table extraction failed: %s", result)
+            return []
+        return result
     except ImportError:
         logger.warning("pdfplumber not installed, skipping table extraction")
+        return []
     except Exception as e:
         logger.warning("Table extraction failed: %s", e)
-    return tables
+        return []
 
 
 # ---------------------------------------------------------------------------
@@ -482,7 +509,9 @@ Extract ALL visible elements from this drawing page. Return ONLY a valid JSON ob
 
 Rules:
 - Only include fields where you can see data. Use null for unknown values, [] for empty arrays.
-- For beams/columns: extract EVERY id visible (B18, B91, C1, C2 etc.)
+- For beams/columns: extract EVERY id visible (B18, B91, C1, C2 etc.) with their sizes.
+  Beam labels typically appear as "B15 (230x600)" or "B12 (230x600)" — read the size in parentheses.
+  ROTATED TEXT: Vertical beams have labels rotated 90°. Read rotated text carefully.
 - For spaces: extract every room label with its area if shown
 - key_dimensions: list up to 20 important dimension values visible on the drawing
 - Be thorough — extract every label, bar size, stirrup spacing, and specification you can read
@@ -555,30 +584,42 @@ def analyze_page_with_vision(image_path: str, _unused: Any, page_num: int) -> di
     W, H = _PILImage.open(image_path).size
     use_tiling = W > 1400 or H > 1400
 
-    def _call_gemini(path: str) -> dict:
-        """Send one image to Gemini and return parsed JSON dict."""
+    def _call_gemini(path: str, max_retries: int = 3) -> dict:
+        """Send one image to Gemini and return parsed JSON dict (with retry on 5xx)."""
         from google import genai as _genai
         from google.genai import types as _types
         client = _genai.Client(api_key=settings.gemini_api_key)
         with open(path, "rb") as f:
             img_bytes = f.read()
-        response = client.models.generate_content(
-            model=settings.gemini_vision_model,
-            contents=[
-                _STRUCTURED_EXTRACTION_PROMPT,
-                _types.Part.from_bytes(data=img_bytes, mime_type="image/png"),
-            ],
-        )
-        raw = (response.text or "").strip()
-        # Strip markdown fences if present
-        if raw.startswith("```"):
-            raw = raw.split("```")[1]
-            if raw.startswith("json"):
-                raw = raw[4:]
-        try:
-            return _json.loads(raw)
-        except Exception:
-            return {"_raw": raw}
+        last_exc = None
+        for attempt in range(max_retries):
+            try:
+                response = client.models.generate_content(
+                    model=settings.gemini_vision_model,
+                    contents=[
+                        _STRUCTURED_EXTRACTION_PROMPT,
+                        _types.Part.from_bytes(data=img_bytes, mime_type="image/png"),
+                    ],
+                )
+                raw = (response.text or "").strip()
+                # Strip markdown fences if present
+                if raw.startswith("```"):
+                    raw = raw.split("```")[1]
+                    if raw.startswith("json"):
+                        raw = raw[4:]
+                try:
+                    return _json.loads(raw)
+                except Exception:
+                    return {"_raw": raw}
+            except Exception as e:
+                last_exc = e
+                if attempt < max_retries - 1:
+                    wait = 2 ** attempt * 5  # 5s, 10s, 20s
+                    logger.warning("Gemini call failed (attempt %d/%d): %s — retrying in %ds",
+                                   attempt + 1, max_retries, str(e)[:120], wait)
+                    import time as _time
+                    _time.sleep(wait)
+        return {"_raw": f"Gemini failed after {max_retries} attempts: {last_exc}"}
 
     try:
         if use_tiling:
@@ -589,9 +630,9 @@ def analyze_page_with_vision(image_path: str, _unused: Any, page_num: int) -> di
                 # Rows: 4 for very tall drawings, 2 otherwise
                 # Cols: 3 for landscape (W > H*1.2), 2 for portrait/square
                 # This gives 6 tiles for A0/A1 landscape floor plans (better beam coverage)
-                tile_rows = 4 if H > W * 2.5 else 2
-                tile_cols = 3 if W > H * 1.2 else 2
-                tiles = tile_image(img_path, _Path(tmp), rows=tile_rows, cols=tile_cols)
+                tile_rows = 4 if H > W * 2.5 else 3
+                tile_cols = 4 if W > H * 1.2 else 3
+                tiles = tile_image(img_path, _Path(tmp), rows=tile_rows, cols=tile_cols, overlap=0.15)
                 merged: dict = {}
                 def _item_key(e) -> str:
                     """Return a dedup key for a list item (dict or plain value)."""
@@ -599,10 +640,15 @@ def analyze_page_with_vision(image_path: str, _unused: Any, page_num: int) -> di
                         return str(e.get("id") or e.get("name") or e)
                     return str(e)
 
-                for tile_path, _, _ in tiles:
-                    tile_result = _call_gemini(str(tile_path))
+                # Call Gemini on all tiles in parallel (up to 4 concurrent)
+                import concurrent.futures as _cf
+                tile_paths = [str(tp) for tp, _, _ in tiles]
+                with _cf.ThreadPoolExecutor(max_workers=4) as pool:
+                    tile_results = list(pool.map(_call_gemini, tile_paths))
+
+                for tile_result in tile_results:
                     if not isinstance(tile_result, dict):
-                        continue  # skip tiles that returned non-dict (e.g. raw text)
+                        continue
                     for key, val in tile_result.items():
                         if isinstance(val, list):
                             existing = merged.setdefault(key, [])

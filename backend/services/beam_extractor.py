@@ -75,21 +75,23 @@ def _get_gemini_client():
 # Image tiling (returns offsets so bbox can be mapped to page coords)
 # ---------------------------------------------------------------------------
 
-def _tile_image_multipass(img_path: Path, tmp_dir: str) -> list[tuple[str, int, int]]:
+def _tile_image_multipass(img_path: Path, tmp_dir: str) -> tuple[list[tuple[str, int, int]], dict]:
     """
-    Tile a large image for Pass 1. Returns list of (tile_path, x_offset_px, y_offset_px).
-    Offsets allow mapping tile-local bbox → full-page bbox.
+    Tile a large image for Pass 1.
+    Returns (tiles, meta) where:
+      tiles = list of (tile_path, x_offset_px, y_offset_px)
+      meta  = {"W": int, "H": int, "tile_rows": int, "tile_cols": int}
     """
     from PIL import Image as _PIL
     img = _PIL.open(str(img_path))
     W, H = img.size
 
     if W <= 1400 and H <= 1400:
-        return [(str(img_path), 0, 0)]
+        return [(str(img_path), 0, 0)], {"W": W, "H": H, "tile_rows": 1, "tile_cols": 1}
 
     tile_rows = 4 if H > W * 2.5 else 4   # 4 rows for all drawings
     tile_cols = 6 if W > H * 1.2 else 4   # 6 cols for landscape (B-207 = 4961×3508 → 24 tiles)
-    overlap = 0.10
+    overlap = 0.15
     step_w, step_h = W / tile_cols, H / tile_rows
     pad_w, pad_h = int(step_w * overlap), int(step_h * overlap)
 
@@ -106,7 +108,7 @@ def _tile_image_multipass(img_path: Path, tmp_dir: str) -> list[tuple[str, int, 
             tiles.append((str(tile_path), x0, y0))
 
     logger.info("[TILE] %s (%dx%d) → %d tiles (%dx%d)", img_path.name, W, H, len(tiles), tile_rows, tile_cols)
-    return tiles
+    return tiles, {"W": W, "H": H, "tile_rows": tile_rows, "tile_cols": tile_cols}
 
 
 # ---------------------------------------------------------------------------
@@ -439,6 +441,123 @@ def _process_tile(args: tuple) -> list[dict]:
     return results
 
 
+def _call_gap_recovery(img_path: str, missing_ids: list[str], max_retries: int = 3) -> list[dict]:
+    """
+    Run GAP_RECOVERY_PROMPT on an image crop, asking Gemini to find specific missing beam IDs.
+    This targeted approach works much better than generic detection for beams in noisy areas.
+    """
+    from google.genai import types as _types
+    from backend.services.beam_extraction_prompts import GAP_RECOVERY_PROMPT_TEMPLATE, GAP_RECOVERY_RESPONSE_SCHEMA
+
+    client, model = _get_gemini_client()
+    with open(img_path, "rb") as f:
+        img_bytes = f.read()
+    img_part = _types.Part.from_bytes(data=img_bytes, mime_type="image/png")
+
+    prompt = GAP_RECOVERY_PROMPT_TEMPLATE.format(missing_ids=", ".join(missing_ids))
+
+    for attempt in range(1, max_retries + 1):
+        try:
+            response = client.models.generate_content(
+                model=model,
+                contents=[img_part, prompt],
+                config=_types.GenerateContentConfig(
+                    temperature=0,
+                    response_mime_type="application/json",
+                    response_schema=GAP_RECOVERY_RESPONSE_SCHEMA,
+                ),
+            )
+            raw = (response.text or "").strip()
+            result = json.loads(raw) if raw else []
+            if not isinstance(result, list):
+                result = []
+            logger.info("[GAP RECOVERY] %s → found %d of missing %s", Path(img_path).name, len(result), missing_ids)
+            return result
+        except Exception as e:
+            err_str = str(e).lower()
+            is_retryable = any(code in err_str for code in ("429", "503", "500", "rate", "quota", "unavailable"))
+            if is_retryable and attempt < max_retries:
+                wait = (2 ** attempt) + random.uniform(0, 1)
+                logger.warning("[GAP RECOVERY] attempt %d/%d failed — waiting %.1fs", attempt, max_retries, wait)
+                time.sleep(wait)
+            else:
+                logger.error("[GAP RECOVERY] Failed: %s", e)
+                return []
+    return []
+
+
+def _gap_recovery_pass(img_path: Path, missing_ids: list[str], tmp_dir: str, tile_meta: dict) -> list[dict]:
+    """
+    Targeted recovery pass: split image into 6 vertical strips and ask Gemini
+    to find specific missing beam IDs in each strip. Using strips preserves
+    text resolution while covering the full drawing.
+    """
+    from PIL import Image as _PIL_gap
+    W, H = tile_meta["W"], tile_meta["H"]
+
+    # Split into 6 vertical strips (each ~1/5 width with overlap)
+    # This gives good resolution for text while covering the whole image
+    num_strips = 6
+    strip_w = W // (num_strips - 1)  # overlapping strips
+    full_img = _PIL_gap.open(str(img_path))
+
+    strip_args = []
+    for i in range(num_strips):
+        x0 = max(0, i * (W // num_strips) - strip_w // 4)
+        x1 = min(W, x0 + strip_w)
+        strip_crop = full_img.crop((x0, 0, x1, H))
+        sp = Path(tmp_dir) / f"gap_strip_{i}.png"
+        strip_crop.save(str(sp))
+        strip_args.append((str(sp), x0, 0))
+
+    full_img.close()
+
+    recovered: list[dict] = []
+    found_ids: set[str] = set()
+
+    # Run strips in parallel
+    with ThreadPoolExecutor(max_workers=min(len(strip_args), 4)) as executor:
+        futures = {}
+        for sp, x_off, y_off in strip_args:
+            futures[executor.submit(_call_gap_recovery, sp, missing_ids)] = (x_off, y_off)
+
+        for future in as_completed(futures):
+            x_off, y_off = futures[future]
+            try:
+                results = future.result()
+                for b in results:
+                    bid = (b.get("beam_id") or "").strip().upper()
+                    if not bid or bid in found_ids:
+                        continue
+                    # Only accept IDs from our missing list
+                    if bid not in [mid.upper() for mid in missing_ids]:
+                        continue
+                    found_ids.add(bid)
+                    bbox_tile = b.get("bbox") or {}
+                    recovered.append({
+                        "id": bid,
+                        "size": b.get("size", ""),
+                        "legible": b.get("legible", True),
+                        "cut_by_edge": b.get("cut_by_edge", False),
+                        "raw_text": b.get("raw_text", ""),
+                        "page_bbox": {
+                            "x": bbox_tile.get("x", 0) + x_off,
+                            "y": bbox_tile.get("y", 0) + y_off,
+                            "w": bbox_tile.get("w", 0),
+                            "h": bbox_tile.get("h", 0),
+                        },
+                        "pass_num": 4,  # Gap recovery = pass 4
+                        "tile_idx": 900,
+                        "confident": True,
+                        "pass2_verified": False,
+                        "confidence": "medium",
+                    })
+            except Exception as e:
+                logger.error("[GAP RECOVERY] Strip worker failed: %s", e)
+
+    return recovered
+
+
 def extract_beams_from_page(img_path: Path) -> list[dict]:
     """
     Multi-pass beam extraction from a structural floor plan image.
@@ -466,7 +585,7 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
     logger.info("[EXTRACT] Starting extraction: file=%s model=%s hash=%s", img_path.name, _model_used, _file_hash[:12])
 
     with tempfile.TemporaryDirectory() as tmp:
-        tiles = _tile_image_multipass(img_path, tmp)
+        tiles, tile_meta = _tile_image_multipass(img_path, tmp)
 
         # ---- Pass 1: tiles in parallel, capped to avoid Gemini rate limits ----
         raw_detections: list[dict] = []
@@ -482,6 +601,95 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
                     logger.error("[PASS1] Tile worker failed: %s", e)
 
         logger.info("[PASS1] Total raw detections from %d tiles (parallel): %d", len(tiles), len(raw_detections))
+
+        # ---- Edge sweep: narrow strips along tile boundaries to catch split labels ----
+        # Beams whose labels fall exactly at tile boundaries can be missed by the
+        # main grid. Generate strips centered on each internal boundary and scan them.
+        W, H = tile_meta["W"], tile_meta["H"]
+        t_rows, t_cols = tile_meta["tile_rows"], tile_meta["tile_cols"]
+        if t_rows > 1 or t_cols > 1:
+            from PIL import Image as _PIL_edge
+            edge_img = _PIL_edge.open(str(img_path))
+            step_w_px, step_h_px = W / t_cols, H / t_rows
+            edge_strips: list[tuple] = []
+            base_idx = len(tiles)
+
+            # Horizontal boundary strips (between row pairs)
+            for r in range(1, t_rows):
+                y_center = int(r * step_h_px)
+                strip_h = int(step_h_px * 0.25)
+                y0 = max(0, y_center - strip_h)
+                y1 = min(H, y_center + strip_h)
+                strip = edge_img.crop((0, y0, W, y1))
+                sp = Path(tmp) / f"edge_h_r{r}.png"
+                strip.save(str(sp))
+                edge_strips.append((str(sp), 0, y0, base_idx + len(edge_strips)))
+
+            # Vertical boundary strips (between column pairs)
+            for c in range(1, t_cols):
+                x_center = int(c * step_w_px)
+                strip_w = int(step_w_px * 0.25)
+                x0 = max(0, x_center - strip_w)
+                x1 = min(W, x_center + strip_w)
+                strip = edge_img.crop((x0, 0, x1, H))
+                sp = Path(tmp) / f"edge_v_c{c}.png"
+                strip.save(str(sp))
+                edge_strips.append((str(sp), x0, 0, base_idx + len(edge_strips)))
+
+            edge_img.close()
+
+            if edge_strips:
+                pre_edge_count = len(raw_detections)
+                with ThreadPoolExecutor(max_workers=min(len(edge_strips), 6)) as executor:
+                    edge_futures = {executor.submit(_process_tile, s): s for s in edge_strips}
+                    for future in as_completed(edge_futures):
+                        try:
+                            raw_detections.extend(future.result())
+                        except Exception as e:
+                            logger.error("[EDGE] Edge strip worker failed: %s", e)
+                logger.info("[EDGE] Edge sweep: %d strips → %d new detections", len(edge_strips), len(raw_detections) - pre_edge_count)
+
+        # ---- Quadrant overview pass: catch beams missed by tiling ----
+        # Split the full image into 4 overlapping quadrants (50% overlap) and
+        # run Pass 1 on each. This gives much better text resolution than a
+        # single downscaled image, and catches beams in corners/edges.
+        W, H = tile_meta["W"], tile_meta["H"]
+        if W > 1400 or H > 1400:
+            try:
+                from PIL import Image as _PIL_full
+                full_img = _PIL_full.open(str(img_path))
+                already_found = {d["id"] for d in raw_detections}
+                new_from_overview = 0
+                mid_x, mid_y = W // 2, H // 2
+                overlap_x, overlap_y = int(W * 0.15), int(H * 0.15)
+                quadrants = [
+                    ("q_tl", 0, 0, mid_x + overlap_x, mid_y + overlap_y),
+                    ("q_tr", mid_x - overlap_x, 0, W, mid_y + overlap_y),
+                    ("q_bl", 0, mid_y - overlap_y, mid_x + overlap_x, H),
+                    ("q_br", mid_x - overlap_x, mid_y - overlap_y, W, H),
+                ]
+                quad_args = []
+                for name, x0, y0, x1, y1 in quadrants:
+                    quad_crop = full_img.crop((x0, y0, x1, y1))
+                    qp = Path(tmp) / f"{name}.png"
+                    quad_crop.save(str(qp))
+                    quad_args.append((str(qp), x0, y0, len(tiles) + 200 + len(quad_args)))
+                full_img.close()
+
+                with ThreadPoolExecutor(max_workers=4) as executor:
+                    quad_futures = {executor.submit(_process_tile, a): a for a in quad_args}
+                    for future in as_completed(quad_futures):
+                        try:
+                            for det in future.result():
+                                if det["id"] not in already_found:
+                                    raw_detections.append(det)
+                                    already_found.add(det["id"])
+                                    new_from_overview += 1
+                        except Exception as e:
+                            logger.error("[OVERVIEW] Quadrant worker failed: %s", e)
+                logger.info("[OVERVIEW] Quadrant scan found %d new beams not in tiled pass", new_from_overview)
+            except Exception as e:
+                logger.error("[OVERVIEW] Quadrant overview pass failed: %s", e)
 
         # Sort detections by tile index then beam ID so dedup clustering is
         # deterministic regardless of which parallel worker finishes first.
@@ -562,7 +770,7 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
         if needs_verify:
             def _verify_beam(args):
                 bid, beam = args
-                crop_path = _crop_and_upscale(img_path, beam["page_bbox"], tmp)
+                crop_path = _crop_and_upscale(img_path, beam["page_bbox"], tmp, pad=0.25, scale=4)
                 if not crop_path:
                     return bid, None
                 return bid, _call_pass2(crop_path)
@@ -668,8 +876,48 @@ def extract_beams_from_page(img_path: Path) -> list[dict]:
                         _beam["legible"] = False
                         logger.info("[PASS3] %s re-crop failed — marked legible=False", _bid)
 
+        # ---- Gap detection + recovery pass ----
+        # Find missing IDs in the B-series numeric sequence, then do a
+        # targeted Gemini call on half-image crops specifically asking for
+        # those beam IDs. Telling Gemini what to look for dramatically
+        # improves detection in noisy/hatched areas.
+        _detected_ids = set(beams_by_id.keys())
+        b_nums: list[int] = []
+        for bid in _detected_ids:
+            m = re.match(r'^B(\d+)$', bid, re.IGNORECASE)
+            if m:
+                b_nums.append(int(m.group(1)))
+
+        gaps: list[str] = []
+        if b_nums:
+            b_nums.sort()
+            for i in range(len(b_nums) - 1):
+                for n in range(b_nums[i] + 1, b_nums[i + 1]):
+                    gaps.append(f"B{n}")
+
+        if gaps:
+            logger.warning(
+                "[GAP CHECK] Sequence gaps in primary extraction: %s — "
+                "running targeted gap recovery pass",
+                gaps,
+            )
+            try:
+                recovered = _gap_recovery_pass(img_path, gaps, tmp, tile_meta)
+                for det in recovered:
+                    rid = det["id"]
+                    if rid not in beams_by_id:
+                        beams_by_id[rid] = det
+                        logger.info("[GAP RECOVERY] Recovered %s (size=%s)", rid, det.get("size"))
+                if recovered:
+                    logger.info("[GAP RECOVERY] Recovered %d/%d missing beams", len(recovered), len(gaps))
+                else:
+                    logger.info("[GAP RECOVERY] Could not recover any of %s", gaps)
+            except Exception as e:
+                logger.error("[GAP RECOVERY] Failed: %s", e)
+
     verified_beams = list(beams_by_id.values())
     logger.info("[EXTRACT] Final beam count: %d (hash=%s)", len(verified_beams), _file_hash[:12])
+
     _FILE_RESULT_CACHE[_file_hash] = verified_beams
     return verified_beams
 

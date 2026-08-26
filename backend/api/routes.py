@@ -773,11 +773,13 @@ async def upload_drawing(
         file_path = image_to_pdf(file_path, upload_dir)
         logger.info("Converted image upload %s → PDF for processing", upload_id)
 
-    # Run extraction pipeline in a thread so it blocks until complete (upload_id is ready to use immediately)
-    import asyncio
-    await asyncio.get_event_loop().run_in_executor(None, process_upload, str(file_path), upload_id)
-    result = load_processing_result(upload_id)
-    status = result.get("status", "completed") if result else "failed"
+    # Run extraction pipeline in a background thread — return immediately so the
+    # HTTP request doesn't timeout on large drawings (12-tile vision analysis can
+    # take 5–7 minutes). Frontend polls /drawing/upload/{id}/status until ready.
+    import threading
+    thread = threading.Thread(target=process_upload, args=(str(file_path), upload_id), daemon=True)
+    thread.start()
+    status = "processing"
 
     return DrawingUploadResponse(
         upload_id=upload_id,
@@ -1549,6 +1551,7 @@ async def trigger_drawing_review(body: DrawingReviewTriggerRequest, request: Req
     import asyncio
     import uuid
 
+    from backend.services.drawing_processor import load_processing_result
     from backend.services.drawing_review_service import run_drawing_review
 
     job_id = str(uuid.uuid4())
@@ -1571,6 +1574,35 @@ async def trigger_drawing_review(body: DrawingReviewTriggerRequest, request: Req
 
     async def _run_and_store():
         try:
+            # Wait for all uploads to finish processing (poll every 5s, max 30 min)
+            # Large A0/A1 drawings: ~5-6 min/page (60s table timeout + 12 tiles × 25s Gemini each)
+            all_ids = [body.primary_upload_id] + (body.reference_upload_ids or [])
+            max_wait = 1800  # 30 minutes
+            poll_interval = 5
+            elapsed = 0
+            while elapsed < max_wait:
+                all_ready = True
+                for uid in all_ids:
+                    r = await asyncio.get_event_loop().run_in_executor(
+                        None, load_processing_result, uid
+                    )
+                    if not r:
+                        all_ready = False
+                        break
+                    if r.get("status") == "failed":
+                        raise ValueError(
+                            f"Drawing upload '{uid}' failed during processing: {r.get('error', 'unknown')}"
+                        )
+                if all_ready:
+                    break
+                logger.info("[DRAWING-REVIEW] job %s waiting for uploads to finish processing (%ds)…", job_id, elapsed)
+                await asyncio.sleep(poll_interval)
+                elapsed += poll_interval
+            else:
+                raise TimeoutError(
+                    f"Uploads did not finish processing within {max_wait}s. IDs: {all_ids}"
+                )
+
             result = await run_drawing_review(
                 job_id=job_id,
                 primary_upload_id=body.primary_upload_id,
