@@ -22,6 +22,7 @@ class RFIReviewState(TypedDict, total=False):
     _early_stop: bool
     _dry_run: bool
 
+    register_scan: dict       # no-attachment Document Register scan (Tool 1)
     ifc_docs: dict
     drawing_analyses: list
     drawings_skipped: list

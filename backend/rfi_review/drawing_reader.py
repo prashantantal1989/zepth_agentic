@@ -25,6 +25,14 @@ _GRID_RE = re.compile(r"\bGRID\s+([A-Z][0-9]{1,2})\b", re.IGNORECASE)
 
 # Drawing sheets are large-format (≥ A3); text documents are A4/letter (max 842pt).
 DRAWING_MIN_PAGE_PT = 1150
+
+# Values the vision model echoes from the prompt's former example — never real
+_VISION_LEVEL_ECHOES = {"FL+2800", "Beam soffit FL+2350"}
+
+
+def _clean_levels(vision_levels, fallback: list) -> list:
+    lv = [x for x in (vision_levels or []) if isinstance(x, str) and x not in _VISION_LEVEL_ECHOES and not x.startswith("only levels")]
+    return lv or fallback
 _DOC_NUM_RE = re.compile(r"\b[A-Z]{1,5}\d{0,3}(?:-[A-Z0-9]{1,6}){2,6}\b")
 _SHEET_REV_RE = re.compile(r"\b(?:REV|REVISION)[\s.:-]*([A-Z0-9]{1,3})\b", re.IGNORECASE)
 
@@ -54,7 +62,7 @@ async def _call_vision(png_b64: str, rfi_title: str, rfi_description: str, doc_n
     llm = ChatOpenAI(
         model=settings.rfi_vision_model,
         temperature=0,
-        max_tokens=400,
+        max_tokens=1000,
         api_key=settings.openai_api_key,
     )
     vision_user = VISION_USER.format(
@@ -125,7 +133,7 @@ async def _read_single_drawing(doc_meta: dict, rfi_title: str, rfi_description: 
         "transmittal_ref": doc_meta.get("transmittal_ref", ""),
         "date_transmitted": doc_meta.get("date_transmitted", ""),
         "title_block": title_block[:400],
-        "levels": vision.get("levels_and_datums", levels),
+        "levels": _clean_levels(vision.get("levels_and_datums"), levels),
         "grids": grids,
         "vision": vision,
         "key_finding": vision.get("key_finding", ""),
@@ -189,7 +197,7 @@ async def read_drawing_from_bytes(
                 "transmittal_ref": "RFI attachment (uploaded)",
                 "date_transmitted": "",
                 "title_block": title_block[:400],
-                "levels": vision.get("levels_and_datums", levels),
+                "levels": _clean_levels(vision.get("levels_and_datums"), levels),
                 "grids": grids,
                 "vision": vision,
                 "key_finding": vision.get("key_finding", ""),
